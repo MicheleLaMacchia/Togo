@@ -87,6 +87,48 @@ object ProductUnitResolver {
         StandardUnit.PACKAGE,
     )
 
+    private val volumeSmall = listOf(
+        StandardUnit.MILLILITER,
+        StandardUnit.LITER,
+        StandardUnit.PACKAGE,
+    )
+
+    private val cleaning = listOf(
+        StandardUnit.LITER,
+        StandardUnit.MILLILITER,
+        StandardUnit.GRAM,
+        StandardUnit.KILOGRAM,
+        StandardUnit.PIECE,
+        StandardUnit.PACKAGE,
+    )
+
+    private val dental = listOf(
+        StandardUnit.PIECE,
+        StandardUnit.GRAM,
+        StandardUnit.PACKAGE,
+    )
+
+    private val bodyCare = listOf(
+        StandardUnit.MILLILITER,
+        StandardUnit.LITER,
+        StandardUnit.GRAM,
+        StandardUnit.PIECE,
+        StandardUnit.PACKAGE,
+    )
+
+    private val hairCare = listOf(
+        StandardUnit.MILLILITER,
+        StandardUnit.LITER,
+        StandardUnit.PIECE,
+        StandardUnit.PACKAGE,
+    )
+
+    private val shaving = listOf(
+        StandardUnit.PIECE,
+        StandardUnit.GRAM,
+        StandardUnit.PACKAGE,
+    )
+
     /**
      * Unità compatibili per [product], con l'unità consigliata in prima posizione.
      * La lista non è mai vuota.
@@ -160,6 +202,64 @@ object ProductUnitResolver {
             )
             "alimentazione animali" -> return weightSmall
             "cura e giochi animali" -> return pieces
+
+            // Tassonomia corrente del catalogo (Livello 3).
+            "erbe aromatiche fresche", "germogli e microverdure",
+            "pane a fette e da toast", "pesce affumicato e marinato",
+            "pesce salato ed essiccato", "uova di pesce",
+            "surimi e preparati ittici freschi",
+            "latte in polvere e condensato", "yogurt e skyr",
+            "alternative vegetali a yogurt e formaggi", "lieviti e agenti lievitanti",
+            "sale e pepe", "spezie, erbe secche e miscele", "brodi, dadi e fondi",
+            "caffe in grani e macinato", "caffe solubile, orzo e succedanei",
+            "cacao e preparati per bevande calde", "polveri per bevande fredde",
+            "alimentari da classificare" -> return weightSmall
+
+            "panini e rosette", "piadine, tortillas e pani piatti",
+            "budini e dessert refrigerati", "uova in guscio",
+            "panini, tramezzini e snack freschi", "stoviglie e vaschette monouso",
+            "spazzolini e testine", "filo e scovolini", "salviette e fazzoletti personali",
+            "protezioni mestruali", "spazzole e accessori capelli", "capsule e cialde" -> return pieces
+
+            "latte uht", "kefir e latte fermentato" -> return volume
+            "panna da cucina e da montare", "albumi, tuorli e uova liquide" -> return volumeSmall
+            "energy drink" -> return volumeCan
+            "oli vegetali", "aceti e glasse" -> return volumeBottle
+            "carni in scatola e pate", "pesce in scatola o in vaso",
+            "umido cane", "umido gatto" -> return cans
+            "verdure conservate, sott'oli e sottaceti", "olive e capperi",
+            "confetture e marmellate", "miele e sciroppi dolcificanti", "creme spalmabili",
+            "salse fredde e dressing", "sughi, pesti e salse da cucina",
+            "condimenti e ingredienti fermentati", "omogeneizzati e pappe" -> return jars
+            "carta igienica", "sacchi rifiuti e riciclo",
+            "carta forno, alluminio e pellicola" -> return rolls
+            "carta da cucina, fazzoletti e tovaglioli" -> return listOf(
+                StandardUnit.ROLL,
+                StandardUnit.PACKAGE,
+                StandardUnit.PIECE,
+            )
+            "ghiaccio alimentare", "lettiere e substrati", "terricci e fertilizzanti",
+            "carbone e accendifuoco" -> return weightBulk
+            "lubrificanti e liquidi veicoli", "cura e pulizia veicoli" -> return volume
+            "vernici e accessori" -> return listOf(
+                StandardUnit.LITER,
+                StandardUnit.MILLILITER,
+                StandardUnit.CAN,
+                StandardUnit.PIECE,
+            )
+            "te e tisane" -> return listOf(
+                StandardUnit.PACKAGE,
+                StandardUnit.PIECE,
+                StandardUnit.GRAM,
+            )
+            "latte per l'infanzia", "merende per l'infanzia" -> return weightSmall
+            "detergenti e creme bimbo" -> return listOf(
+                StandardUnit.MILLILITER,
+                StandardUnit.LITER,
+                StandardUnit.GRAM,
+                StandardUnit.PIECE,
+                StandardUnit.PACKAGE,
+            )
         }
 
         // 2. Famiglia merceologica (Livello 2).
@@ -211,41 +311,109 @@ object ProductUnitResolver {
             // Famiglie usate dai test o da tassonomie locali.
             "bevande" -> return volume
             "cereali" -> return weightSmall
+
+            // Tassonomia corrente del catalogo (Livello 2).
+            "frutta fresca", "ortaggi freschi", "funghi, erbe e germogli",
+            "bovino e vitello", "suino", "pollame e coniglio",
+            "ovino, caprino e altre carni", "macinati e preparati",
+            "molluschi e crostacei", "pane e panini",
+            "pasta, riso e cereali", "farine, lieviti e preparati" -> return weightBulk
+
+            "ortofrutta pronta", "salumi e carni trasformate", "pesce lavorato e conservato",
+            "burro, panna e alternative", "pasta fresca e impasti",
+            "gastronomia e piatti freschi", "proteine vegetali",
+            "frutta e verdura surgelate", "carne e pesce surgelati",
+            "pronti e impasti surgelati", "gelati e ghiaccio",
+            "legumi, frutta secca e semi", "colazione e dolcificanti", "snack e dolci",
+            "ingredienti e prodotti speciali", "oli, condimenti e salse",
+            "caffe, te e bevande da preparare" -> return weightSmall
+
+            "pizza e forno salato", "pasticceria e forno dolce", "uova" -> return pieces
+            "latte, yogurt e dessert" -> return volume
+            "conserve e piatti pronti" -> return cans
+
+            "acque", "succhi e nettari", "bibite analcoliche", "sport ed energia",
+            "bevande vegetali", "miscelatori e sciroppi" -> return volume
+            "birre" -> return volumeCan
+            "vini e spumanti", "aperitivi e cocktail alcolici",
+            "distillati e liquori" -> return volumeBottle
+
+            "bucato", "piatti e lavastoviglie", "detergenza casa" -> return cleaning
+            "accessori per pulire", "profumazione e protezione",
+            "stenditura e cura degli indumenti", "carta, rifiuti e monouso" -> return pieces
+
+            "igiene orale" -> return dental
+            "corpo e igiene personale", "viso, pelle e cosmetica" -> return bodyCare
+            "capelli" -> return hairCare
+            "rasatura e depilazione" -> return shaving
+            "alimenti per cani", "alimenti per gatti", "alimenti altri animali" -> return weightSmall
+
+            "cottura", "preparazione", "tavola e servizio", "conservazione e trasporto",
+            "piccoli elettrodomestici da cucina",
+            "arredo e organizzazione", "tessili casa", "decorazione",
+            "bagno e accessori", "elettrodomestici casa",
+            "medicazione e protezione", "misurazione e supporti",
+            "farmacia e integrazione", "cura e assistenza",
+            "cambio e bagno", "alimentazione", "riposo e passeggio",
+            "igiene e cura animali", "accessori animali",
+            "utensili e minuteria", "riparazione e finiture",
+            "elettricita, luce e idraulica", "giardino e balcone", "esterno e barbecue",
+            "telefonia e informatica", "audio, video e fotografia", "stampa e materiali ufficio",
+            "abbigliamento", "calzature e accessori indossabili",
+            "sport e fitness", "viaggio e attivita all'aperto", "auto, moto e bici",
+            "giochi e hobby", "lettura e supporti", "feste e regalo" -> return pieces
+
+            "scrittura e disegno", "carta e organizzazione",
+            "materiali scolastici e creativi" -> return boxes
         }
 
-        // 3. Ripiego sul Livello 1, utile quando il Livello 2 è sconosciuto.
+        // 3. I Livelli 1 non alimentari precedono le keyword alimentari (es. "Caffettiera").
         when (level1) {
-            "ortofrutta", "panetteria", "carne", "pesce" -> return weightBulk
+            "non alimentare", "pulizia e consumabili casa", "cucina e tavola",
+            "casa e arredamento", "igiene e cura della persona", "salute e benessere",
+            "infanzia", "animali", "ferramenta, manutenzione e giardino",
+            "elettronica e ufficio", "cartoleria, scuola e creativita",
+            "abbigliamento e accessori", "sport, viaggi e mobilita",
+            "giochi, cultura, feste e regali" -> return pieces
+        }
+
+        // 4. Keyword sul nome, utili per user-defined o tassonomie parziali, con
+        //    precedenza rispetto al solo Livello 1 alimentare generico.
+        when {
+            name.contains("bottiglia") -> return volumeBottle
+            name.contains("barattolo") || name.contains("vasetto") -> return jars
+            name.contains("lattina") -> return cans
+            name.contains("scatola") || name.contains("confezione") -> return boxes
+            name.contains("rotolo") || name.contains("carta igienica") -> return rolls
+
+            containsAny(name, weightKeywords) -> return weightSmall
+            containsAny(name, volumeKeywords) -> return volume
+            containsAny(name, pieceKeywords) -> return pieces
+        }
+
+        // 5. Ripiego sul Livello 1 alimentare quando L2/L3 e keyword non corrispondono.
+        when (level1) {
+            "ortofrutta", "panetteria", "carne", "pesce",
+            "carne e salumi", "pesce e frutti di mare" -> return weightBulk
             "bevande" -> return volume
-            "banco frigo", "dispensa" -> return weightSmall
-            "non alimentare" -> return pieces
+            "banco frigo", "dispensa", "latte, uova e gastronomia", "surgelati" -> return weightSmall
+            "pane, pizza e pasticceria", "altri acquisti" -> return pieces
         }
 
-        // 4. Fallback sul nome, per prodotti user-defined in categorie non note.
-        return when {
-            name.contains("bottiglia") -> volumeBottle
-            name.contains("barattolo") || name.contains("vasetto") -> jars
-            name.contains("lattina") -> cans
-            name.contains("scatola") || name.contains("confezione") -> boxes
-            name.contains("rotolo") || name.contains("carta igienica") -> rolls
-
-            containsAny(name, weightKeywords) -> weightSmall
-            containsAny(name, volumeKeywords) -> volume
-            containsAny(name, pieceKeywords) -> pieces
-            else -> listOf(StandardUnit.PIECE)
-        }
+        return listOf(StandardUnit.PIECE)
     }
 
     private val weightKeywords = listOf(
         "pane", "pasta", "spaghetti", "penne", "fusilli", "rigatoni", "farfalle",
         "orecchiette", "tagliatelle", "lasagne", "gnocchi", "riso", "farina",
-        "carne", "manzo", "maiale", "pollo", "tacchino", "pesce", "salmone",
-        "tonno", "sgombro", "sardine", "formaggio", "mozzarella", "parmigiano",
-        "grana", "pecorino", "ricotta", "burro", "panna", "mela", "pera",
-        "banana", "arancia", "limone", "kiwi", "fragola", "pomodoro", "patata",
-        "cipolla", "zucca", "zucchero", "sale", "caffe", "biscotti",
-        "cioccolato", "mandorle", "noci", "nocciole", "legumi", "fagioli",
-        "ceci", "lenticchie",
+        "carne", "manzo", "maiale", "pollo", "tacchino", "bistecca", "prosciutto",
+        "salame", "pesce", "salmone", "tonno", "sgombro", "sardine", "merluzzo",
+        "formaggio", "mozzarella", "parmigiano", "grana", "pecorino", "ricotta",
+        "yogurt", "burro", "panna", "mela", "pera", "banana", "arancia", "limone",
+        "kiwi", "fragola", "pomodoro", "patata", "cipolla", "zucca", "carota",
+        "zucchina", "peperone", "melanzana", "insalata", "zucchero", "sale",
+        "caffe", "biscotti", "cioccolato", "mandorle", "noci", "nocciole",
+        "legumi", "fagioli", "ceci", "lenticchie", "farro", "orzo",
     )
 
     private val volumeKeywords = listOf(

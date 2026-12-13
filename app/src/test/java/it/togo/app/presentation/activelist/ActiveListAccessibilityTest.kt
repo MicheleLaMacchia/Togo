@@ -782,13 +782,13 @@ class ActiveListAccessibilityTest {
         // Le voci in "Presi" sono quelle da concludere (spec 2-5): il checkout
         // non deve lamentare "nessuna voce attiva".
         composeTestRule.waitUntil(timeoutMillis = 5_000) {
-            composeTestRule.onAllNodesWithText("Spesa conclusa (1 voci)")
+            composeTestRule.onAllNodesWithText("Spesa conclusa (1 voce)")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
         // Regressione 22/10: una sola snackbar, nessun testo duplicato.
         composeTestRule
-            .onAllNodesWithText("Spesa conclusa (1 voci)")
+            .onAllNodesWithText("Spesa conclusa (1 voce)")
             .assertCountEquals(1)
     }
 
@@ -969,10 +969,10 @@ class ActiveListAccessibilityTest {
         composeTestRule.waitUntil(timeoutMillis = 5_000) { viewModel.uiState.value.checkedItems.size == 1 }
         composeTestRule.runOnIdle { viewModel.onEvent(UiEvent.Checkout) }
         composeTestRule.waitUntil(timeoutMillis = 5_000) {
-            composeTestRule.onAllNodesWithText("Spesa conclusa (1 voci)")
+            composeTestRule.onAllNodesWithText("Spesa conclusa (1 voce)")
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeTestRule.onNodeWithText("Spesa conclusa (1 voci)").assertExists()
+        composeTestRule.onNodeWithText("Spesa conclusa (1 voce)").assertExists()
         repeat(2) {
             composeTestRule.runOnIdle { ShadowToast.reset() }
             composeTestRule.onNodeWithContentDescription("Condividi lista").performClick()
@@ -982,7 +982,7 @@ class ActiveListAccessibilityTest {
             }
             composeTestRule.onNodeWithTag("share_dialog_confirm").assertDoesNotExist()
             // Il feedback non elimina la possibilità di annullare il checkout.
-            composeTestRule.onNodeWithText("Spesa conclusa (1 voci)").assertExists()
+            composeTestRule.onNodeWithText("Spesa conclusa (1 voce)").assertExists()
             composeTestRule.onNodeWithText("Annulla").assertExists()
         }
     }

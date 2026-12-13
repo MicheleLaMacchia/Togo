@@ -64,6 +64,7 @@ fun ActionSheet(
     editingAction: ActionItem? = null,
     /** Errore inline mostrato sotto il campo testo (es. "Azione già presente"). */
     errorMessage: String? = null,
+    isSaving: Boolean = false,
     onConfirm: (text: String, scope: ActionScope, urgency: ActionUrgency) -> Unit = { _, _, _ -> },
 ) {
     val colors = togoColors()
@@ -87,7 +88,7 @@ fun ActionSheet(
     val primaryLabel = if (isEditMode) "Modifica cosa da fare" else "Aggiungi"
 
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isSaving) onDismiss() },
         containerColor = colors.surfaceBase,
     ) {
         // Questi stati appartengono alla composizione del contenuto modale,
@@ -121,6 +122,8 @@ fun ActionSheet(
                 value = textState.value,
                 onValueChange = { newText: String -> textState.value = newText },
                 label = { Text("Testo") },
+                singleLine = true,
+                enabled = !isSaving,
                 isError = errorMessage != null,
                 modifier = Modifier.fillMaxWidth().togoFocusRing(),
             )
@@ -155,6 +158,7 @@ fun ActionSheet(
                             .padding(horizontal = 4.dp)
                             .selectable(
                                 selected = isSelected,
+                                enabled = !isSaving,
                                 role = Role.RadioButton,
                                 onClick = { urgency = u },
                             ),
@@ -164,6 +168,7 @@ fun ActionSheet(
                         RadioButton(
                             selected = isSelected,
                             onClick = null,
+                            enabled = !isSaving,
                             colors = RadioButtonDefaults.colors(
                                 selectedColor = colors.accentAction,
                                 unselectedColor = colors.inkSecondary,
@@ -200,6 +205,7 @@ fun ActionSheet(
                             .padding(horizontal = 4.dp)
                             .selectable(
                                 selected = isSelected,
+                                enabled = !isSaving,
                                 role = Role.RadioButton,
                                 onClick = { scope = s },
                             ),
@@ -209,6 +215,7 @@ fun ActionSheet(
                         RadioButton(
                             selected = isSelected,
                             onClick = null,
+                            enabled = !isSaving,
                             colors = RadioButtonDefaults.colors(
                                 selectedColor = colors.accentAction,
                                 unselectedColor = colors.inkSecondary,
@@ -230,6 +237,7 @@ fun ActionSheet(
             ) {
                 TextButton(
                     onClick = onDismiss,
+                    enabled = !isSaving,
                 ) {
                     Text(
                         text = "Annulla",
@@ -240,11 +248,11 @@ fun ActionSheet(
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(
                     onClick = {
-                        if (textState.value.isNotBlank()) {
+                        if (!isSaving && textState.value.isNotBlank()) {
                             onConfirm(textState.value, scope, urgency)
                         }
                     },
-                    enabled = textState.value.isNotBlank(),
+                    enabled = !isSaving && textState.value.isNotBlank(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.accentAction,
                         contentColor = colors.inkInverse,

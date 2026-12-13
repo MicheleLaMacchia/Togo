@@ -13,11 +13,15 @@ import it.togo.app.domain.model.ShoppingItem
 import it.togo.app.domain.model.StandardUnit
 import it.togo.app.domain.model.TaxonomyLevel
 import it.togo.app.domain.catalog.TaxonomyAlphabeticalOrder
+import it.togo.app.domain.category.AssignmentSource
+import it.togo.app.domain.model.LearnedRule
 import it.togo.app.domain.parser.ParsedCommand
 import it.togo.app.domain.product.ProductUnitResolver
 import it.togo.app.domain.repository.CatalogRepository
+import it.togo.app.domain.repository.LearnedRulesRepository
 import it.togo.app.domain.repository.ShoppingListRepository
 import it.togo.app.domain.usecase.AddActionUseCase
+import it.togo.app.domain.usecase.AssignCanonicalCategoryUseCase
 import it.togo.app.domain.usecase.CheckDuplicateActionUseCase
 import it.togo.app.domain.usecase.DeleteActionUseCase
 import it.togo.app.domain.usecase.GetActionsUseCase
@@ -32,6 +36,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -42,10 +47,12 @@ import java.util.concurrent.atomic.AtomicInteger
 
 class ActiveListViewModel(
     private val shoppingRepository: ShoppingListRepository,
-    private val catalogRepository: CatalogRepository
+    private val catalogRepository: CatalogRepository,
+    private val learnedRulesRepository: LearnedRulesRepository? = null,
+    private val assignCategoryUseCase: AssignCanonicalCategoryUseCase? = null,
 ) : ViewModel() {
 
-    private val shareListUseCase = ShareListUseCase(shoppingRepository, catalogRepository)
+    private val shareListUseCase = ShareListUseCase(shoppingRepository, catalogRepository, learnedRulesRepository)
     private val resolveVoiceProduct = ResolveVoiceProductUseCase(catalogRepository)
     private val getActionsUseCase = GetActionsUseCase(shoppingRepository)
 
@@ -68,13 +75,13 @@ class ActiveListViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), ActiveListUiState())
 
     private val taxonomyCache = MutableStateFlow<TaxonomyCache?>(null)
+    private val itemEffectiveLevel3Cache = mutableMapOf<String, Long>()
 
     private val _snackbarCounter = AtomicInteger(0)
     private val _checkoutSnackbarCounter = AtomicInteger(0)
 
     private var _isCheckingOut = false
     private val _deletedItemForUndo = MutableStateFlow<ShoppingItem?>(null)
-    private val _snackbarMessage = MutableStateFlow<String?>(null)
 
     // Undo eliminazione singola azione (Story 8.8).
     private val _deletedActionForUndo = MutableStateFlow<ActionItem?>(null)
@@ -104,12 +111,14 @@ class ActiveListViewModel(
 
     private fun observeAllItems() {
         viewModelScope.launch {
+            val rulesFlow = learnedRulesRepository?.getAll() ?: flowOf(emptyList())
             combine(
                 shoppingRepository.getAllItems(),
                 getActionsUseCase(),
-                taxonomyCache.filterNotNull()
-            ) { items, actions, taxonomy ->
-                buildUiState(items, actions, taxonomy)
+                taxonomyCache.filterNotNull(),
+                rulesFlow,
+            ) { items, actions, taxonomy, rules ->
+                buildUiState(items, actions, taxonomy, rules)
             }
                 .onEach { newState ->
                     // I campi transitori (snackbar/undo) e la pagina corrente
@@ -120,7 +129,10 @@ class ActiveListViewModel(
                     _uiState.value = newState.copy(
                         currentPage = current.currentPage,
                         checkoutSnackbarMessage = current.checkoutSnackbarMessage,
+                        checkoutSnackbarCounter = current.checkoutSnackbarCounter,
                         checkedItemsForUndo = current.checkedItemsForUndo,
+                        itemDeleteUndoMessage = current.itemDeleteUndoMessage,
+                        itemDeleteUndoCounter = current.itemDeleteUndoCounter,
                         actionDeleteUndoMessage = current.actionDeleteUndoMessage,
                         actionDeleteUndoCounter = current.actionDeleteUndoCounter,
                     )
@@ -132,13 +144,19 @@ class ActiveListViewModel(
     private suspend fun buildUiState(
         items: List<ShoppingItem>,
         actions: List<ActionItem>,
-        taxonomy: TaxonomyCache
+        taxonomy: TaxonomyCache,
+        learnedRules: List<LearnedRule> = emptyList(),
     ): ActiveListUiState {
         val (l1List, l2List, l3List) = taxonomy
 
         val l1ById = l1List.associateBy { it.id }
         val l2ById = l2List.associateBy { it.id }
         val l3ById = l3List.associateBy { it.id }
+
+        val activeRuleByProductId = learnedRules
+            .filter { it.isActive }
+            .groupBy { it.productId }
+            .mapValues { (_, list) -> list.maxByOrNull { it.lastAppliedAt } }
 
         // Una sola emissione: ogni voce è in esattamente una delle due liste.
         val activeOnly = items.filterNot { it.isChecked }
@@ -147,27 +165,75 @@ class ActiveListViewModel(
         val itemsByL3 = mutableMapOf<Long, MutableList<ShoppingItem>>()
         val productNames = mutableMapOf<Long, String>()
         val categoryLabels = mutableMapOf<Long, String>()
+        val itemCategoryLabels = mutableMapOf<String, String>()
+        val fallbackL3Id = l3List.firstOrNull {
+            it.name.equals("Alimentari da classificare", ignoreCase = true)
+        }?.id ?: l3List.lastOrNull()?.id
+
         for (item in activeOnly) {
-            val product = catalogRepository.getById(item.productId) ?: continue
-            productNames[item.productId] = product.name
-            categoryLabels[item.productId] = canonicalCategoryLabel(product, l1ById, l2ById, l3ById)
-            val l3Id = product.level3Id
-            if (l3List.any { it.id == l3Id }) {
-                itemsByL3.getOrPut(l3Id) { mutableListOf() }.add(item)
-            }
+            val product = catalogRepository.getById(item.productId)
+            val displayName = product?.name ?: item.productName ?: continue
+            val candidateL3Id = item.level3Id?.takeIf { l3ById.containsKey(it) }
+                ?: activeRuleByProductId[item.productId]?.level3Id?.takeIf { l3ById.containsKey(it) }
+                ?: product?.level3Id?.takeIf { l3ById.containsKey(it) }
+                ?: fallbackL3Id
+                ?: continue
+            productNames[item.productId] = displayName
+            val label = canonicalCategoryLabel(candidateL3Id, l1ById, l2ById, l3ById)
+            categoryLabels[item.productId] = label
+            itemCategoryLabels[item.id] = label
+            itemEffectiveLevel3Cache[item.id] = candidateL3Id
+            itemsByL3.getOrPut(candidateL3Id) { mutableListOf() }.add(item)
         }
 
         // Le voci spuntate non entrano nei gruppi attivi, ma servono nome e
-        // categoria nella sezione "Presi".
+        // categoria nella sezione "Presi" (e in cache per l'eventuale uncheck).
         for (item in checkedItems) {
-            if (productNames.containsKey(item.productId)) continue
-            val product = catalogRepository.getById(item.productId) ?: continue
-            productNames[item.productId] = product.name
-            categoryLabels[item.productId] = canonicalCategoryLabel(product, l1ById, l2ById, l3ById)
+            val product = catalogRepository.getById(item.productId)
+            val displayName = product?.name ?: item.productName ?: continue
+            val candidateL3Id = item.level3Id?.takeIf { l3ById.containsKey(it) }
+                ?: activeRuleByProductId[item.productId]?.level3Id?.takeIf { l3ById.containsKey(it) }
+                ?: product?.level3Id?.takeIf { l3ById.containsKey(it) }
+                ?: fallbackL3Id
+            if (candidateL3Id != null) {
+                itemEffectiveLevel3Cache[item.id] = candidateL3Id
+                val label = canonicalCategoryLabel(candidateL3Id, l1ById, l2ById, l3ById)
+                itemCategoryLabels[item.id] = label
+                categoryLabels.putIfAbsent(item.productId, label)
+            }
+            productNames.putIfAbsent(item.productId, displayName)
         }
 
         itemsByL3.values.forEach { list -> list.sortBy { item -> item.productId } }
 
+        val groups = groupItemsByTaxonomy(itemsByL3, l1List, l2List, l3List)
+
+        // Le azioni non passano dal catalogo: una sola partizione per
+        // alimentare il conteggio "Da fare (N)" e la sezione "Fatte".
+        // Le spuntate sono ordinate dalla più recente in cima (Story 9.1):
+        // la query Room le restituisce per created_at, non per spunta.
+        val activeActions = actions.filterNot { it.isChecked }
+        val checkedActions = actions.filter { it.isChecked }.mostRecentFirst()
+
+        return ActiveListUiState(
+            activeGroups = groups,
+            checkedItems = checkedItems,
+            productNames = productNames,
+            categoryLabels = categoryLabels,
+            itemCategoryLabels = itemCategoryLabels,
+            actions = activeActions,
+            checkedActions = checkedActions,
+            activeCount = activeOnly.size,
+            error = null
+        )
+    }
+
+    private fun groupItemsByTaxonomy(
+        itemsByL3: Map<Long, List<ShoppingItem>>,
+        l1List: List<TaxonomyLevel.Level1>,
+        l2List: List<TaxonomyLevel.Level2>,
+        l3List: List<TaxonomyLevel.Level3>,
+    ): List<CategoryGroup> {
         val groups = mutableListOf<CategoryGroup>()
         for (l1 in l1List) {
             val l2s = l2List.filter { it.level1Id == l1.id }
@@ -189,24 +255,7 @@ class ActiveListViewModel(
                 groups.add(CategoryGroup(l1, l2Groups))
             }
         }
-
-        // Le azioni non passano dal catalogo: una sola partizione per
-        // alimentare il conteggio "Da fare (N)" e la sezione "Fatte".
-        // Le spuntate sono ordinate dalla più recente in cima (Story 9.1):
-        // la query Room le restituisce per created_at, non per spunta.
-        val activeActions = actions.filterNot { it.isChecked }
-        val checkedActions = actions.filter { it.isChecked }.mostRecentFirst()
-
-        return ActiveListUiState(
-            activeGroups = groups,
-            checkedItems = checkedItems,
-            productNames = productNames,
-            categoryLabels = categoryLabels,
-            actions = activeActions,
-            checkedActions = checkedActions,
-            activeCount = activeOnly.size,
-            error = null
-        )
+        return groups
     }
 
     /**
@@ -216,17 +265,17 @@ class ActiveListViewModel(
      * tassonomia non è disponibile o il prodotto non ha un L3 valido.
      */
     private fun canonicalCategoryLabel(
-        product: CanonicalProduct,
+        level3Id: Long,
         l1ById: Map<Long, TaxonomyLevel.Level1>,
         l2ById: Map<Long, TaxonomyLevel.Level2>,
         l3ById: Map<Long, TaxonomyLevel.Level3>
     ): String {
-        val l3 = l3ById[product.level3Id]
+        val l3 = l3ById[level3Id]
         val l2 = l3?.let { l2ById[it.level2Id] }
         val l1 = l2?.let { l1ById[it.level1Id] }
         return when {
-            l1 != null && l2 != null && l3 != null -> "${l1.name}, ${l2.name}, ${l3.name}"
-            l2 != null && l3 != null -> "${l2.name}, ${l3.name}"
+            l1 != null -> "${l1.name}, ${l2!!.name}, ${l3!!.name}"
+            l2 != null -> "${l2.name}, ${l3!!.name}"
             l3 != null -> l3.name
             else -> "Categoria non assegnata"
         }
@@ -318,6 +367,16 @@ class ActiveListViewModel(
                     .takeIf { it.isNotBlank() }
                     ?.takeUnless { productNameContains(product.name, it) }
 
+                val learnedLevel3Id = assignCategoryUseCase?.let { assign ->
+                    var result = assign(product, command.productName)
+                    if (result.source != AssignmentSource.LEARNED &&
+                        !command.productName.equals(product.name, ignoreCase = true)
+                    ) {
+                        result = assign(product, product.name)
+                    }
+                    result.takeIf { it.source == AssignmentSource.LEARNED }?.suggestedLevel3Id
+                }
+
                 val item = ShoppingItem(
                     id = UUID.randomUUID().toString(),
                     productId = product.id,
@@ -327,6 +386,8 @@ class ActiveListViewModel(
                     isChecked = false,
                     createdAt = System.currentTimeMillis(),
                     updatedAt = System.currentTimeMillis(),
+                    productName = product.name,
+                    level3Id = learnedLevel3Id,
                 )
 
                 withContext(Dispatchers.IO) {
@@ -474,10 +535,16 @@ class ActiveListViewModel(
 
     private fun handleShoppingItemCheckOff(item: ShoppingItem, isChecked: Boolean) {
         if (isChecked) {
+            if (_uiState.value.pendingCheckOffItemId == item.id ||
+                _uiState.value.checkedItems.any { it.id == item.id }
+            ) {
+                return
+            }
             _uiState.value = _uiState.value.copy(pendingCheckOffItemId = item.id)
 
             viewModelScope.launch {
                 delay(300)
+                val checkedItem = item.copyWith(isChecked = true)
                 _uiState.value = _uiState.value.copy(
                     activeGroups = _uiState.value.activeGroups.map { group ->
                         group.copy(
@@ -491,6 +558,11 @@ class ActiveListViewModel(
                                 )
                             }.filter { it.level3Groups.isNotEmpty() }
                         )
+                    }.filter { it.level2Groups.isNotEmpty() },
+                    checkedItems = if (_uiState.value.checkedItems.any { it.id == item.id }) {
+                        _uiState.value.checkedItems
+                    } else {
+                        _uiState.value.checkedItems + checkedItem
                     },
                     activeCount = (_uiState.value.activeCount - 1).coerceAtLeast(0),
                     pendingCheckOffItemId = null,
@@ -498,29 +570,21 @@ class ActiveListViewModel(
                 )
 
                 withContext(Dispatchers.IO) {
-                    shoppingRepository.update(item.copyWith(isChecked = true))
+                    shoppingRepository.update(checkedItem)
                 }
                 delay(300)
                 _uiState.value = _uiState.value.copy(checkingOffItemId = null)
             }
         } else {
             val updated = item.copyWith(isChecked = false)
+            val updatedGroups = insertItemIntoGroups(
+                currentGroups = _uiState.value.activeGroups,
+                item = updated,
+                level3Id = itemEffectiveLevel3Cache[item.id] ?: item.level3Id,
+                taxonomy = taxonomyCache.value,
+            )
             _uiState.value = _uiState.value.copy(
-                activeGroups = _uiState.value.activeGroups.map { group ->
-                    group.copy(
-                        level2Groups = group.level2Groups.map { l2 ->
-                            l2.copy(
-                                level3Groups = l2.level3Groups.map { l3 ->
-                                    if (l3.items.any { it.id == item.id }) {
-                                        l3.copy(items = (l3.items + updated).sortedBy { it.productId })
-                                    } else {
-                                        l3
-                                    }
-                                }.filter { it.items.isNotEmpty() }
-                            )
-                        }.filter { it.level3Groups.isNotEmpty() }
-                    )
-                },
+                activeGroups = updatedGroups,
                 activeCount = _uiState.value.activeCount + 1,
                 checkedItems = _uiState.value.checkedItems.filter { it.id != item.id }
             )
@@ -531,6 +595,29 @@ class ActiveListViewModel(
                 }
             }
         }
+    }
+
+    private fun insertItemIntoGroups(
+        currentGroups: List<CategoryGroup>,
+        item: ShoppingItem,
+        level3Id: Long?,
+        taxonomy: TaxonomyCache?,
+    ): List<CategoryGroup> {
+        if (level3Id == null || taxonomy == null) return currentGroups
+        val itemsByL3 = mutableMapOf<Long, MutableList<ShoppingItem>>()
+        for (group in currentGroups) {
+            for (l2 in group.level2Groups) {
+                for (l3 in l2.level3Groups) {
+                    itemsByL3.getOrPut(l3.level3.id) { mutableListOf() }.addAll(l3.items)
+                }
+            }
+        }
+        val targetList = itemsByL3.getOrPut(level3Id) { mutableListOf() }
+        if (targetList.none { it.id == item.id }) {
+            targetList.add(item)
+        }
+        targetList.sortBy { it.productId }
+        return groupItemsByTaxonomy(itemsByL3, taxonomy.l1, taxonomy.l2, taxonomy.l3)
     }
 
     private fun handleDeleteItem(itemId: String) {
@@ -545,6 +632,9 @@ class ActiveListViewModel(
                 }
                 showUndoSnackbar("Voce eliminata")
             } catch (e: Exception) {
+                if (_deletedItemForUndo.value?.id == item.id) {
+                    _deletedItemForUndo.value = null
+                }
                 _uiState.value = _uiState.value.copy(error = "Eliminazione fallita: ${e.message}")
             }
         }
@@ -560,29 +650,39 @@ class ActiveListViewModel(
             }
             _deletedItemForUndo.value = null
         }
-        _snackbarMessage.value = null
+        clearItemUndoSnackbar()
     }
 
     private fun showUndoSnackbar(message: String) {
         val currentCount = _snackbarCounter.incrementAndGet()
-        _snackbarMessage.value = message
-        viewModelScope.launch {
-            delay(5000)
-            if (_snackbarCounter.get() == currentCount && _snackbarMessage.value != null) {
-                _snackbarMessage.value = null
-            }
-        }
+        _uiState.value = _uiState.value.copy(
+            itemDeleteUndoMessage = message,
+            itemDeleteUndoCounter = currentCount,
+        )
+    }
+
+    /** Chiude lo snackbar undo dell'eliminazione di una voce prodotto. */
+    fun clearItemUndoSnackbar() {
+        _uiState.value = _uiState.value.copy(itemDeleteUndoMessage = null)
     }
 
     private fun showCheckoutSnackbar(message: String) {
         val currentCount = _checkoutSnackbarCounter.incrementAndGet()
-        _uiState.value = _uiState.value.copy(checkoutSnackbarMessage = message)
+        _uiState.value = _uiState.value.copy(
+            checkoutSnackbarMessage = message,
+            checkoutSnackbarCounter = currentCount,
+        )
         viewModelScope.launch {
             delay(5000)
             if (_checkoutSnackbarCounter.get() == currentCount && _uiState.value.checkoutSnackbarMessage != null) {
                 _uiState.value = _uiState.value.copy(checkoutSnackbarMessage = null)
             }
         }
+    }
+
+    /** Chiude lo snackbar di checkout (evita riapertura su ricomposizione). */
+    fun clearCheckoutSnackbar() {
+        _uiState.value = _uiState.value.copy(checkoutSnackbarMessage = null)
     }
 
     /**
@@ -614,7 +714,8 @@ class ActiveListViewModel(
                 }
                 TogoLog.i("Checkout: ${items.size} voci spostate nello storico")
                 _uiState.value = _uiState.value.copy(checkedItemsForUndo = items)
-                showCheckoutSnackbar("Spesa conclusa (${items.size} voci)")
+                val countLabel = if (items.size == 1) "1 voce" else "${items.size} voci"
+                showCheckoutSnackbar("Spesa conclusa ($countLabel)")
             } catch (e: Exception) {
                 TogoLog.e("Checkout fallito", e)
                 _uiState.value = _uiState.value.copy(

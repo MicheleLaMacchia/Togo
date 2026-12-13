@@ -368,6 +368,7 @@ class ImportShoppingListUseCase(
                                 unit = item.unit,
                                 brand = item.brand ?: existingItem.brand,
                                 variant = item.variant ?: existingItem.variant,
+                                productName = existingItem.productName ?: product.name,
                                 updatedAt = System.currentTimeMillis(),
                             )
                         )
@@ -385,6 +386,7 @@ class ImportShoppingListUseCase(
                                 isChecked = false,
                                 createdAt = now,
                                 updatedAt = now,
+                                productName = product.name,
                             )
                         )
                     }

@@ -22,7 +22,9 @@ data class ShoppingItemEntity(
     val condition: String? = null,
     val isChecked: Boolean = false,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val productName: String? = null,
+    val level3Id: Long? = null,
 ) {
     fun toDomain(): it.togo.app.domain.model.ShoppingItem = it.togo.app.domain.model.ShoppingItem(
         id = id,
@@ -34,6 +36,8 @@ data class ShoppingItemEntity(
         condition = condition,
         isChecked = isChecked,
         createdAt = createdAt,
-        updatedAt = updatedAt
+        updatedAt = updatedAt,
+        productName = productName,
+        level3Id = level3Id,
     )
 }

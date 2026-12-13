@@ -12,7 +12,9 @@ data class ShoppingItem(
     val condition: String? = null,
     val isChecked: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
+    val productName: String? = null,
+    val level3Id: Long? = null,
 ) {
     /**
      * La quantità è opzionale. Il valore 0.0 è la sentinella usata per le
@@ -48,6 +50,8 @@ data class ShoppingItem(
         condition = condition,
         isChecked = isChecked,
         createdAt = createdAt,
-        updatedAt = updatedAt
+        updatedAt = updatedAt,
+        productName = productName,
+        level3Id = level3Id,
     )
 }

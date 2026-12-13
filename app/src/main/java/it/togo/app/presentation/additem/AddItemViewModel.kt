@@ -16,6 +16,7 @@ import it.togo.app.domain.product.ProductUnitResolver
 import it.togo.app.domain.repository.CatalogRepository
 import it.togo.app.domain.repository.ShoppingListRepository
 import it.togo.app.domain.repository.UserAttributeRepository
+import it.togo.app.domain.usecase.AssignCanonicalCategoryUseCase
 import it.togo.app.domain.usecase.CorrectCategoryUseCase
 import it.togo.app.domain.usecase.CreateCanonicalProductUseCase
 import it.togo.app.domain.usecase.CreateLevel3Result
@@ -70,6 +71,7 @@ class AddItemViewModel(
     private val correctCategoryUseCase: CorrectCategoryUseCase? = null,
     private val userAttributeRepository: UserAttributeRepository? = null,
     private val initialVoiceCommand: ParsedCommand? = null,
+    private val assignCategoryUseCase: AssignCanonicalCategoryUseCase? = null,
 ) : ViewModel() {
 
     // Flag per modalità edit - ora parte dello UI state
@@ -80,6 +82,7 @@ class AddItemViewModel(
      * prodotto (match univoco o scelta dell'utente nella ricerca).
      */
     private var pendingVoicePrefill: VoicePrefill? = null
+    private var selectionExpression: String? = null
 
     private val resolveVoiceProduct = ResolveVoiceProductUseCase(catalogRepository)
 
@@ -251,16 +254,31 @@ class AddItemViewModel(
             // Trova prodotto canonico per l'item
             viewModelScope.launch {
                 try {
-                    val product = catalogRepository.getById(item.productId)
-                        ?: throw IllegalStateException("Prodotto non più disponibile nel catalogo")
-                    
+                    val catalogProduct = catalogRepository.getById(item.productId)
+                    val product = catalogProduct ?: item.productName?.let { snapshotName ->
+                        CanonicalProduct(
+                            id = item.productId,
+                            name = snapshotName,
+                            level3Id = item.level3Id ?: 0L,
+                            isUserDefined = true,
+                        )
+                    } ?: throw IllegalStateException("Prodotto non più disponibile nel catalogo")
+
                     val hasQuantity = item.quantity > 0.0
                     val compatible = compatibleUnitsFor(product)
                         .toMutableList()
                         .apply { if (hasQuantity && item.unit !in this) add(item.unit) }
 
+                    val taxonomy = _uiState.value.taxonomy.ifEmpty {
+                        runCatching { catalogRepository.getTaxonomy().first() }.getOrDefault(emptyList())
+                    }
+                    val overrideLevel3Id = item.level3Id?.takeIf { it != product.level3Id }
+                    val overridePath = overrideLevel3Id?.let { categoryPathFor(it, taxonomy) }
+                    selectionExpression = product.name
+
                     _uiState.update {
                         it.copy(
+                            taxonomy = taxonomy,
                             selectedProduct = product,
                             searchResults = emptyList(),
                             searchQuery = product.name,
@@ -274,12 +292,15 @@ class AddItemViewModel(
                             condition = item.condition ?: "",
                             currentStep = 2, // In modifica si parte da step 2 (quantità/unità)
                             errors = emptyMap(),
+                            isSaving = false,
                             isCategoryCorrectionVisible = false,
                             categoryCorrectionError = null,
                             categoryCorrectionMessage = null,
                             pendingCategoryCorrection = null,
                             pendingCategoryAssignment = null,
-                            correctedCategoryPath = null,
+                            correctedCategoryPath = overridePath,
+                            correctedLevel3Id = overrideLevel3Id,
+                            assignedLevel3Id = null,
                         )
                     }
                 } catch (e: Exception) {
@@ -512,6 +533,8 @@ class AddItemViewModel(
         // selezione del prodotto (match univoco o tap dell'utente).
         val voice = pendingVoicePrefill
         pendingVoicePrefill = null
+        val expression = _uiState.value.searchQuery.trim().ifBlank { product.name }
+        selectionExpression = expression
         val quantityText = voice?.quantityText.orEmpty()
         // La selezione manuale parte senza unità. Se invece la voce ha già
         // indicato una quantità ma non l'unità, usiamo il default merceologico.
@@ -541,6 +564,7 @@ class AddItemViewModel(
                 condition = "",
                 currentStep = 2,
                 isLoading = false,
+                isSaving = false,
                 errors = emptyMap(),
                 isCategoryCorrectionVisible = false,
                 categoryCorrectionError = null,
@@ -548,12 +572,50 @@ class AddItemViewModel(
                 pendingCategoryCorrection = null,
                 pendingCategoryAssignment = null,
                 correctedCategoryPath = null,
+                correctedLevel3Id = null,
+                assignedLevel3Id = null,
             )
         }
         prefillLastAttributes(
             product = product,
             allowVariantHistory = voiceVariant.isBlank(),
         )
+        applyLearnedCategoryIfAny(product, expression)
+    }
+
+    private fun applyLearnedCategoryIfAny(product: CanonicalProduct, expression: String) {
+        val assigner = assignCategoryUseCase ?: return
+        viewModelScope.launch {
+            try {
+                var assignment = assigner(product, expression)
+                if (assignment.source != AssignmentSource.LEARNED &&
+                    !expression.equals(product.name, ignoreCase = true)
+                ) {
+                    assignment = assigner(product, product.name)
+                }
+                if (assignment.source != AssignmentSource.LEARNED) return@launch
+
+                val taxonomy = _uiState.value.taxonomy.ifEmpty {
+                    runCatching { catalogRepository.getTaxonomy().first() }.getOrDefault(emptyList())
+                }
+                val learnedLevel3Id = assignment.suggestedLevel3Id
+                val learnedPath = categoryPathFor(learnedLevel3Id, taxonomy)
+                _uiState.update { state ->
+                    if (state.selectedProduct?.id != product.id || state.correctedLevel3Id != null) {
+                        return@update state
+                    }
+                    state.copy(
+                        taxonomy = taxonomy.ifEmpty { state.taxonomy },
+                        assignedLevel3Id = learnedLevel3Id,
+                        correctedCategoryPath = learnedPath,
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Assegnazione best-effort: resta valida la categoria di default.
+            }
+        }
     }
 
     /** True se [productName] contiene già [value] (es. variante nel nome). */
@@ -969,9 +1031,10 @@ class AddItemViewModel(
             return
         }
 
+        val currentLevel3Id = state.correctedLevel3Id ?: state.assignedLevel3Id ?: product.level3Id
         val level3 = state.taxonomy
             .filterIsInstance<TaxonomyLevel.Level3>()
-            .firstOrNull { it.id == product.level3Id }
+            .firstOrNull { it.id == currentLevel3Id }
         val level2 = level3?.let { selected ->
             state.taxonomy.filterIsInstance<TaxonomyLevel.Level2>()
                 .firstOrNull { it.id == selected.level2Id }
@@ -987,7 +1050,8 @@ class AddItemViewModel(
                 categoryCorrectionLevel1Id = level1?.id ?: product.level1Id,
                 categoryCorrectionLevel2Id = level2?.id ?: product.level2Id,
                 categoryCorrectionLevel3Id = level3?.id ?: product.level3Id,
-                categoryCorrectionExpression = state.searchQuery.trim().ifBlank { product.name },
+                categoryCorrectionExpression = selectionExpression?.takeIf { expr -> expr.isNotBlank() }
+                    ?: state.searchQuery.trim().ifBlank { product.name },
                 categoryCorrectionError = null,
                 categoryCorrectionMessage = null,
             )
@@ -1062,9 +1126,10 @@ class AddItemViewModel(
             return
         }
         val expression = state.categoryCorrectionExpression.trim().ifBlank { product.name }
+        val currentLevel3Id = state.correctedLevel3Id ?: state.assignedLevel3Id ?: product.level3Id
 
         val assignment = CategoryAssignment(
-            suggestedLevel3Id = product.level3Id,
+            suggestedLevel3Id = currentLevel3Id,
             confidence = 1.0,
             source = AssignmentSource.DEFAULT,
             product = product,
@@ -1098,6 +1163,7 @@ class AddItemViewModel(
                             newLevel3Id,
                             state.taxonomy,
                         ),
+                        correctedLevel3Id = newLevel3Id,
                         categoryCorrectionMessage = if (canRemember) {
                             null
                         } else {
@@ -1273,6 +1339,7 @@ class AddItemViewModel(
 
     private fun handleConfirm() {
         val state = _uiState.value
+        if (state.isSaving) return
         // Valida sempre step 4 (conferma) indipendentemente da currentStep
         val errors = validateStep(4, state)
         if (errors.isNotEmpty()) {
@@ -1293,11 +1360,12 @@ class AddItemViewModel(
         // e "BARILLA" diventano "Barilla", così non nascono duplicati.
         val brand = ProductNameNormalizer.capitalizeFirstWord(state.brand).ifBlank { null }
         val variant = ProductNameNormalizer.capitalizeFirstWord(state.variant).ifBlank { null }
+        val resolvedLevel3Id = state.correctedLevel3Id ?: state.assignedLevel3Id
 
         val item = if (isEditMode) {
             // Modalità EDIT: aggiorna item esistente mantenendo ID e timestamp creato
             editItem!!.copy(
-                productId = state.selectedProduct!!.id,
+                productId = product.id,
                 quantity = quantity,
                 unit = unit,
                 brand = brand,
@@ -1305,6 +1373,8 @@ class AddItemViewModel(
                 condition = state.condition.ifBlank { null },
                 isChecked = editItem!!.isChecked, // mantiene stato check
                 updatedAt = System.currentTimeMillis(),
+                productName = product.name,
+                level3Id = resolvedLevel3Id ?: editItem.level3Id,
             )
         } else {
             // Modalità INSERT: nuova voce
@@ -1319,33 +1389,49 @@ class AddItemViewModel(
                 isChecked = false,
                 createdAt = System.currentTimeMillis(),
                 updatedAt = System.currentTimeMillis(),
+                productName = product.name,
+                level3Id = resolvedLevel3Id,
             )
         }
 
+        _uiState.update { it.copy(isSaving = true, errors = it.errors.minus("confirm")) }
+
         // Inserisci/aggiorna in repository, poi notifica la sheet.
         viewModelScope.launch {
-            withContext(ioDispatcher) {
-                if (isEditMode) {
-                    shoppingRepository.update(item)
-                } else {
-                    shoppingRepository.insert(item)
+            try {
+                withContext(ioDispatcher) {
+                    if (isEditMode) {
+                        shoppingRepository.update(item)
+                    } else {
+                        shoppingRepository.insert(item)
+                    }
+                    // Registra i valori digitati dall'utente: restano disponibili
+                    // come suggerimenti e compaiono nelle Impostazioni. I valori
+                    // predefiniti e i duplicati vengono ignorati dal repository.
+                    // Best-effort: un errore del registro non deve impedire il
+                    // salvataggio della voce.
+                    try {
+                        userAttributeRepository?.remember(UserAttributeType.BRAND, brand.orEmpty())
+                        userAttributeRepository?.remember(UserAttributeType.VARIANT, variant.orEmpty())
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // I suggerimenti restano quelli già noti.
+                    }
                 }
-                // Registra i valori digitati dall'utente: restano disponibili
-                // come suggerimenti e compaiono nelle Impostazioni. I valori
-                // predefiniti e i duplicati vengono ignorati dal repository.
-                // Best-effort: un errore del registro non deve impedire il
-                // salvataggio della voce.
-                try {
-                    userAttributeRepository?.remember(UserAttributeType.BRAND, brand.orEmpty())
-                    userAttributeRepository?.remember(UserAttributeType.VARIANT, variant.orEmpty())
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    // I suggerimenti restano quelli già noti.
+                handleReset()
+                _saved.emit(Unit)
+            } catch (e: CancellationException) {
+                _uiState.update { it.copy(isSaving = false) }
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        errors = it.errors + ("confirm" to (e.message ?: "Errore durante il salvataggio")),
+                    )
                 }
             }
-            handleReset()
-            _saved.emit(Unit)
         }
     }
 

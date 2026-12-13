@@ -125,6 +125,99 @@ class ProductUnitResolverTest {
         assertEquals(StandardUnit.JAR, barattolo.first())
     }
 
+    @Test
+    fun `tassonomia corrente - yogurt e bistecca usano unita di peso`() {
+        val yogurt = product(
+            "Crema di Yogurt",
+            "Latte, uova e gastronomia",
+            "Latte, yogurt e dessert",
+            "Yogurt e skyr",
+        )
+        val bistecca = product(
+            "Bistecca",
+            "Carne e salumi",
+            "Bovino e vitello",
+            "Tagli di manzo",
+        )
+
+        assertEquals(StandardUnit.GRAM, yogurt.first())
+        assertEquals(StandardUnit.KILOGRAM, bistecca.first())
+        assertFalse(yogurt.contains(StandardUnit.PIECE))
+        assertFalse(bistecca.contains(StandardUnit.PIECE))
+    }
+
+    @Test
+    fun `tassonomia corrente - il caffe in grani usa il peso e non i litri`() {
+        val caffe = product(
+            "Caffè",
+            "Bevande",
+            "Caffè, tè e bevande da preparare",
+            "Caffè in grani e macinato",
+        )
+
+        assertEquals(StandardUnit.GRAM, caffe.first())
+        assertFalse(caffe.contains(StandardUnit.LITER))
+    }
+
+    @Test
+    fun `tassonomia corrente - bevande e pasta usano le unita attese`() {
+        val acqua = product("Acqua", "Bevande", "Acque", "Acqua naturale")
+        val vino = product("Chianti", "Bevande", "Vini e spumanti", "Vini rossi")
+        val birra = product("Lager", "Bevande", "Birre", "Lager e pils")
+        val pasta = product("Penne", "Dispensa", "Pasta, riso e cereali", "Pasta secca")
+        val mele = product("Mela Golden", "Ortofrutta", "Frutta fresca", "Mele e pere")
+        val latte = product("Latte", "Latte, uova e gastronomia", "Latte, yogurt e dessert", "Latte fresco")
+
+        assertEquals(StandardUnit.LITER, acqua.first())
+        assertEquals(StandardUnit.BOTTLE, vino.first())
+        assertTrue(birra.contains(StandardUnit.CAN))
+        assertEquals(StandardUnit.KILOGRAM, pasta.first())
+        assertEquals(StandardUnit.KILOGRAM, mele.first())
+        assertEquals(StandardUnit.LITER, latte.first())
+    }
+
+    @Test
+    fun `tassonomia corrente - i prodotti non alimentari restano a pezzi senza keyword del nome`() {
+        val macchinaCaffe = product(
+            "Moka",
+            "Cucina e tavola",
+            "Piccoli elettrodomestici da cucina",
+            "Caffettiere e macchine da caffè",
+        )
+        val macchinaConParolaCaffe = product(
+            "Macchina da caffè",
+            "Cucina e tavola",
+            "Piccoli elettrodomestici da cucina",
+            "Caffettiere e macchine da caffè",
+        )
+
+        assertEquals(listOf(StandardUnit.PIECE, StandardUnit.PACKAGE), macchinaCaffe)
+        assertEquals(listOf(StandardUnit.PIECE, StandardUnit.PACKAGE), macchinaConParolaCaffe)
+    }
+
+    @Test
+    fun `con L2 e L3 sconosciuti le keyword del nome battono il L1 alimentare generico`() {
+        val caffeCustom = product(
+            "Caffè artigianale",
+            "Bevande",
+            null,
+            null,
+        )
+
+        assertEquals(StandardUnit.GRAM, caffeCustom.first())
+    }
+
+    @Test
+    fun `forLevel3 su formaggi stagionati abilita la conservazione`() {
+        val attrs = it.togo.app.domain.model.ProductAttribute.forLevel3(
+            89L,
+            "Formaggi stagionati e da grattugia",
+        )
+
+        assertTrue(attrs.hasCondition)
+        assertTrue(attrs.hasBrand)
+    }
+
     private fun product(
         name: String,
         level1: String?,

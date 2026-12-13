@@ -266,7 +266,7 @@ fun ActiveListScreen(
     // Un solo punto di visualizzazione per il checkout: la snackbar passa
     // dall'host Material invece di essere composta nel contenuto. Evita due
     // testi sovrapposti nella stessa posizione (vedi segnalazione 22/10).
-    LaunchedEffect(uiState.checkoutSnackbarMessage) {
+    LaunchedEffect(uiState.checkoutSnackbarCounter, uiState.checkoutSnackbarMessage) {
         val checkoutMessage = uiState.checkoutSnackbarMessage ?: return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
             message = checkoutMessage,
@@ -275,7 +275,42 @@ fun ActiveListScreen(
         )
         if (result == SnackbarResult.ActionPerformed) {
             onEvent(UiEvent.UndoCheckout)
+        } else {
+            viewModel.clearCheckoutSnackbar()
         }
+    }
+
+    /**
+     * Snackbar undo per eliminazione di una singola voce prodotto.
+     */
+    LaunchedEffect(uiState.itemDeleteUndoCounter, uiState.itemDeleteUndoMessage) {
+        val message = uiState.itemDeleteUndoMessage ?: return@LaunchedEffect
+        var finished = false
+
+        launch {
+            var elapsed = 0L
+            while (!finished && elapsed < 10000) {
+                delay(200)
+                if (!snackbarFocused) elapsed += 200
+            }
+            if (!finished) {
+                finished = true
+                snackbarHostState.currentSnackbarData?.dismiss()
+                viewModel.clearItemUndoSnackbar()
+            }
+        }
+
+        val result = snackbarHostState.showSnackbar(
+            message = message,
+            actionLabel = "Annulla",
+            duration = SnackbarDuration.Indefinite,
+        )
+
+        finished = true
+        if (result == SnackbarResult.ActionPerformed) {
+            onEvent(UiEvent.UndoDelete)
+        }
+        viewModel.clearItemUndoSnackbar()
     }
 
     /**
@@ -345,6 +380,7 @@ fun ActiveListScreen(
     // Errore inline mostrato nel foglio (es. "Azione già presente"). Il foglio
     // resta aperto e i valori inseriti dall'utente sono conservati.
     var sheetError by remember { mutableStateOf<String?>(null) }
+    var isActionSaving by remember { mutableStateOf(false) }
     var showShareDialog by remember { mutableStateOf(false) }
 
     // Se il comando confermato non è univoco, il ViewModel chiede di aprire la
@@ -422,34 +458,44 @@ fun ActiveListScreen(
     if (showActionSheet) {
         ActionSheet(
             onDismiss = {
-                showActionSheet = false
-                editingAction = null
-                sheetError = null
+                if (!isActionSaving) {
+                    showActionSheet = false
+                    editingAction = null
+                    sheetError = null
+                }
             },
             editingAction = editingAction,
             errorMessage = sheetError,
+            isSaving = isActionSaving,
             onConfirm = { text, actionScope, urgency ->
+                if (isActionSaving) return@ActionSheet
+                isActionSaving = true
                 scope.launch {
-                    val action = editingAction
-                    val result = if (action != null) {
-                        viewModel.updateAction(action, text, actionScope, urgency)
-                    } else {
-                        viewModel.addAction(text, actionScope, urgency)
-                    }
-                    when (result) {
-                        is ActionMutationResult.Success -> {
-                            showActionSheet = false
-                            editingAction = null
+                    try {
+                        val action = editingAction
+                        val result = if (action != null) {
+                            viewModel.updateAction(action, text, actionScope, urgency)
+                        } else {
+                            viewModel.addAction(text, actionScope, urgency)
                         }
-                        ActionMutationResult.Duplicate -> {
-                            sheetError = "Azione già presente"
+                        when (result) {
+                            is ActionMutationResult.Success -> {
+                                showActionSheet = false
+                                editingAction = null
+                                sheetError = null
+                            }
+                            ActionMutationResult.Duplicate -> {
+                                sheetError = "Azione già presente"
+                            }
+                            is ActionMutationResult.Invalid -> {
+                                sheetError = result.message
+                            }
+                            ActionMutationResult.NotEditable -> {
+                                sheetError = "Le azioni completate non sono modificabili."
+                            }
                         }
-                        is ActionMutationResult.Invalid -> {
-                            sheetError = result.message
-                        }
-                        ActionMutationResult.NotEditable -> {
-                            sheetError = "Le azioni completate non sono modificabili."
-                        }
+                    } finally {
+                        isActionSaving = false
                     }
                 }
             },
@@ -994,6 +1040,7 @@ internal fun ShoppingPage(
                         group = group,
                         productNames = uiState.productNames,
                         categoryLabels = uiState.categoryLabels,
+                        itemCategoryLabels = uiState.itemCategoryLabels,
                         onCheckOff = { itemId, checked -> onEvent(UiEvent.CheckOff(itemId, checked)) },
                         onEdit = onEdit,
                         onDelete = { itemId -> onEvent(UiEvent.DeleteItem(itemId)) },
@@ -1011,6 +1058,7 @@ internal fun ShoppingPage(
                             items = uiState.checkedItems,
                             productNames = uiState.productNames,
                             categoryLabels = uiState.categoryLabels,
+                            itemCategoryLabels = uiState.itemCategoryLabels,
                             onUncheck = { itemId -> onEvent(UiEvent.CheckOff(itemId, false)) },
                             onCheckout = { onEvent(UiEvent.Checkout) },
                             colors = colors,

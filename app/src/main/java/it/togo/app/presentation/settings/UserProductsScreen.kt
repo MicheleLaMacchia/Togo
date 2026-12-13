@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import it.togo.app.domain.catalog.ProductNameNormalizer
 import it.togo.app.domain.model.CanonicalProduct
 import it.togo.app.ui.theme.togoColors
@@ -68,6 +69,7 @@ fun UserProductsScreen(
 
     var editingProduct by remember { mutableStateOf<CanonicalProduct?>(null) }
     var deletingProduct by remember { mutableStateOf<CanonicalProduct?>(null) }
+    var dialogError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -76,9 +78,16 @@ fun UserProductsScreen(
                 UserDataEvent.ProductDeleted -> {
                     editingProduct = null
                     deletingProduct = null
+                    dialogError = null
                 }
 
-                is UserDataEvent.Error -> snackbarHostState.showSnackbar(event.message)
+                is UserDataEvent.Error -> {
+                    if (editingProduct != null || deletingProduct != null) {
+                        dialogError = event.message
+                    } else {
+                        snackbarHostState.showSnackbar(event.message)
+                    }
+                }
                 else -> Unit
             }
         }
@@ -88,25 +97,43 @@ fun UserProductsScreen(
         EditProductDialog(
             product = product,
             categories = uiState.categories,
+            errorMessage = dialogError,
+            onClearError = { dialogError = null },
             onConfirm = { name, level3Id ->
+                dialogError = null
                 viewModel.updateProduct(product.id, name, level3Id)
             },
-            onDismiss = { editingProduct = null },
+            onDismiss = {
+                editingProduct = null
+                dialogError = null
+            },
         )
     }
 
     deletingProduct?.let { product ->
         AlertDialog(
             modifier = dialogAccessibilityModifier("Elimina prodotto"),
-            onDismissRequest = { deletingProduct = null },
+            onDismissRequest = {
+                deletingProduct = null
+                dialogError = null
+            },
             title = { Text("Elimina prodotto", style = typography.itemTitle) },
             text = {
-                Text(
-                    text = "«${product.name}» verrà rimosso dal catalogo e non sarà più " +
-                        "ricercabile.\n\nLe voci già presenti nella lista o nello storico " +
-                        "non vengono modificate.",
-                    style = typography.itemMeta,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.space2)) {
+                    Text(
+                        text = "«${product.name}» verrà rimosso dal catalogo e non sarà più " +
+                            "ricercabile.\n\nLe voci già presenti nella lista o nello storico " +
+                            "non vengono modificate.",
+                        style = typography.itemMeta,
+                    )
+                    dialogError?.let { error ->
+                        Text(
+                            text = error,
+                            style = typography.caption,
+                            color = colors.warningInk,
+                        )
+                    }
+                }
             },
             confirmButton = {
                 TextButton(onClick = { viewModel.deleteProduct(product.id) }) {
@@ -114,7 +141,10 @@ fun UserProductsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { deletingProduct = null }) {
+                TextButton(onClick = {
+                    deletingProduct = null
+                    dialogError = null
+                }) {
                     Text("Annulla")
                 }
             },
@@ -168,8 +198,14 @@ fun UserProductsScreen(
                 items(uiState.products, key = { it.id }) { product ->
                     UserProductRow(
                         product = product,
-                        onEdit = { editingProduct = product },
-                        onDelete = { deletingProduct = product },
+                        onEdit = {
+                            dialogError = null
+                            editingProduct = product
+                        },
+                        onDelete = {
+                            dialogError = null
+                            deletingProduct = product
+                        },
                     )
                 }
             }
@@ -240,6 +276,8 @@ private fun UserProductRow(
 private fun EditProductDialog(
     product: CanonicalProduct,
     categories: List<UserCategoryOption>,
+    errorMessage: String?,
+    onClearError: () -> Unit,
     onConfirm: (String, Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -265,18 +303,33 @@ private fun EditProductDialog(
         ?: categoryPath(product)
 
     AlertDialog(
-        modifier = dialogAccessibilityModifier("Modifica prodotto"),
+        modifier = Modifier
+            .padding(horizontal = 24.dp)
+            .then(dialogAccessibilityModifier("Modifica prodotto")),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         onDismissRequest = onDismiss,
         title = { Text("Modifica prodotto", style = typography.itemTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(spacing.space2)) {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { name = it },
+                    onValueChange = {
+                        name = it
+                        if (errorMessage != null) onClearError()
+                    },
                     label = { Text("Nome", style = typography.caption) },
                     singleLine = true,
+                    isError = errorMessage != null,
                     modifier = Modifier.fillMaxWidth().togoFocusRing(),
                 )
+
+                errorMessage?.let { error ->
+                    Text(
+                        text = error,
+                        style = typography.caption,
+                        color = colors.warningInk,
+                    )
+                }
 
                 Text(
                     text = "Categoria: $selectedLabel",
@@ -302,7 +355,10 @@ private fun EditProductDialog(
                     items(filteredCategories, key = { it.id }) { option ->
                         val selected = option.id == selectedLevel3Id
                         TextButton(
-                            onClick = { selectedLevel3Id = option.id },
+                            onClick = {
+                                selectedLevel3Id = option.id
+                                if (errorMessage != null) onClearError()
+                            },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(

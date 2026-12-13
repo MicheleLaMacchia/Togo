@@ -79,10 +79,15 @@ data class AddItemUiState(
     val isSavingCategoryRule: Boolean = false,
     /** Percorso della categoria corretta, mostrato nel riepilogo. */
     val correctedCategoryPath: String? = null,
+    /** ID Livello 3 scelto manualmente nel dialog di correzione. */
+    val correctedLevel3Id: Long? = null,
+    /** ID Livello 3 suggerito automaticamente da una regola appresa. */
+    val assignedLevel3Id: Long? = null,
     val categoryCorrectionMessage: String? = null,
 
     // Stato UI
     val isLoading: Boolean = false,
+    val isSaving: Boolean = false,
     val currentStep: Int = 1, // 1=ricerca, 2=quantità/unità, 3=attributi, 4=conferma
 ) {
     /** Quantità numerica derivata dal testo; 0 se vuota o non valida. */

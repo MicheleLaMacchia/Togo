@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import it.togo.app.domain.model.UserAttribute
 import it.togo.app.domain.model.UserAttributeType
 import it.togo.app.ui.theme.togoColors
@@ -86,6 +87,7 @@ fun UserAttributesScreen(
 
     var editingValue by remember { mutableStateOf<UserAttribute?>(null) }
     var deletingValue by remember { mutableStateOf<UserAttribute?>(null) }
+    var dialogError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -94,9 +96,16 @@ fun UserAttributesScreen(
                 UserDataEvent.AttributeDeleted -> {
                     editingValue = null
                     deletingValue = null
+                    dialogError = null
                 }
 
-                is UserDataEvent.Error -> snackbarHostState.showSnackbar(event.message)
+                is UserDataEvent.Error -> {
+                    if (editingValue != null || deletingValue != null) {
+                        dialogError = event.message
+                    } else {
+                        snackbarHostState.showSnackbar(event.message)
+                    }
+                }
                 else -> Unit
             }
         }
@@ -105,23 +114,43 @@ fun UserAttributesScreen(
     editingValue?.let { attribute ->
         EditAttributeDialog(
             attribute = attribute,
-            onConfirm = { newValue -> viewModel.renameAttribute(attribute, newValue) },
-            onDismiss = { editingValue = null },
+            errorMessage = dialogError,
+            onClearError = { dialogError = null },
+            onConfirm = { newValue ->
+                dialogError = null
+                viewModel.renameAttribute(attribute, newValue)
+            },
+            onDismiss = {
+                editingValue = null
+                dialogError = null
+            },
         )
     }
 
     deletingValue?.let { attribute ->
         AlertDialog(
             modifier = dialogAccessibilityModifier("Elimina valore"),
-            onDismissRequest = { deletingValue = null },
+            onDismissRequest = {
+                deletingValue = null
+                dialogError = null
+            },
             title = { Text("Elimina valore", style = typography.itemTitle) },
             text = {
-                Text(
-                    text = "«${attribute.value}» non comparirà più tra i suggerimenti." +
-                        "\n\nLe voci già presenti nella lista o nello storico non " +
-                        "vengono modificate.",
-                    style = typography.itemMeta,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.space2)) {
+                    Text(
+                        text = "«${attribute.value}» non comparirà più tra i suggerimenti." +
+                            "\n\nLe voci già presenti nella lista o nello storico non " +
+                            "vengono modificate.",
+                        style = typography.itemMeta,
+                    )
+                    dialogError?.let { error ->
+                        Text(
+                            text = error,
+                            style = typography.caption,
+                            color = colors.warningInk,
+                        )
+                    }
+                }
             },
             confirmButton = {
                 TextButton(onClick = { viewModel.deleteAttribute(attribute) }) {
@@ -129,7 +158,10 @@ fun UserAttributesScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { deletingValue = null }) {
+                TextButton(onClick = {
+                    deletingValue = null
+                    dialogError = null
+                }) {
                     Text("Annulla")
                 }
             },
@@ -183,8 +215,14 @@ fun UserAttributesScreen(
                 items(values, key = { "${it.type}-${it.id}" }) { attribute ->
                     UserAttributeRow(
                         attribute = attribute,
-                        onEdit = { editingValue = attribute },
-                        onDelete = { deletingValue = attribute },
+                        onEdit = {
+                            dialogError = null
+                            editingValue = attribute
+                        },
+                        onDelete = {
+                            dialogError = null
+                            deletingValue = attribute
+                        },
                     )
                 }
             }
@@ -243,29 +281,49 @@ private fun UserAttributeRow(
 @Composable
 private fun EditAttributeDialog(
     attribute: UserAttribute,
+    errorMessage: String?,
+    onClearError: () -> Unit,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val colors = togoColors()
     val typography = togoTypography()
+    val spacing = togoSpacing()
     var value by remember(attribute.id) { mutableStateOf(attribute.value) }
 
     AlertDialog(
-        modifier = dialogAccessibilityModifier("Modifica valore"),
+        modifier = Modifier
+            .padding(horizontal = 24.dp)
+            .then(dialogAccessibilityModifier("Modifica valore")),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         onDismissRequest = onDismiss,
         title = { Text("Modifica valore", style = typography.itemTitle) },
         text = {
-            OutlinedTextField(
-                value = value,
-                onValueChange = { value = it },
-                label = {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.space2)) {
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = {
+                        value = it
+                        if (errorMessage != null) onClearError()
+                    },
+                    label = {
+                        Text(
+                            text = if (attribute.type == UserAttributeType.BRAND) "Marca" else "Variante",
+                            style = typography.caption,
+                        )
+                    },
+                    singleLine = true,
+                    isError = errorMessage != null,
+                    modifier = Modifier.fillMaxWidth().togoFocusRing(),
+                )
+                errorMessage?.let { error ->
                     Text(
-                        text = if (attribute.type == UserAttributeType.BRAND) "Marca" else "Variante",
+                        text = error,
                         style = typography.caption,
+                        color = colors.warningInk,
                     )
-                },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().togoFocusRing(),
-            )
+                }
+            }
         },
         confirmButton = {
             TextButton(

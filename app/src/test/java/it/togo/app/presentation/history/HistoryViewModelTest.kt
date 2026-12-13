@@ -244,6 +244,51 @@ class HistoryViewModelTest {
         assertNull(vm.uiState.value.snackbarMessage)
     }
 
+    @Test
+    fun `ricerca accent-fold trova prodotti con lettere accentate`() = runTest(testDispatcher) {
+        val items = listOf(
+            HistoricalItem(id = "1", productId = 2L, lastQuantity = 1.0, lastUnit = StandardUnit.GRAM, purchasedAt = 2000L),
+        )
+        val products = mapOf(
+            2L to CanonicalProduct(id = 2L, name = "Caffè", level3Id = 2L),
+        )
+        val (vm, _, _) = createViewModel(items, products)
+        advanceUntilIdle()
+
+        vm.onSearchQueryChange("caffe")
+        advanceUntilIdle()
+
+        assertEquals(1, vm.uiState.value.filteredItems.size)
+        assertEquals("Caffè", vm.uiState.value.productNames[2L])
+    }
+
+    @Test
+    fun `prodotto eliminato dal catalogo conserva il nome snapshot nello storico`() = runTest(testDispatcher) {
+        val items = listOf(
+            HistoricalItem(
+                id = "1",
+                productId = 999L,
+                lastQuantity = 1.0,
+                lastUnit = StandardUnit.PIECE,
+                purchasedAt = 2000L,
+                productName = "Quinoa arcobaleno",
+            ),
+        )
+        val (vm, _, shoppingRepo) = createViewModel(items, emptyMap())
+        advanceUntilIdle()
+
+        assertEquals("Quinoa arcobaleno", vm.uiState.value.productNames[999L])
+        vm.onSearchQueryChange("quinoa")
+        advanceUntilIdle()
+        assertEquals(1, vm.uiState.value.filteredItems.size)
+
+        vm.reAddToActiveList(items.first())
+        advanceUntilIdle()
+        coVerify {
+            shoppingRepo.insert(match { it.productId == 999L && it.productName == "Quinoa arcobaleno" })
+        }
+    }
+
     @Test(timeout = 5_000)
     fun `operazioni ViewModel completate sotto 100ms`() = runTest(testDispatcher) {
         val (vm, _, _) = createViewModel()

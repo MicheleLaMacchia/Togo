@@ -33,9 +33,9 @@ import it.togo.app.data.database.entity.UserAttributeEntity
         UserAttributeEntity::class,
         ActionItemEntity::class
     ],
-    // Story 8.1: la versione 6 aggiunge ACTION_ITEM; la MIGRATION_5_6 è
-    // non distruttiva e preserva catalogo e dati utente.
-    version = 6,
+    // Story 8.1: la versione 6 aggiunge ACTION_ITEM; la versione 7 aggiunge
+    // override categoria (level3Id) e snapshot nome su SHOPPING_ITEM/HISTORICAL_ITEM.
+    version = 7,
     exportSchema = false
 )
 abstract class TogoDatabase : RoomDatabase() {
@@ -79,7 +79,8 @@ abstract class TogoDatabase : RoomDatabase() {
                         // Story 8.1: crea ACTION_ITEM senza toccare catalogo
                         // e dati utente. Con questa migrazione registrata il
                         // percorso 5→6 non passa dal fallback distruttivo.
-                        MIGRATION_5_6
+                        MIGRATION_5_6,
+                        MIGRATION_6_7
                     )
                     // Resta come rete di sicurezza per versioni non coperte,
                     // non per la 5→6 (gestita da MIGRATION_5_6).

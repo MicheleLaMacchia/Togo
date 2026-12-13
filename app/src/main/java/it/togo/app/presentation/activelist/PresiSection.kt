@@ -63,6 +63,7 @@ fun PresiSection(
     items: List<ShoppingItem>,
     productNames: Map<Long, String> = emptyMap(),
     categoryLabels: Map<Long, String> = emptyMap(),
+    itemCategoryLabels: Map<String, String> = emptyMap(),
     onUncheck: (String) -> Unit,
     onCheckout: () -> Unit,
     colors: it.togo.app.ui.theme.TogoColorScheme,
@@ -160,8 +161,8 @@ fun PresiSection(
                 items.forEach { item ->
                     ItemRow(
                         item = item, // Usa lo stato reale dell'item
-                        productName = productNames[item.productId] ?: "Prodotto #${item.productId}",
-                        categoryLabel = categoryLabels[item.productId],
+                        productName = productNames[item.productId] ?: item.productName ?: "Prodotto #${item.productId}",
+                        categoryLabel = itemCategoryLabels[item.id] ?: categoryLabels[item.productId],
                         // In "Presi" il tap sulla riga non apre la modifica: la riga
                         // annuncia solo dati e stato, l'azione è sulla checkbox.
                         rowActionDescription = null,

@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import it.togo.app.core.TogoLog
 import it.togo.app.domain.model.HistoricalItem
+import it.togo.app.presentation.activelist.quantityLabel
 import it.togo.app.ui.theme.togoColors
 import it.togo.app.ui.theme.togoFocusRing
 import it.togo.app.ui.theme.togoSpacing
@@ -214,7 +215,7 @@ private fun HistoryItemRow(
                 }
                 if (item.hasQuantity) {
                     Text(
-                        text = "${item.lastQuantity} ${item.lastUnit.displayName}",
+                        text = quantityLabel(item.lastQuantity, item.lastUnit),
                         style = typography.itemMeta,
                         color = colors.inkSecondary
                     )

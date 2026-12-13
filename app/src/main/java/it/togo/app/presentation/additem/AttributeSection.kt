@@ -50,7 +50,10 @@ fun AttributeSection(
     val typography = togoTypography()
     val spacing = togoSpacing()
 
-    val attributeDef = ProductAttribute.forLevel3(product.level3Id, product.name)
+    val attributeDef = ProductAttribute.forLevel3(
+        product.level3Id,
+        product.level3Name.orEmpty(),
+    )
 
     // I valori ricordati vengono prima di quelli predefiniti; il confronto è
     // case-insensitive ("Coop"/"coop" sono la stessa marca).

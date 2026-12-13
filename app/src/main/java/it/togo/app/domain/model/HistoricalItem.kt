@@ -11,7 +11,8 @@ data class HistoricalItem(
     val variant: String? = null,
     val condition: String? = null,
     val purchasedAt: Long = System.currentTimeMillis(),
-    val purchaseCount: Int = 1
+    val purchaseCount: Int = 1,
+    val productName: String? = null,
 ) {
     /** False per le voci acquistate senza quantità: non vanno mostrate. */
     val hasQuantity: Boolean
@@ -22,7 +23,8 @@ data class HistoricalItem(
         unit: StandardUnit,
         brand: String? = this.brand,
         variant: String? = this.variant,
-        condition: String? = this.condition
+        condition: String? = this.condition,
+        productName: String? = this.productName,
     ): HistoricalItem = copy(
         lastQuantity = quantity,
         lastUnit = unit,
@@ -30,7 +32,8 @@ data class HistoricalItem(
         variant = variant,
         condition = condition,
         purchasedAt = System.currentTimeMillis(),
-        purchaseCount = purchaseCount + 1
+        purchaseCount = purchaseCount + 1,
+        productName = productName,
     )
 
     fun toEntity(): it.togo.app.data.database.entity.HistoricalItemEntity = it.togo.app.data.database.entity.HistoricalItemEntity(
@@ -42,6 +45,7 @@ data class HistoricalItem(
         variant = variant,
         condition = condition,
         purchasedAt = purchasedAt,
-        purchaseCount = purchaseCount
+        purchaseCount = purchaseCount,
+        productName = productName,
     )
 }

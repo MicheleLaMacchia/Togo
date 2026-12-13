@@ -53,6 +53,8 @@ data class ActiveListUiState(
      * per [CategoryGroup] e quindi non conosce la tassonomia.
      */
     val categoryLabels: Map<Long, String> = emptyMap(),
+    /** Etichetta categoria per singola voce (copre override per singolo item). */
+    val itemCategoryLabels: Map<String, String> = emptyMap(),
     /** Azioni non spuntate: alimentano il conteggio del titolo "Da fare (N)". */
     val actions: List<ActionItem> = emptyList(),
     /**
@@ -69,7 +71,14 @@ data class ActiveListUiState(
     val checkingOffItemId: String? = null,      // Item in corso di animazione check-off
     val pendingCheckOffItemId: String? = null,  // Item in attesa di check-off (300ms delay)
     val checkoutSnackbarMessage: String? = null, // Messaggio snackbar per checkout undo
+    val checkoutSnackbarCounter: Int = 0,
     val checkedItemsForUndo: List<ShoppingItem> = emptyList(), // Item per undo checkout
+    /**
+     * Messaggio dello snackbar undo dopo l'eliminazione di una singola voce prodotto.
+     */
+    val itemDeleteUndoMessage: String? = null,
+    /** Contatore monotono per ri-mostrare lo snackbar undo su eliminazioni successive. */
+    val itemDeleteUndoCounter: Int = 0,
     /**
      * Messaggio dello snackbar undo dopo l'eliminazione di una singola azione
      * (Story 8.8). Mostra "Annulla" per almeno 10 s.

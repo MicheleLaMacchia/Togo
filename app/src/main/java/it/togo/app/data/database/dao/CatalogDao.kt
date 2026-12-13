@@ -173,6 +173,23 @@ interface CatalogDao {
     @Query("DELETE FROM CANONICAL_PRODUCT WHERE id = :id AND is_user_defined = 1")
     suspend fun deleteUserProduct(id: Long): Int
 
+    /** Salva lo snapshot su voci attive/spuntate prima di eliminare il prodotto. */
+    @Query(
+        "UPDATE SHOPPING_ITEM SET " +
+            "productName = COALESCE(productName, :name), " +
+            "level3Id = COALESCE(level3Id, :level3Id) " +
+            "WHERE productId = :productId"
+    )
+    suspend fun snapshotShoppingItemsForProduct(productId: Long, name: String, level3Id: Long)
+
+    /** Salva lo snapshot del nome nello storico prima di eliminare il prodotto. */
+    @Query(
+        "UPDATE HISTORICAL_ITEM SET " +
+            "productName = COALESCE(productName, :name) " +
+            "WHERE productId = :productId"
+    )
+    suspend fun snapshotHistoricalItemsForProduct(productId: Long, name: String)
+
     /** Rimuove i sinonimi di un prodotto (usato a rinomina/eliminazione). */
     @Query("DELETE FROM SYNONYM WHERE product_id = :productId")
     suspend fun deleteSynonymsForProduct(productId: Long)

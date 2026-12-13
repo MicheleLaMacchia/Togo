@@ -223,6 +223,7 @@ class RoomShoppingListRepository(
                     brand = firstItem.brand,
                     variant = firstItem.variant,
                     condition = firstItem.condition,
+                    productName = existing.productName ?: firstItem.productName,
                 ).toEntity()
             } else {
                 val totalQuantity = items.sumOf { it.quantity }
@@ -236,7 +237,8 @@ class RoomShoppingListRepository(
                     variant = firstItem.variant,
                     condition = firstItem.condition,
                     purchasedAt = now,
-                    purchaseCount = 1
+                    purchaseCount = 1,
+                    productName = firstItem.productName,
                 ).toEntity()
             }
         }

@@ -141,6 +141,11 @@ class RoomCatalogRepository(
 
     override suspend fun deleteUserProduct(id: Long): Boolean =
         withContext(Dispatchers.IO) {
+            val product = catalogDao.getById(id)
+            if (product != null && product.isUserDefined) {
+                catalogDao.snapshotShoppingItemsForProduct(id, product.name, product.level3Id)
+                catalogDao.snapshotHistoricalItemsForProduct(id, product.name)
+            }
             val deleted = catalogDao.deleteUserProduct(id) > 0
             if (deleted) {
                 catalogDao.deleteSynonymsForProduct(id)

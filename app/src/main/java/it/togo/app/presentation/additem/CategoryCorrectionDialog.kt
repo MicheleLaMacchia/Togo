@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import it.togo.app.domain.model.TaxonomyLevel
 import it.togo.app.domain.catalog.TaxonomyAlphabeticalOrder
 import it.togo.app.ui.theme.togoColors
@@ -77,7 +78,10 @@ fun CategoryCorrectionDialog(
     }
 
     AlertDialog(
-        modifier = dialogAccessibilityModifier("Correggi categoria"),
+        modifier = Modifier
+            .padding(horizontal = 24.dp)
+            .then(dialogAccessibilityModifier("Correggi categoria")),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         onDismissRequest = { if (!isSaving) onDismiss() },
         title = { Text("Correggi categoria", style = typography.itemTitle) },
         text = {

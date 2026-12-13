@@ -41,6 +41,7 @@ import it.togo.app.domain.parser.ParsedCommand
 import it.togo.app.domain.repository.CatalogRepository
 import it.togo.app.domain.repository.ShoppingListRepository
 import it.togo.app.domain.repository.UserAttributeRepository
+import it.togo.app.domain.usecase.AssignCanonicalCategoryUseCase
 import it.togo.app.domain.usecase.CorrectCategoryUseCase
 import it.togo.app.domain.usecase.CreateCanonicalProductUseCase
 import it.togo.app.domain.usecase.CreateUserLevel3UseCase
@@ -108,6 +109,7 @@ fun AddItemBottomSheet(
                     userAttributeRepository = GlobalContext.get().get<UserAttributeRepository>(),
                     editItem = editItem,
                     initialVoiceCommand = initialVoiceCommand,
+                    assignCategoryUseCase = GlobalContext.get().get<AssignCanonicalCategoryUseCase>(),
                 )
             }
         },
@@ -340,7 +342,7 @@ fun AddItemBottomSheet(
                                 condition = uiState.condition,
                                 categoryPath = uiState.selectedCategoryPath,
                                 categoryMessage = uiState.categoryCorrectionMessage,
-                                errorQuantity = uiState.errors["quantity"],
+                                errorQuantity = uiState.errors["quantity"] ?: uiState.errors["confirm"],
                                 onCorrectCategory = {
                                     viewModel.onEvent(AddItemUiEvent.ShowCategoryCorrection)
                                 },
@@ -411,7 +413,7 @@ fun AddItemBottomSheet(
                             // La validazione finale (quantità inclusa) avviene
                             // in handleConfirm. Quantità e unità possono essere
                             // vuote: è sufficiente il prodotto.
-                            enabled = uiState.isValidForConfirm,
+                            enabled = uiState.isValidForConfirm && !uiState.isSaving,
                             colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                                 containerColor = colors.accentSuccess,
                                 // Il verde è condiviso tra i temi: il testo resta bianco fisso.
@@ -421,7 +423,11 @@ fun AddItemBottomSheet(
                             ),
                         ) {
                             Text(
-                                text = if (viewModel.isEditMode) "Salva" else "Aggiungi",
+                                text = when {
+                                    uiState.isSaving -> "Salvataggio..."
+                                    viewModel.isEditMode -> "Salva"
+                                    else -> "Aggiungi"
+                                },
                                 style = typography.sectionHeader,
                             )
                         }

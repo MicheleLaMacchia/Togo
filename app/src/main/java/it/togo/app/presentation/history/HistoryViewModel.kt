@@ -52,9 +52,8 @@ class HistoryViewModel(
                 // Il nome serve sia alla ricerca sia alla riga: risolviamolo
                 // una volta per emissione (lo storico è piccolo).
                 val productNames = items.mapNotNull { item ->
-                    catalogRepository.getById(item.productId)?.let { product ->
-                        item.productId to product.name
-                    }
+                    val name = catalogRepository.getById(item.productId)?.name ?: item.productName
+                    name?.let { item.productId to it }
                 }.toMap()
 
                 val filtered = if (query.isBlank()) {
@@ -94,7 +93,9 @@ class HistoryViewModel(
     ): List<HistoricalItem> {
         val normalizedQuery = CatalogQueries.normalize(query).lowercase()
         return items.filter { item ->
-            productNames[item.productId]?.lowercase()?.contains(normalizedQuery) == true ||
+            productNames[item.productId]?.let { name ->
+                CatalogQueries.normalize(name).lowercase().contains(normalizedQuery)
+            } == true ||
                 listOfNotNull(item.brand, item.variant, item.condition).any { value ->
                     CatalogQueries.normalize(value).lowercase().contains(normalizedQuery)
                 }
@@ -124,6 +125,7 @@ class HistoryViewModel(
 
             // Inserisce nuovo ShoppingItem con ultima quantità/unità e attributi
             // dallo storico: la voce riaggiunta resta riconoscibile.
+            val productName = catalogRepository.getById(item.productId)?.name ?: item.productName
             shoppingListRepository.insert(
                 ShoppingItem(
                     productId = item.productId,
@@ -132,6 +134,7 @@ class HistoryViewModel(
                     brand = item.brand,
                     variant = item.variant,
                     condition = item.condition,
+                    productName = productName,
                 )
             )
             _snackbarMessage.value = "Aggiunto alla lista"

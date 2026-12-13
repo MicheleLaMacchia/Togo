@@ -1,9 +1,11 @@
 package it.togo.app.di
 
 import it.togo.app.MainViewModel
+import it.togo.app.domain.repository.LearnedRulesRepository
 import it.togo.app.domain.repository.ShoppingListRepository
 import it.togo.app.domain.repository.CatalogRepository
 import it.togo.app.domain.repository.UserAttributeRepository
+import it.togo.app.domain.usecase.AssignCanonicalCategoryUseCase
 import it.togo.app.domain.usecase.CorrectCategoryUseCase
 import it.togo.app.domain.usecase.CreateCanonicalProductUseCase
 import it.togo.app.domain.usecase.CreateUserLevel3UseCase
@@ -31,6 +33,8 @@ val presentationModule: Module = module {
     viewModel { ActiveListViewModel(
         shoppingRepository = get<ShoppingListRepository>(),
         catalogRepository = get<CatalogRepository>(),
+        learnedRulesRepository = get<LearnedRulesRepository>(),
+        assignCategoryUseCase = get<AssignCanonicalCategoryUseCase>(),
     ) }
     
     // Epic 3 - Ricerca
@@ -75,6 +79,7 @@ val presentationModule: Module = module {
         createLevel3UseCase = get<CreateUserLevel3UseCase>(),
         correctCategoryUseCase = get<CorrectCategoryUseCase>(),
         userAttributeRepository = get<UserAttributeRepository>(),
+        assignCategoryUseCase = get<AssignCanonicalCategoryUseCase>(),
     ) }
 
     // Impostazioni - "I miei dati" (prodotti, marche, varianti)

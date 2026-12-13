@@ -176,4 +176,84 @@ class AddItemViewModelCategoryCorrectionTest {
             viewModel.uiState.value.categoryCorrectionMessage,
         )
     }
+
+    @Test
+    fun `confirm salva level3Id corretto sia con regola ricordata che solo per questa volta`() =
+        runTest(testDispatcher) {
+            val useCase = mockk<CorrectCategoryUseCase>()
+            val correction = CategoryCorrection(
+                originalLevel3Id = 5L,
+                correctedLevel3Id = 12L,
+                product = product,
+            )
+            coEvery { useCase.invoke(any(), any()) } returns correction
+            every { useCase.canShowRememberPrompt(any(), any()) } returns true
+            every { useCase.declineRemember() } returns true
+
+            val catalogRepository = mockk<CatalogRepository>(relaxed = true)
+            every { catalogRepository.getTaxonomy() } returns flowOf(taxonomy)
+            val shoppingRepository = mockk<ShoppingListRepository>(relaxed = true)
+            val inserted = mutableListOf<it.togo.app.domain.model.ShoppingItem>()
+            coEvery { shoppingRepository.insert(capture(inserted)) } returns Unit
+
+            val viewModel = AddItemViewModel(
+                catalogRepository = catalogRepository,
+                shoppingRepository = shoppingRepository,
+                createProductUseCase = CreateCanonicalProductUseCase(catalogRepository),
+                createLevel3UseCase = CreateUserLevel3UseCase(catalogRepository),
+                correctCategoryUseCase = useCase,
+                ioDispatcher = testDispatcher,
+            )
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.uiState.collect {}
+            }
+            advanceUntilIdle()
+
+            viewModel.onEvent(AddItemUiEvent.ProductSelected(product))
+            viewModel.onEvent(AddItemUiEvent.ShowCategoryCorrection)
+            viewModel.onEvent(AddItemUiEvent.CategoryCorrectionLevel1Selected(2L))
+            viewModel.onEvent(AddItemUiEvent.CategoryCorrectionLevel2Selected(20L))
+            viewModel.onEvent(AddItemUiEvent.CategoryCorrectionLevel3Selected(12L))
+            viewModel.onEvent(AddItemUiEvent.ApplyCategoryCorrection)
+            advanceUntilIdle()
+
+            // Anche rifiutando di ricordare la regola, la voce salvata conserva la categoria scelta.
+            viewModel.onEvent(AddItemUiEvent.DismissRememberCategory)
+            advanceUntilIdle()
+            viewModel.onEvent(AddItemUiEvent.Confirm)
+            advanceUntilIdle()
+
+            assertEquals(1, inserted.size)
+            assertEquals(12L, inserted.single().level3Id)
+            assertEquals("Latte Intero", inserted.single().productName)
+        }
+
+    @Test
+    fun `doppio tap su Confirm non inserisce due volte la voce`() = runTest(testDispatcher) {
+        val catalogRepository = mockk<CatalogRepository>(relaxed = true)
+        every { catalogRepository.getTaxonomy() } returns flowOf(taxonomy)
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val shoppingRepository = mockk<ShoppingListRepository>(relaxed = true)
+        coEvery { shoppingRepository.insert(any()) } coAnswers { gate.await() }
+
+        val viewModel = AddItemViewModel(
+            catalogRepository = catalogRepository,
+            shoppingRepository = shoppingRepository,
+            createProductUseCase = CreateCanonicalProductUseCase(catalogRepository),
+            createLevel3UseCase = CreateUserLevel3UseCase(catalogRepository),
+            ioDispatcher = testDispatcher,
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
+        advanceUntilIdle()
+
+        viewModel.onEvent(AddItemUiEvent.ProductSelected(product))
+        viewModel.onEvent(AddItemUiEvent.Confirm)
+        viewModel.onEvent(AddItemUiEvent.Confirm)
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { shoppingRepository.insert(any()) }
+    }
 }
