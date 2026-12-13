@@ -28,6 +28,7 @@ desktop.ini
 !.env.example
 
 # Build Android/progetto futuro
+local.properties
 .gradle/
 .kotlin/
 build/
