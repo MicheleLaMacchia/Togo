@@ -1,6 +1,8 @@
 package it.togo.app.di
 
+import it.togo.app.data.voice.AndroidTextToSpeechGateway
 import it.togo.app.data.voice.AndroidVoiceRecognitionGateway
+import it.togo.app.data.voice.InAppSpeechRecognizerGateway
 import it.togo.app.domain.category.CategoryAssigner
 import it.togo.app.domain.category.CategoryCorrector
 import it.togo.app.domain.parser.VoiceCommandParser
@@ -18,11 +20,14 @@ import it.togo.app.domain.usecase.ParseVoiceCommandUseCase
 import it.togo.app.domain.usecase.ResolveShoppingItemDuplicateUseCase
 import it.togo.app.domain.usecase.ResolveVoiceProductUseCase
 import it.togo.app.domain.usecase.UpdateActionUseCase
+import it.togo.app.domain.voice.ConversationalVoiceGateway
+import it.togo.app.domain.voice.TextToSpeechGateway
 import it.togo.app.domain.voice.VoiceDialogEngine
 import it.togo.app.domain.voice.VoicePromptBuilder
 import it.togo.app.domain.voice.VoiceRecognitionGateway
 import it.togo.app.domain.voice.VoiceTurnParser
 import it.togo.app.domain.wizard.CategorySelectionWizard
+import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -42,6 +47,13 @@ val domainModule: Module = module {
 
     // Voice Recognition (Story 4.1) - Gateway disaccoppiato da Activity
     single { AndroidVoiceRecognitionGateway() } bind VoiceRecognitionGateway::class
+    single { AndroidTextToSpeechGateway(androidContext()) } bind TextToSpeechGateway::class
+    single {
+        InAppSpeechRecognizerGateway(
+            context = androidContext(),
+            fallbackGateway = get<AndroidVoiceRecognitionGateway>(),
+        )
+    } bind ConversationalVoiceGateway::class
 
     // Voice Parsing (Story 4.3) - Parser comandi vocali
     single { VoiceCommandParser() }
