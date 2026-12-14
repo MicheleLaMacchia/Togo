@@ -310,4 +310,80 @@ class VoiceCommandParserTest {
         val elapsedMs = (System.nanoTime() - start) / 1_000_000
         assertTrue("parsing ha impiegato ${elapsedMs}ms", elapsedMs < 100)
     }
+
+    @Test
+    fun `articoli determinativi ed elisi vengono rimossi dal prodotto`() {
+        val pizza = parser.parse("aggiungi la pizza")
+        assertEquals("pizza", pizza.productName)
+        assertNull(pizza.quantity)
+        assertNull(pizza.unit)
+
+        val olio = parser.parse("metti l'olio")
+        assertEquals("olio", olio.productName)
+        assertNull(olio.unit)
+
+        val spaghetti = parser.parse("prendi gli spaghetti")
+        assertEquals("spaghetti", spaghetti.productName)
+
+        val pomodori = parser.parse("compra i pomodori")
+        assertEquals("pomodori", pomodori.productName)
+
+        val arancia = parser.parse("aggiungi un'arancia")
+        assertEquals("arancia", arancia.productName)
+        assertEquals(1.0, arancia.quantity!!, 0.001)
+    }
+
+    @Test
+    fun `numeri estesi, composti e etti vengono estratti correttamente`() {
+        val farina = parser.parse("duecento grammi di farina")
+        assertEquals("farina", farina.productName)
+        assertEquals(200.0, farina.quantity!!, 0.001)
+        assertEquals(StandardUnit.GRAM, farina.unit)
+
+        val mele = parser.parse("un chilo e mezzo di mele")
+        assertEquals("mele", mele.productName)
+        assertEquals(1.5, mele.quantity!!, 0.001)
+        assertEquals(StandardUnit.KILOGRAM, mele.unit)
+
+        val prosciutto = parser.parse("2 etti di prosciutto")
+        assertEquals("prosciutto", prosciutto.productName)
+        assertEquals(200.0, prosciutto.quantity!!, 0.001)
+        assertEquals(StandardUnit.GRAM, prosciutto.unit)
+
+        val bresaola = parser.parse("un etto e mezzo di bresaola")
+        assertEquals("bresaola", bresaola.productName)
+        assertEquals(150.0, bresaola.quantity!!, 0.001)
+        assertEquals(StandardUnit.GRAM, bresaola.unit)
+    }
+
+    @Test
+    fun `sinonimo unita mappa su PIECE e vasetti mappa su JAR`() {
+        val unita = parser.parse("3 unità di mele")
+        assertEquals("mele", unita.productName)
+        assertEquals(3.0, unita.quantity!!, 0.001)
+        assertEquals(StandardUnit.PIECE, unita.unit)
+
+        val vasetti = parser.parse("2 vasetti di yogurt")
+        assertEquals("yogurt", vasetti.productName)
+        assertEquals(2.0, vasetti.quantity!!, 0.001)
+        assertEquals(StandardUnit.JAR, vasetti.unit)
+
+        val pentola = parser.parse("1 pentola")
+        assertEquals(StandardUnit.POT, pentola.unit)
+    }
+
+    @Test
+    fun `frase completa estrae marca nota e conservazione senza rompere ricerca prodotto`() {
+        val result = parser.parse(
+            "aggiungi 2 confezioni di pizza surgelata Buitoni",
+            knownBrands = listOf("Buitoni"),
+        )
+
+        assertEquals("pizza surgelata", result.productName)
+        assertEquals(2.0, result.quantity!!, 0.001)
+        assertEquals(StandardUnit.PACKAGE, result.unit)
+        assertEquals("Buitoni", result.brand)
+        assertEquals("surgelato", result.condition)
+        assertFalse(result.needsClarification)
+    }
 }

@@ -1,0 +1,49 @@
+- id: "1"
+  title: Parser vocale esteso, StandardUnit.PIECE universale e attributi L3
+  description: >-
+    Estendere VoiceCommandParser (articoli determinativi, numeri composti e estesi,
+    fix vasetto su JAR, marche/conservazione) e promuovere quantityLabel e italianName
+    nel dominio per riuso UI e TTS come definito in CAP-1, CAP-4 e brownfield.md.
+    Aggiungere StandardUnit.PIECE in coda ai gruppi mancanti di ProductUnitResolver e
+    riallineare ProductAttribute.forLevel3 ai nomi L3 correnti del catalogo, con test JVM.
+  spec_checkpoint: false
+  done_checkpoint: false
+- id: "2"
+  title: Motore conversazionale VoiceDialogEngine e risoluzione duplicati nel dominio
+  description: >-
+    Implementare ResolveShoppingItemDuplicateUseCase e la macchina a stati pura
+    VoiceDialogEngine secondo CAP-2, CAP-3, CAP-5, CAP-6 e state-machines.md, inclusi
+    default PIECE, skip o basta, conferma unica "Confermi di aggiungere...?" e
+    duplicati integrati. Coprire tutte le transizioni, i retry di silenzio e il
+    vocabolario italiano con test unitari JVM senza dipendenze Android.
+  spec_checkpoint: false
+  done_checkpoint: false
+- id: "3"
+  title: Gateway Android TextToSpeech e SpeechRecognizer in-app con fallback
+  description: >-
+    Implementare TextToSpeechGateway e InAppSpeechRecognizerGateway in data/voice con
+    AudioFocus, mutua esclusione anti-eco TTS/STT, modalita muto e fallback automatico a
+    RecognizerIntent per CAP-1 e i vincoli di SPEC.md. Configurare eventuale query di
+    RecognitionService senza permesso INTERNET, registrare i moduli Koin e verificare KoinModuleTest.
+  spec_checkpoint: false
+  done_checkpoint: false
+- id: "4"
+  title: Pannello VoiceAssistantSheet, handoff NewProductForm e integrazione Spesa
+  description: >-
+    Sostituire il doppio sheet con l'unico pannello conversazionale VoiceAssistantSheet
+    e relativo ViewModel per CAP-2, CAP-5, CAP-6 e CAP-7, con anteprima live, chip
+    disambiguazione/duplicati, controlli touch e conformita DarkModeTokenUsageTest e
+    TalkBack. Cablare su ActiveListScreen il salvataggio con AssignCanonicalCategoryUseCase e
+    l'handoff diretto a NewProductForm precompilato sui prodotti non categorizzati.
+  spec_checkpoint: false
+  done_checkpoint: false
+- id: "5"
+  title: Test di regressione E2E Robolectric e pulizia codice vocale obsoleto
+  description: >-
+    Aggiornare EndToEndRegressionTest e i test di presentation/voice per verificare
+    l'intero Success signal di SPEC.md su MainActivity reale, inclusi caso pizza con
+    disambiguazione, conferma si/no, duplicato vocale, handoff a NewProductForm e muto.
+    Rimuovere i vecchi VoiceBottomSheet e VoiceConfirmationSheet sostituiti e verificare
+    che l'intera suite di test e assembleDebug passino senza regressioni.
+  spec_checkpoint: false
+  done_checkpoint: false

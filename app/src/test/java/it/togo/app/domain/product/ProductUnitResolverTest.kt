@@ -23,8 +23,14 @@ class ProductUnitResolverTest {
             level3 = "Carne bovina macinata",
         )
 
-        assertEquals(listOf(StandardUnit.KILOGRAM, StandardUnit.GRAM, StandardUnit.PACKAGE), pasta)
-        assertEquals(listOf(StandardUnit.KILOGRAM, StandardUnit.GRAM, StandardUnit.PACKAGE), carne)
+        assertEquals(
+            listOf(StandardUnit.KILOGRAM, StandardUnit.GRAM, StandardUnit.PACKAGE, StandardUnit.PIECE),
+            pasta,
+        )
+        assertEquals(
+            listOf(StandardUnit.KILOGRAM, StandardUnit.GRAM, StandardUnit.PACKAGE, StandardUnit.PIECE),
+            carne,
+        )
     }
 
     @Test
@@ -34,7 +40,7 @@ class ProductUnitResolverTest {
 
         assertEquals(StandardUnit.LITER, latte.first())
         assertTrue(latte.contains(StandardUnit.MILLILITER))
-        assertFalse(latte.contains(StandardUnit.PIECE))
+        assertTrue(latte.contains(StandardUnit.PIECE))
 
         assertEquals(StandardUnit.LITER, succo.first())
         assertTrue(succo.contains(StandardUnit.BOTTLE))
@@ -142,8 +148,8 @@ class ProductUnitResolverTest {
 
         assertEquals(StandardUnit.GRAM, yogurt.first())
         assertEquals(StandardUnit.KILOGRAM, bistecca.first())
-        assertFalse(yogurt.contains(StandardUnit.PIECE))
-        assertFalse(bistecca.contains(StandardUnit.PIECE))
+        assertTrue(yogurt.contains(StandardUnit.PIECE))
+        assertTrue(bistecca.contains(StandardUnit.PIECE))
     }
 
     @Test
@@ -216,6 +222,32 @@ class ProductUnitResolverTest {
 
         assertTrue(attrs.hasCondition)
         assertTrue(attrs.hasBrand)
+    }
+
+    @Test
+    fun `pizze e focacce propongono PIECE, PACKAGE e GRAM e abilitano attributi completi`() {
+        val units = product(
+            "Pizza Surgelata",
+            "Surgelati",
+            "Pronti e impasti surgelati",
+            "Pizze e focacce",
+        )
+        assertEquals(
+            listOf(StandardUnit.PIECE, StandardUnit.PACKAGE, StandardUnit.GRAM),
+            units,
+        )
+
+        val pizzaAttrs = it.togo.app.domain.model.ProductAttribute.forLevel3(10L, "Pizze e focacce")
+        assertTrue(pizzaAttrs.hasBrand)
+        assertTrue(pizzaAttrs.hasVariant)
+        assertTrue(pizzaAttrs.hasCondition)
+    }
+
+    @Test
+    fun `formattazione domain quantityLabel espone italiano coerente`() {
+        assertEquals("2 pezzi", it.togo.app.domain.model.quantityLabel(2.0, StandardUnit.PIECE))
+        assertEquals("1 vasetto", it.togo.app.domain.model.quantityLabel(1.0, StandardUnit.JAR))
+        assertEquals("1,5 chilogrammi", it.togo.app.domain.model.quantityLabel(1.5, StandardUnit.KILOGRAM))
     }
 
     private fun product(

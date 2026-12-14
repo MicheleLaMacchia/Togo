@@ -72,6 +72,7 @@ class AddItemViewModel(
     private val userAttributeRepository: UserAttributeRepository? = null,
     private val initialVoiceCommand: ParsedCommand? = null,
     private val assignCategoryUseCase: AssignCanonicalCategoryUseCase? = null,
+    private val initialOpenNewProductForm: Boolean = false,
 ) : ViewModel() {
 
     // Flag per modalità edit - ora parte dello UI state
@@ -161,6 +162,8 @@ class AddItemViewModel(
         observeAttributeSuggestions()
         if (isEditMode) {
             initializeEditMode()
+        } else if (initialOpenNewProductForm) {
+            initializeVoiceNewProductHandoff(initialVoiceCommand)
         } else if (initialVoiceCommand != null) {
             initializeVoicePrefill(initialVoiceCommand)
         } else {
@@ -310,6 +313,50 @@ class AddItemViewModel(
         }
     }
 
+    private fun initializeVoiceNewProductHandoff(command: ParsedCommand?) {
+        val rawName = command?.productName?.trim().orEmpty()
+        val prefillName = if (rawName.isNotEmpty()) {
+            ProductNameNormalizer.capitalizeFirstWord(rawName)
+        } else {
+            ""
+        }
+        val quantityText = command?.quantity?.let(::formatQuantityText).orEmpty()
+        val brand = command?.brand?.trim().orEmpty()
+        val variant = command?.variant?.trim().orEmpty()
+        val condition = command?.condition?.trim().orEmpty()
+
+        pendingVoicePrefill = VoicePrefill(
+            quantityText = quantityText,
+            unit = command?.unit,
+            variant = variant,
+            brand = brand,
+            condition = condition,
+        )
+
+        _uiState.update {
+            it.copy(
+                searchQuery = prefillName,
+                newProductName = prefillName,
+                isNewProductFormVisible = true,
+                newProductLevel1Id = null,
+                newProductLevel2Id = null,
+                newProductLevel3Id = null,
+                newProductError = null,
+                duplicateCandidate = null,
+                isCreatingProduct = false,
+                isLevel3ProposalVisible = false,
+                newLevel3Name = "",
+                level3ProposalError = null,
+                duplicateLevel3Candidate = null,
+                isCreatingLevel3 = false,
+                quantityText = quantityText,
+                brand = brand,
+                variant = variant,
+                condition = condition,
+            )
+        }
+    }
+
     /**
      * Apre il form già compilato da un comando vocale confermato.
      *
@@ -322,6 +369,8 @@ class AddItemViewModel(
     private fun initializeVoicePrefill(command: ParsedCommand) {
         val productName = command.productName.trim()
         val variant = command.variant?.trim().orEmpty()
+        val brand = command.brand?.trim().orEmpty()
+        val condition = command.condition?.trim().orEmpty()
         // La variante arriva capitalizzata dal parser (es. "Integrale"), ma
         // la query di ricerca e lo stato del campo sono normalizzati in
         // minuscolo: il confronto con il catalogo resta case-insensitive.
@@ -337,13 +386,17 @@ class AddItemViewModel(
             quantityText = quantityText,
             unit = command.unit,
             variant = variant,
+            brand = brand,
+            condition = condition,
         )
 
         _uiState.update {
             it.copy(
                 searchQuery = fullQuery,
                 quantityText = quantityText,
+                brand = brand,
                 variant = variant,
+                condition = condition,
                 isLoading = true,
             )
         }
@@ -545,6 +598,8 @@ class AddItemViewModel(
             .takeIf { it.isNotBlank() }
             ?.takeIf { !productNameContains(product.name, it) }
             .orEmpty()
+        val brand = voice?.brand?.trim().orEmpty()
+        val condition = voice?.condition?.trim().orEmpty()
 
         _uiState.update {
             it.copy(
@@ -559,9 +614,9 @@ class AddItemViewModel(
                 // Gli attributi appartengono alla voce: non trascinarli da un
                 // prodotto selezionato in precedenza. La precompilazione con
                 // l'ultimo uso dello stesso prodotto avviene subito dopo.
-                brand = "",
+                brand = brand,
                 variant = variant,
-                condition = "",
+                condition = condition,
                 currentStep = 2,
                 isLoading = false,
                 isSaving = false,
@@ -1528,4 +1583,6 @@ private data class VoicePrefill(
     val quantityText: String,
     val unit: StandardUnit?,
     val variant: String,
+    val brand: String = "",
+    val condition: String = "",
 )

@@ -27,12 +27,14 @@ object ProductUnitResolver {
         StandardUnit.KILOGRAM,
         StandardUnit.GRAM,
         StandardUnit.PACKAGE,
+        StandardUnit.PIECE,
     )
 
     private val weightSmall = listOf(
         StandardUnit.GRAM,
         StandardUnit.KILOGRAM,
         StandardUnit.PACKAGE,
+        StandardUnit.PIECE,
     )
 
     private val volume = listOf(
@@ -40,12 +42,14 @@ object ProductUnitResolver {
         StandardUnit.MILLILITER,
         StandardUnit.BOTTLE,
         StandardUnit.PACKAGE,
+        StandardUnit.PIECE,
     )
 
     private val volumeBottle = listOf(
         StandardUnit.BOTTLE,
         StandardUnit.LITER,
         StandardUnit.MILLILITER,
+        StandardUnit.PIECE,
     )
 
     private val volumeCan = listOf(
@@ -54,6 +58,7 @@ object ProductUnitResolver {
         StandardUnit.LITER,
         StandardUnit.MILLILITER,
         StandardUnit.PACKAGE,
+        StandardUnit.PIECE,
     )
 
     private val pieces = listOf(
@@ -66,6 +71,7 @@ object ProductUnitResolver {
         StandardUnit.GRAM,
         StandardUnit.KILOGRAM,
         StandardUnit.PACKAGE,
+        StandardUnit.PIECE,
     )
 
     private val cans = listOf(
@@ -74,6 +80,7 @@ object ProductUnitResolver {
         StandardUnit.KILOGRAM,
         StandardUnit.JAR,
         StandardUnit.PACKAGE,
+        StandardUnit.PIECE,
     )
 
     private val boxes = listOf(
@@ -85,12 +92,14 @@ object ProductUnitResolver {
     private val rolls = listOf(
         StandardUnit.ROLL,
         StandardUnit.PACKAGE,
+        StandardUnit.PIECE,
     )
 
     private val volumeSmall = listOf(
         StandardUnit.MILLILITER,
         StandardUnit.LITER,
         StandardUnit.PACKAGE,
+        StandardUnit.PIECE,
     )
 
     private val cleaning = listOf(
@@ -220,6 +229,12 @@ object ProductUnitResolver {
             "panini, tramezzini e snack freschi", "stoviglie e vaschette monouso",
             "spazzolini e testine", "filo e scovolini", "salviette e fazzoletti personali",
             "protezioni mestruali", "spazzole e accessori capelli", "capsule e cialde" -> return pieces
+
+            "pizze e focacce" -> return listOf(
+                StandardUnit.PIECE,
+                StandardUnit.PACKAGE,
+                StandardUnit.GRAM,
+            )
 
             "latte uht", "kefir e latte fermentato" -> return volume
             "panna da cucina e da montare", "albumi, tuorli e uova liquide" -> return volumeSmall

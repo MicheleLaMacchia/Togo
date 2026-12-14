@@ -191,7 +191,7 @@ internal fun voiceFabContentColor(state: VoiceRecognitionState, colors: TogoColo
  * Overlay schermo durante l'ascolto vocale.
  *
  * Mostra un indicatore visivo a schermo intero quando il microfono è attivo.
- * Non è cablato nella UI corrente: il flusso reale usa [VoiceBottomSheet].
+ * Non è cablato nella UI corrente: il flusso reale usa [it.togo.app.presentation.voice.VoiceAssistantSheet].
  * Resta come componente predisposto e viene coperto dai test di contrasto.
  */
 @Composable

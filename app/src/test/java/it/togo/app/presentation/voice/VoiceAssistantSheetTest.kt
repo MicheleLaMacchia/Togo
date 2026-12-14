@@ -1,0 +1,188 @@
+package it.togo.app.presentation.voice
+
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
+import it.togo.app.domain.model.CanonicalProduct
+import it.togo.app.domain.model.ResolutionOption
+import it.togo.app.domain.model.ShoppingItem
+import it.togo.app.domain.model.StandardUnit
+import it.togo.app.domain.voice.VoiceDialogSnapshot
+import it.togo.app.domain.voice.VoiceDialogStep
+import it.togo.app.domain.voice.VoiceRecognitionState
+import it.togo.app.ui.theme.TogoTheme
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.core.context.stopKoin
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class VoiceAssistantSheetTest {
+
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    @Before
+    fun setup() { stopKoin() }
+
+    @After
+    fun tearDown() { stopKoin() }
+
+    @Test
+    fun `disambiguazione mostra candidati e Nuovo prodotto e invoca callback al tap`() {
+        val candidates = listOf(
+            CanonicalProduct(1L, "Pizza Surgelata", 10L),
+            CanonicalProduct(2L, "Base per pizza", 10L),
+            CanonicalProduct(3L, "Preparato per pizza", 11L),
+        )
+        var selected: CanonicalProduct? = null
+        var manualClicked = false
+
+        composeTestRule.setContent {
+            TogoTheme(darkTheme = false) {
+                VoiceAssistantSheet(
+                    uiState = VoiceAssistantUiState(
+                        isVisible = true,
+                        recognitionState = VoiceRecognitionState.Listening,
+                        partialTranscript = "aggiungi la pizza",
+                        promptText = "Ho trovato 3 prodotti per pizza: uno, Pizza Surgelata.",
+                        snapshot = VoiceDialogSnapshot(
+                            step = VoiceDialogStep.Disambiguating("pizza", candidates),
+                        ),
+                    ),
+                    onToggleMute = {},
+                    onCandidateSelected = { selected = it },
+                    onQuickReply = {},
+                    onSkipStep = {},
+                    onFinishOrConfirm = {},
+                    onDuplicateOptionSelected = {},
+                    onRetryListening = {},
+                    onOpenManualInput = { manualClicked = true },
+                    onCancel = {},
+                )
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("1. Pizza Surgelata")
+            .assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.waitForIdle()
+        assertEquals(1L, selected?.id)
+
+        composeTestRule.onNodeWithText("Nuovo prodotto")
+            .assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.waitForIdle()
+        assertTrue(manualClicked)
+    }
+
+    @Test
+    fun `conferma finale e duplicato opzione A mostrano i rispettivi controlli in dark theme`() {
+        var dupOption: ResolutionOption? = null
+        var mutedToggled = false
+
+        val product = CanonicalProduct(1L, "Pizza Surgelata", 10L)
+        val existing = ShoppingItem(id = "e1", productId = 1L, quantity = 1.0, unit = StandardUnit.PIECE)
+
+        composeTestRule.setContent {
+            TogoTheme(darkTheme = true) {
+                VoiceAssistantSheet(
+                    uiState = VoiceAssistantUiState(
+                        isVisible = true,
+                        promptText = "Pizza Surgelata è già in lista con 1 pezzo. Vuoi sommare 2 pezzi?",
+                        snapshot = VoiceDialogSnapshot(
+                            step = VoiceDialogStep.ResolvingDuplicate(existing, canSum = true),
+                            selectedProduct = product,
+                            quantity = 2.0,
+                            unit = StandardUnit.PIECE,
+                            hasQuantityBeenAddressed = true,
+                            brand = "Buitoni",
+                        ),
+                    ),
+                    onToggleMute = { mutedToggled = true },
+                    onCandidateSelected = {},
+                    onQuickReply = {},
+                    onSkipStep = {},
+                    onFinishOrConfirm = {},
+                    onDuplicateOptionSelected = { dupOption = it },
+                    onRetryListening = {},
+                    onOpenManualInput = {},
+                    onCancel = {},
+                )
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Prodotto: Pizza Surgelata").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Quantità: 2 pezzi").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Marca: Buitoni").assertIsDisplayed()
+
+        composeTestRule.onNodeWithContentDescription("Muto")
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.waitForIdle()
+        assertTrue(mutedToggled)
+
+        composeTestRule.onNodeWithText("Somma quantità")
+            .assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.waitForIdle()
+        assertEquals(ResolutionOption.SUM, dupOption)
+    }
+
+    @Test
+    fun `retryPaused mostra banner pausa e pulsante Riprova microfono`() {
+        var retried = false
+        var skipped = false
+
+        composeTestRule.setContent {
+            TogoTheme(darkTheme = false) {
+                VoiceAssistantSheet(
+                    uiState = VoiceAssistantUiState(
+                        isVisible = true,
+                        promptText = "Non riesco a sentirti bene.",
+                        snapshot = VoiceDialogSnapshot(
+                            step = VoiceDialogStep.RetryPaused(
+                                pausedStep = VoiceDialogStep.AskingBrand,
+                                reason = "Non riesco a sentirti bene.",
+                            ),
+                            selectedProduct = CanonicalProduct(1L, "Mele", 5L),
+                        ),
+                    ),
+                    onToggleMute = {},
+                    onCandidateSelected = {},
+                    onQuickReply = {},
+                    onSkipStep = { skipped = true },
+                    onFinishOrConfirm = {},
+                    onDuplicateOptionSelected = {},
+                    onRetryListening = { retried = true },
+                    onOpenManualInput = {},
+                    onCancel = {},
+                )
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Riprova microfono")
+            .assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.waitForIdle()
+        assertTrue(retried)
+
+        composeTestRule.onNodeWithText("Salta")
+            .assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.waitForIdle()
+        assertTrue(skipped)
+    }
+}

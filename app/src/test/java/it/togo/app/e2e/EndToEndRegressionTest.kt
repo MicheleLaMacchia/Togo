@@ -58,10 +58,19 @@ import it.togo.app.domain.usecase.CorrectCategoryUseCase
 import it.togo.app.domain.usecase.CreateCanonicalProductUseCase
 import it.togo.app.domain.usecase.CreateUserLevel3UseCase
 import it.togo.app.domain.usecase.ShareListUseCase
+import it.togo.app.domain.voice.ConversationalVoiceGateway
+import it.togo.app.domain.voice.ErrorCode
+import it.togo.app.domain.voice.TextToSpeechGateway
+import it.togo.app.domain.voice.TextToSpeechState
+import it.togo.app.domain.voice.VoiceRecognitionResult
+import it.togo.app.domain.voice.VoiceRecognitionState
 import it.togo.app.presentation.activelist.ActiveListViewModel
 import it.togo.app.presentation.additem.AddItemUiEvent
 import it.togo.app.presentation.additem.AddItemViewModel
 import it.togo.app.presentation.history.HistoryViewModel
+import it.togo.app.presentation.voice.VoiceAssistantViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -78,9 +87,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 import org.koin.android.ext.koin.androidContext
+import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
+import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
@@ -482,41 +493,226 @@ class EndToEndRegressionTest {
     }
 
     @Test
-    fun test04_voiceFlow_endToEnd_directAdd_and_ambiguousPrefill() {
-        ActivityScenario.launch(MainActivity::class.java).use {
-            composeRule.waitForText("Spesa (0)")
-            val gateway = GlobalContext.get().get<AndroidVoiceRecognitionGateway>()
-
-            // Caso 1: match univoco -> "1 kg di parmigiano reggiano"
-            Shadows.shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>())
-                .grantPermissions(android.Manifest.permission.RECORD_AUDIO)
-
-            composeRule.onNodeWithContentDescription("Aggiungi a voce").performClick()
-            composeRule.runOnUiThread {
-                val intent = Intent().putStringArrayListExtra(
-                    RecognizerIntent.EXTRA_RESULTS,
-                    arrayListOf("1 kg di parmigiano reggiano"),
+    fun test04_voiceFlow_endToEnd_conversationalAdd_and_declineCancel() {
+        val fakeTts = ScriptedE2ETtsGateway()
+        val fakeStt = ScriptedE2EVoiceGateway(
+            ArrayDeque(
+                listOf(
+                    // Sessione 1: aggiunta completa conversazionale
+                    VoiceRecognitionResult.Success("aggiungi la pizza"),
+                    VoiceRecognitionResult.Success("pizza surgelata"),
+                    VoiceRecognitionResult.Success("due"),
+                    VoiceRecognitionResult.Success("Buitoni"),
+                    VoiceRecognitionResult.Success("salta"),
+                    VoiceRecognitionResult.Success("sì"),
+                    // Sessione 2: annullamento con "no" alla conferma finale
+                    VoiceRecognitionResult.Success("aggiungi latte fresco"),
+                    VoiceRecognitionResult.Success("uno"),
+                    VoiceRecognitionResult.Success("salta"),
+                    VoiceRecognitionResult.Success("no"),
+                ),
+            ),
+        )
+        val overrideModule = module {
+            single<TextToSpeechGateway> { fakeTts }
+            single<ConversationalVoiceGateway> { fakeStt }
+            viewModel {
+                VoiceAssistantViewModel(
+                    dialogEngine = get(),
+                    ttsGateway = fakeTts,
+                    voiceGateway = fakeStt,
+                    userAttributeRepository = getOrNull(),
+                    antiEchoDelayMs = 0L,
+                    postSaveCloseDelayMs = 0L,
                 )
-                gateway.onActivityResult(Activity.RESULT_OK, intent)
-            }
-
-            composeRule.waitForText("Prodotto riconosciuto")
-            repeat(5) { pumpMainLooperAndClock() }
-            composeRule.onNodeWithText("1 kg di parmigiano reggiano").assertIsDisplayed()
-            composeRule.onNodeWithText("Conferma").performSemanticsAction(SemanticsActions.OnClick)
-
-            composeRule.waitForText("Conferma prodotto")
-            repeat(5) { pumpMainLooperAndClock() }
-            composeRule.onNodeWithText("Conferma").performSemanticsAction(SemanticsActions.OnClick)
-
-            // Se match univoco con unità compatibile, inserisce subito in lista senza aprire form;
-            // se ambiguo o unità non compatibile, apre AddItemBottomSheet precompilata.
-            composeRule.waitForCondition(8_000) {
-                composeRule.onAllNodesWithText("Spesa (1)").fetchSemanticsNodes().isNotEmpty() ||
-                    composeRule.onAllNodesWithText("Cerca prodotto").fetchSemanticsNodes().isNotEmpty() ||
-                    composeRule.onAllNodesWithText("Quantità e unità").fetchSemanticsNodes().isNotEmpty()
             }
         }
+
+        GlobalContext.loadKoinModules(overrideModule)
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                composeRule.waitForText("Spesa (0)")
+                Shadows.shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>())
+                    .grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+
+                // Sessione 1: Flusso completo pizza -> salta variante -> sì -> Aggiunto
+                composeRule.onNodeWithContentDescription("Aggiungi prodotto con la voce. Pulsante.").performClick()
+                composeRule.waitForCondition(8_000) {
+                    composeRule.onAllNodesWithText("Spesa (1)").fetchSemanticsNodes().isNotEmpty()
+                }
+                composeRule.waitForText("Pizza Surgelata")
+                composeRule.waitForText("Buitoni", substring = true)
+
+                val items = runBlocking {
+                    GlobalContext.get().get<ShoppingListRepository>().getActiveItems().first()
+                }
+                assertEquals(1, items.size)
+                assertEquals("Pizza Surgelata", items.single().productName)
+                assertEquals(2.0, items.single().quantity, 0.001)
+                assertEquals(StandardUnit.PIECE, items.single().unit)
+                assertEquals("Buitoni", items.single().brand)
+                assertTrue(
+                    "Deve pronunciare la conferma completa",
+                    fakeTts.spoken.contains("Confermi di aggiungere Pizza Surgelata, 2 pezzi, Buitoni?"),
+                )
+                assertEquals("Aggiunto.", fakeTts.spoken.last())
+
+                // Sessione 2: Latte Fresco declinato con "no" -> non aggiunge nulla
+                val spokenBeforeDecline = fakeTts.spoken.size
+                composeRule.onNodeWithContentDescription("Aggiungi prodotto con la voce. Pulsante.").performClick()
+                composeRule.waitForCondition(8_000) {
+                    fakeTts.spoken.drop(spokenBeforeDecline).any {
+                        it.startsWith("Confermi di aggiungere Latte Fresco")
+                    } &&
+                        composeRule.onAllNodesWithText("Assistente vocale").fetchSemanticsNodes().isEmpty()
+                }
+                val afterDeclineItems = runBlocking {
+                    GlobalContext.get().get<ShoppingListRepository>().getActiveItems().first()
+                }
+                assertEquals("Risposta no non deve aggiungere alcuna voce", 1, afterDeclineItems.size)
+                assertFalse(
+                    "Dopo 'no' non deve pronunciare Aggiunto",
+                    fakeTts.spoken.drop(spokenBeforeDecline).contains("Aggiunto."),
+                )
+            }
+        } finally {
+            GlobalContext.loadKoinModules(listOf(domainModule, presentationModule))
+        }
+    }
+
+    @Test
+    fun test04b_voiceFlow_endToEnd_duplicateSum_and_uncategorizedNewProductHandoff() {
+        val fakeTts = ScriptedE2ETtsGateway()
+        val fakeStt = ScriptedE2EVoiceGateway(
+            ArrayDeque(
+                listOf(
+                    // Sessione 1 (duplicato attivo compatibile su Pizza Surgelata)
+                    VoiceRecognitionResult.Success("aggiungi 2 pizza surgelata"),
+                    VoiceRecognitionResult.Success("Buitoni"),
+                    VoiceRecognitionResult.Success("salta"),
+                    VoiceRecognitionResult.Success("somma"),
+                    // Sessione 2 (prodotto inesistente in catalogo -> NewProductForm precompilato)
+                    VoiceRecognitionResult.Success("aggiungi 2 pacchi di burrata al tartufo"),
+                ),
+            ),
+        )
+        val overrideModule = module {
+            single<TextToSpeechGateway> { fakeTts }
+            single<ConversationalVoiceGateway> { fakeStt }
+            viewModel {
+                VoiceAssistantViewModel(
+                    dialogEngine = get(),
+                    ttsGateway = fakeTts,
+                    voiceGateway = fakeStt,
+                    userAttributeRepository = getOrNull(),
+                    antiEchoDelayMs = 0L,
+                    postSaveCloseDelayMs = 0L,
+                )
+            }
+        }
+
+        GlobalContext.loadKoinModules(overrideModule)
+        try {
+            // Inserisce prima Pizza Surgelata con 1 pz nel DB reale
+            val catalog = GlobalContext.get().get<CatalogRepository>()
+            val shoppingRepo = GlobalContext.get().get<ShoppingListRepository>()
+            val pizzaProduct = runBlocking {
+                catalog.search("pizza surgelata").first().first { it.name.equals("Pizza Surgelata", ignoreCase = true) }
+            }
+            runBlocking {
+                shoppingRepo.insert(
+                    ShoppingItem(
+                        productId = pizzaProduct.id,
+                        quantity = 1.0,
+                        unit = StandardUnit.PIECE,
+                        productName = pizzaProduct.name,
+                        level3Id = pizzaProduct.level3Id,
+                    ),
+                )
+            }
+
+            ActivityScenario.launch(MainActivity::class.java).use {
+                composeRule.waitForText("Spesa (1)")
+                Shadows.shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>())
+                    .grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+
+                // Sessione 1: Duplicato opzione A -> Somma -> "Aggiornato." -> 3 pz
+                composeRule.onNodeWithContentDescription("Aggiungi prodotto con la voce. Pulsante.").performClick()
+                composeRule.waitForCondition(8_000) {
+                    fakeTts.spoken.contains("Aggiornato.") &&
+                        composeRule.onAllNodesWithText("Assistente vocale").fetchSemanticsNodes().isEmpty()
+                }
+                val updatedItems = runBlocking { shoppingRepo.getActiveItems().first() }
+                assertEquals(1, updatedItems.size)
+                assertEquals(3.0, updatedItems.single().quantity, 0.001)
+                assertEquals("Buitoni", updatedItems.single().brand)
+
+                // Sessione 2: Prodotto mancante -> chiude assistente e apre direttamente NewProductForm
+                composeRule.onNodeWithContentDescription("Aggiungi prodotto con la voce. Pulsante.").performClick()
+                composeRule.waitForText("Nuovo prodotto")
+                composeRule.waitForText("Burrata al tartufo")
+                assertTrue(
+                    "Deve avvisare vocalmente che il prodotto non è stato trovato",
+                    fakeTts.spoken.any { it.contains("Non ho trovato Burrata al tartufo") },
+                )
+            }
+        } finally {
+            GlobalContext.loadKoinModules(listOf(domainModule, presentationModule))
+        }
+    }
+
+    private class ScriptedE2ETtsGateway : TextToSpeechGateway {
+        private val _state = MutableStateFlow(TextToSpeechState())
+        override val state: StateFlow<TextToSpeechState> = _state
+        val spoken = mutableListOf<String>()
+
+        override suspend fun speak(text: String): Boolean {
+            if (_state.value.isMuted || text.isBlank()) return true
+            spoken += text
+            return true
+        }
+
+        override fun stop() = Unit
+        override fun setMuted(muted: Boolean) {
+            _state.value = _state.value.copy(isMuted = muted)
+        }
+
+        override fun shutdown() = Unit
+    }
+
+    private class ScriptedE2EVoiceGateway(
+        private val responses: ArrayDeque<VoiceRecognitionResult>,
+    ) : ConversationalVoiceGateway {
+        private val _state = MutableStateFlow<VoiceRecognitionState>(VoiceRecognitionState.Idle)
+        override val state: StateFlow<VoiceRecognitionState> = _state
+        override val partialText = MutableStateFlow("")
+        override val rmsLevel = MutableStateFlow(0f)
+        override val isUsingFallback = MutableStateFlow(false)
+        override val lastRecognitionResult = MutableStateFlow<VoiceRecognitionResult?>(null)
+
+        override suspend fun startListening() = startListeningWithAntiEcho(0L)
+
+        override suspend fun startListeningWithAntiEcho(antiEchoDelayMs: Long) {
+            _state.value = VoiceRecognitionState.Listening
+            val next = if (responses.isNotEmpty()) responses.removeFirst() else VoiceRecognitionResult.NoSpeech
+            lastRecognitionResult.value = next
+            _state.value = when (next) {
+                is VoiceRecognitionResult.Success -> VoiceRecognitionState.Result(next.text)
+                is VoiceRecognitionResult.Error -> VoiceRecognitionState.Error(next.code, next.message)
+                VoiceRecognitionResult.NoSpeech -> VoiceRecognitionState.Error(ErrorCode.AUDIO_ERROR, "Silenzio")
+                VoiceRecognitionResult.Cancelled -> VoiceRecognitionState.Idle
+            }
+        }
+
+        override fun stopListening() {
+            _state.value = VoiceRecognitionState.Idle
+        }
+
+        override fun reset() {
+            _state.value = VoiceRecognitionState.Idle
+        }
+
+        override fun destroy() = Unit
     }
 
     @Test
@@ -705,30 +901,35 @@ class EndToEndRegressionTest {
         val yogurt = runBlocking { catalogRepo.search("yogurt").first() }
             .first { it.level3Name?.contains("Yogurt", ignoreCase = true) == true }
         assertEquals(
-            "Yogurt deve risolvere g/kg/conf",
-            listOf(StandardUnit.GRAM, StandardUnit.KILOGRAM, StandardUnit.PACKAGE),
+            "Yogurt deve risolvere g/kg/conf/pz",
+            listOf(StandardUnit.GRAM, StandardUnit.KILOGRAM, StandardUnit.PACKAGE, StandardUnit.PIECE),
             ProductUnitResolver.forProduct(yogurt),
         )
 
         val bistecca = runBlocking { catalogRepo.search("bistecca").first() }
             .first { it.level1Name == "Carne e salumi" }
         assertEquals(
-            "Bistecca deve risolvere kg/g/conf",
-            listOf(StandardUnit.KILOGRAM, StandardUnit.GRAM, StandardUnit.PACKAGE),
+            "Bistecca deve risolvere kg/g/conf/pz",
+            listOf(StandardUnit.KILOGRAM, StandardUnit.GRAM, StandardUnit.PACKAGE, StandardUnit.PIECE),
             ProductUnitResolver.forProduct(bistecca),
         )
 
         val caffeSample = runBlocking { catalogRepo.search("caffe").first() }
             .first { it.name == "Caffè" }
         assertEquals(
-            "Caffè deve risolvere g/kg/conf nonostante L1=Bevande",
-            listOf(StandardUnit.GRAM, StandardUnit.KILOGRAM, StandardUnit.PACKAGE),
+            "Caffè deve risolvere g/kg/conf/pz nonostante L1=Bevande",
+            listOf(StandardUnit.GRAM, StandardUnit.KILOGRAM, StandardUnit.PACKAGE, StandardUnit.PIECE),
             ProductUnitResolver.forProduct(caffeSample),
         )
 
         val allTax = runBlocking { catalogRepo.getTaxonomy().first() }
         val l3Ids = allTax.filterIsInstance<TaxonomyLevel.Level3>().map { it.id }
         val allProducts = runBlocking { l3Ids.flatMap { catalogRepo.getByLevel3(it) } }
+        val missingPiece = allProducts.filter { !ProductUnitResolver.forProduct(it).contains(StandardUnit.PIECE) }
+        assertTrue(
+            "Tutti i prodotti del catalogo devono supportare StandardUnit.PIECE: ${missingPiece.map { it.name }}",
+            missingPiece.isEmpty(),
+        )
         val foodUnexpectedPieceOnly = allProducts.filter { product ->
             (product.level1Name in setOf("Carne e salumi", "Pesce e frutti di mare") ||
                 product.level3Name == "Yogurt e skyr") &&

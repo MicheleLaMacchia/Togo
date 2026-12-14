@@ -24,10 +24,12 @@ import it.togo.app.R
 import it.togo.app.domain.model.ShoppingItem
 import it.togo.app.domain.model.StandardUnit
 import it.togo.app.domain.model.TaxonomyLevel
+import it.togo.app.domain.voice.VoiceDialogSnapshot
+import it.togo.app.domain.voice.VoiceDialogStep
 import it.togo.app.domain.voice.VoiceRecognitionState
 import it.togo.app.presentation.additem.DuplicateResolutionDialog
-import it.togo.app.presentation.voice.VoiceBottomSheet
-import it.togo.app.presentation.voice.VoiceBottomSheetUiState
+import it.togo.app.presentation.voice.VoiceAssistantSheet
+import it.togo.app.presentation.voice.VoiceAssistantUiState
 import it.togo.app.ui.theme.TogoTheme
 import it.togo.app.ui.theme.componentTokens
 import it.togo.app.ui.theme.isSystemDarkTheme
@@ -357,25 +359,33 @@ class DarkModeComposeTest {
 
     @Test
     fun `dark voice bottom sheet keeps content and cancel target`() {
-        // Stato Error (non Listening) per evitare l'animazione infinita del pulse
-        // nei test Compose; il componente e il target di "Annulla" sono quelli reali.
         composeTestRule.setContent {
             TogoTheme(darkTheme = true) {
-                VoiceBottomSheet(
-                    uiState = VoiceBottomSheetUiState.Error(
-                        code = "no_match",
-                        message = "Non ho capito, riprova.",
+                VoiceAssistantSheet(
+                    uiState = VoiceAssistantUiState(
+                        isVisible = true,
+                        promptText = "Dimmi pure cosa vuoi aggiungere.",
+                        snapshot = VoiceDialogSnapshot(
+                            step = VoiceDialogStep.RetryPaused(
+                                pausedStep = VoiceDialogStep.ListeningInitial,
+                                reason = "Non ho capito, riprova.",
+                            ),
+                        ),
                     ),
-                    onEdit = {},
-                    onConfirm = {},
-                    onRetry = {},
+                    onToggleMute = {},
+                    onCandidateSelected = {},
+                    onQuickReply = {},
+                    onSkipStep = {},
+                    onFinishOrConfirm = {},
+                    onDuplicateOptionSelected = {},
+                    onRetryListening = {},
+                    onOpenManualInput = {},
                     onCancel = {},
-                    onDismiss = {},
                 )
             }
         }
 
-        composeTestRule.onNodeWithText("Errore").assertExists()
+        composeTestRule.onNodeWithText("In attesa di azione").assertExists()
         composeTestRule.onNodeWithText("Non ho capito, riprova.").assertExists()
         composeTestRule
             .onNodeWithText("Annulla")

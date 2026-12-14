@@ -86,15 +86,17 @@ fun AddItemBottomSheet(
     onDismiss: () -> Unit,
     editItem: ShoppingItem? = null,
     initialVoiceCommand: ParsedCommand? = null,
+    initialOpenNewProductForm: Boolean = false,
 ) {
     // La factory esplicita permette di passare l'item in modifica; per
     // l'inserimento editItem è null e il ViewModel parte dallo step 1.
     // La chiave cambia a ogni apertura della sheet: evitando di riusare un
     // ViewModel con il vecchio editItem o il vecchio comando vocale, la
     // riapertura mostra i dati aggiornati.
-    val viewModelKey = remember(editItem, initialVoiceCommand) {
+    val viewModelKey = remember(editItem, initialVoiceCommand, initialOpenNewProductForm) {
         "add-item-${editItem?.id ?: "new"}-" +
-            "${initialVoiceCommand?.hashCode() ?: "manual"}-${System.nanoTime()}"
+            "${initialVoiceCommand?.hashCode() ?: "manual"}-" +
+            "$initialOpenNewProductForm-${System.nanoTime()}"
     }
     val viewModel: AddItemViewModel = viewModel(
         key = viewModelKey,
@@ -110,6 +112,7 @@ fun AddItemBottomSheet(
                     editItem = editItem,
                     initialVoiceCommand = initialVoiceCommand,
                     assignCategoryUseCase = GlobalContext.get().get<AssignCanonicalCategoryUseCase>(),
+                    initialOpenNewProductForm = initialOpenNewProductForm,
                 )
             }
         },
