@@ -94,6 +94,10 @@ class KoinModuleTest {
             "ConversationalVoiceGateway risolto via Koin",
             koin.get<it.togo.app.domain.voice.ConversationalVoiceGateway>(),
         )
+        assertNotNull(
+            "VoiceAssistantViewModel risolto via Koin",
+            koin.get<it.togo.app.presentation.voice.VoiceAssistantViewModel>(),
+        )
     }
 
     // TODO(Story 1.3): Add test for Repository resolution when Room*Repository implementations exist

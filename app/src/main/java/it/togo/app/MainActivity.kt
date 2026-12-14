@@ -14,6 +14,7 @@ import it.togo.app.presentation.rules.LearnedRulesViewModel
 import it.togo.app.presentation.settings.SettingsScreen
 import it.togo.app.presentation.settings.ImportListViewModel
 import it.togo.app.presentation.settings.UserDataViewModel
+import it.togo.app.presentation.voice.VoiceAssistantViewModel
 import it.togo.app.presentation.voice.VoiceBottomSheetViewModel
 import it.togo.app.presentation.voice.VoiceConfirmationViewModel
 import it.togo.app.ui.theme.TogoTheme
@@ -25,6 +26,7 @@ import org.koin.core.component.inject
 class MainActivity : ComponentActivity(), KoinComponent {
 
     private val viewModel: ActiveListViewModel by viewModel()
+    private val voiceAssistantViewModel: VoiceAssistantViewModel by viewModel()
     private val voiceViewModel: VoiceBottomSheetViewModel by inject()
     private val voiceConfirmationViewModel: VoiceConfirmationViewModel by inject()
     private val learnedRulesViewModel: LearnedRulesViewModel by inject()
@@ -48,6 +50,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
                             voiceViewModel = voiceViewModel,
                             voiceConfirmationViewModel = voiceConfirmationViewModel,
                             onEvent = onEvent,
+                            voiceAssistantViewModel = voiceAssistantViewModel,
                         )
                     },
                     settingsContent = { onOpenLearnedRules, onOpenAbout, onBack ->

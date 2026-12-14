@@ -21,6 +21,7 @@ class DarkModeTokenUsageTest {
         "presentation/activelist/VoiceFab.kt",
         "presentation/activelist/EmptyState.kt",
         "presentation/activelist/ActiveListScreen.kt",
+        "presentation/voice/VoiceAssistantSheet.kt",
         "presentation/voice/VoiceBottomSheet.kt",
         "presentation/voice/VoiceConfirmationSheet.kt",
         "presentation/additem/AddItemBottomSheet.kt",

@@ -99,7 +99,13 @@ import it.togo.app.domain.usecase.ShareListUseCase
 import it.togo.app.domain.model.ActionItem
 import it.togo.app.domain.model.ShoppingItem
 import it.togo.app.domain.parser.ParsedCommand
+import it.togo.app.domain.voice.ErrorCode
+import it.togo.app.domain.voice.VoiceDialogStep
+import it.togo.app.domain.voice.VoiceRecognitionState
 import it.togo.app.presentation.additem.AddItemBottomSheet
+import it.togo.app.presentation.voice.VoiceAssistantSheet
+import it.togo.app.presentation.voice.VoiceAssistantUiState
+import it.togo.app.presentation.voice.VoiceAssistantViewModel
 import it.togo.app.presentation.voice.VoiceBottomSheet
 import it.togo.app.presentation.voice.VoiceBottomSheetViewModel
 import it.togo.app.presentation.voice.VoiceConfirmationSheet
@@ -255,6 +261,7 @@ fun ActiveListScreen(
     // Iniettabile nei test; in produzione risolto da Koin.
     voiceGateway: it.togo.app.data.voice.AndroidVoiceRecognitionGateway =
         org.koin.compose.koinInject(),
+    voiceAssistantViewModel: VoiceAssistantViewModel? = null,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -360,6 +367,8 @@ fun ActiveListScreen(
 
     val voiceUiState by voiceViewModel.uiState.collectAsState()
     val voiceConfirmationUiState by voiceConfirmationViewModel.uiState.collectAsState()
+    val assistantUiState by (voiceAssistantViewModel?.uiState?.collectAsState()
+        ?: remember { mutableStateOf(VoiceAssistantUiState()) })
     val voicePrefillRequest by viewModel.voicePrefillRequest.collectAsState()
 
     val context = LocalContext.current
@@ -372,6 +381,7 @@ fun ActiveListScreen(
     // Comando vocale da precompilare nella sheet di aggiunta. Null per
     // l'aggiunta manuale o la modifica di una voce esistente.
     var voicePrefill by remember { mutableStateOf<ParsedCommand?>(null) }
+    var openNewProductFormFromVoice by remember { mutableStateOf(false) }
 
     // Foglio azione "Cose da fare" (Story 8.5): aperto dal FAB (+) sulla
     // pagina Da fare; lo stato è locale perché il foglio è legato alla UI.
@@ -383,12 +393,23 @@ fun ActiveListScreen(
     var isActionSaving by remember { mutableStateOf(false) }
     var showShareDialog by remember { mutableStateOf(false) }
 
+    // Handoff diretto a NewProductForm quando l'assistente non trova il prodotto in catalogo.
+    LaunchedEffect(voiceAssistantViewModel) {
+        val assistant = voiceAssistantViewModel ?: return@LaunchedEffect
+        assistant.manualHandoff.collect { handoff ->
+            voicePrefill = handoff.command
+            openNewProductFormFromVoice = handoff.openNewProductForm
+            showAddItemSheet = true
+        }
+    }
+
     // Se il comando confermato non è univoco, il ViewModel chiede di aprire la
     // scheda di aggiunta precompilata. I comandi univoci vengono invece inseriti
     // direttamente in lista.
     LaunchedEffect(voicePrefillRequest) {
         val request = voicePrefillRequest ?: return@LaunchedEffect
         voicePrefill = request
+        openNewProductFormFromVoice = false
         showAddItemSheet = true
         viewModel.consumeVoicePrefillRequest()
     }
@@ -398,7 +419,11 @@ fun ActiveListScreen(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            voiceViewModel.startListening()
+            if (voiceAssistantViewModel != null) {
+                voiceAssistantViewModel.startSession()
+            } else {
+                voiceViewModel.startListening()
+            }
         } else {
             val activity = context.findActivity()
             val permanentlyDenied = activity != null &&
@@ -439,8 +464,15 @@ fun ActiveListScreen(
         val granted = ContextCompat.checkSelfPermission(
             context, Manifest.permission.RECORD_AUDIO
         ) == PackageManager.PERMISSION_GRANTED
-        if (granted) voiceViewModel.startListening()
-        else audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        if (granted) {
+            if (voiceAssistantViewModel != null) {
+                voiceAssistantViewModel.startSession()
+            } else {
+                voiceViewModel.startListening()
+            }
+        } else {
+            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
     }
 
     if (showAddItemSheet || editingItem != null) {
@@ -449,9 +481,11 @@ fun ActiveListScreen(
                 showAddItemSheet = false
                 editingItem = null
                 voicePrefill = null
+                openNewProductFormFromVoice = false
             },
             editItem = editingItem,
             initialVoiceCommand = voicePrefill,
+            initialOpenNewProductForm = openNewProductFormFromVoice,
         )
     }
 
@@ -526,22 +560,37 @@ fun ActiveListScreen(
         }
     }
 
-    VoiceBottomSheet(
-        uiState = voiceUiState,
-        onEdit = { newText -> voiceViewModel.editText(newText) },
-        onConfirm = { voiceViewModel.confirm() },
-        onRetry = { voiceViewModel.retry() },
-        onCancel = { voiceViewModel.cancel() },
-        onDismiss = { voiceViewModel.cancel() },
-    )
+    if (voiceAssistantViewModel != null) {
+        VoiceAssistantSheet(
+            uiState = assistantUiState,
+            onToggleMute = voiceAssistantViewModel::toggleMute,
+            onCandidateSelected = voiceAssistantViewModel::onCandidateSelected,
+            onQuickReply = voiceAssistantViewModel::onQuickReply,
+            onSkipStep = voiceAssistantViewModel::onSkipStep,
+            onFinishOrConfirm = voiceAssistantViewModel::onFinishOrConfirm,
+            onDuplicateOptionSelected = voiceAssistantViewModel::onDuplicateOptionSelected,
+            onRetryListening = voiceAssistantViewModel::onRetryListening,
+            onOpenManualInput = voiceAssistantViewModel::onOpenManualInput,
+            onCancel = voiceAssistantViewModel::onCancel,
+        )
+    } else {
+        VoiceBottomSheet(
+            uiState = voiceUiState,
+            onEdit = { newText -> voiceViewModel.editText(newText) },
+            onConfirm = { voiceViewModel.confirm() },
+            onRetry = { voiceViewModel.retry() },
+            onCancel = { voiceViewModel.cancel() },
+            onDismiss = { voiceViewModel.cancel() },
+        )
 
-    VoiceConfirmationSheet(
-        uiState = voiceConfirmationUiState,
-        onConfirm = { voiceConfirmationViewModel.confirm() },
-        onEdit = { newText -> voiceConfirmationViewModel.editText(newText) },
-        onCancel = { voiceConfirmationViewModel.cancel() },
-        onDismiss = { voiceConfirmationViewModel.cancel() },
-    )
+        VoiceConfirmationSheet(
+            uiState = voiceConfirmationUiState,
+            onConfirm = { voiceConfirmationViewModel.confirm() },
+            onEdit = { newText -> voiceConfirmationViewModel.editText(newText) },
+            onCancel = { voiceConfirmationViewModel.cancel() },
+            onDismiss = { voiceConfirmationViewModel.cancel() },
+        )
+    }
 
     // La pagina corrente vive nel ViewModel: qui la si riflette solo sul pager.
     val page = uiState.currentPage
@@ -654,25 +703,44 @@ fun ActiveListScreen(
                             horizontalAlignment = Alignment.End,
                         ) {
                             VoiceFab(
-                                state = when {
-                                    voiceUiState is it.togo.app.presentation.voice.VoiceBottomSheetUiState.Listening -> it.togo.app.domain.voice.VoiceRecognitionState.Listening
-                                    voiceUiState is it.togo.app.presentation.voice.VoiceBottomSheetUiState.Processing -> it.togo.app.domain.voice.VoiceRecognitionState.Processing
-                                    voiceUiState is it.togo.app.presentation.voice.VoiceBottomSheetUiState.Ready -> it.togo.app.domain.voice.VoiceRecognitionState.Result("")
-                                    voiceUiState is it.togo.app.presentation.voice.VoiceBottomSheetUiState.Error -> it.togo.app.domain.voice.VoiceRecognitionState.Error(it.togo.app.domain.voice.ErrorCode.UNKNOWN, "")
-                                    else -> it.togo.app.domain.voice.VoiceRecognitionState.Idle
+                                state = if (voiceAssistantViewModel != null) {
+                                    when {
+                                        assistantUiState.recognitionState.isListening -> VoiceRecognitionState.Listening
+                                        assistantUiState.recognitionState is VoiceRecognitionState.Processing -> VoiceRecognitionState.Processing
+                                        assistantUiState.snapshot.step is VoiceDialogStep.RetryPaused -> VoiceRecognitionState.Error(ErrorCode.UNKNOWN, "")
+                                        assistantUiState.snapshot.step is VoiceDialogStep.CompletedSaved -> VoiceRecognitionState.Result("")
+                                        else -> VoiceRecognitionState.Idle
+                                    }
+                                } else {
+                                    when {
+                                        voiceUiState is it.togo.app.presentation.voice.VoiceBottomSheetUiState.Listening -> VoiceRecognitionState.Listening
+                                        voiceUiState is it.togo.app.presentation.voice.VoiceBottomSheetUiState.Processing -> VoiceRecognitionState.Processing
+                                        voiceUiState is it.togo.app.presentation.voice.VoiceBottomSheetUiState.Ready -> VoiceRecognitionState.Result("")
+                                        voiceUiState is it.togo.app.presentation.voice.VoiceBottomSheetUiState.Error -> VoiceRecognitionState.Error(ErrorCode.UNKNOWN, "")
+                                        else -> VoiceRecognitionState.Idle
+                                    }
                                 },
                                 onClick = {
-                                    if (voiceUiState is it.togo.app.presentation.voice.VoiceBottomSheetUiState.Listening) {
+                                    if (voiceAssistantViewModel != null) {
+                                        if (assistantUiState.isVisible &&
+                                            assistantUiState.recognitionState.isListening
+                                        ) {
+                                            voiceAssistantViewModel.onCancel()
+                                        } else {
+                                            startVoiceWithPermission()
+                                        }
+                                    } else if (voiceUiState is it.togo.app.presentation.voice.VoiceBottomSheetUiState.Listening) {
                                         voiceViewModel.cancel()
                                     } else {
                                         startVoiceWithPermission()
                                     }
-                                }
+                                },
                             )
 
                             FloatingActionButton(
                                 onClick = {
                                     voicePrefill = null
+                                    openNewProductFormFromVoice = false
                                     showAddItemSheet = true
                                 },
                                 containerColor = colors.accentAction,
