@@ -533,6 +533,45 @@ class ActiveListAccessibilityTest {
     }
 
     @Test
+    fun `voice bar button exposes accessible state labels and disables processing`() {
+        var state by mutableStateOf<VoiceRecognitionState>(VoiceRecognitionState.Idle)
+        var invokedWhileProcessing = false
+
+        composeTestRule.setContent {
+            TogoTheme(darkTheme = false) {
+                VoiceBarButton(state = state, onClick = {
+                    if (state is VoiceRecognitionState.Processing) invokedWhileProcessing = true
+                })
+            }
+        }
+
+        composeTestRule
+            .onNodeWithContentDescription("Aggiungi prodotto con la voce. Pulsante.")
+            .assertExists()
+
+        composeTestRule.runOnIdle { state = VoiceRecognitionState.Listening }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("Interrompi ascolto").assertExists()
+
+        composeTestRule.runOnIdle { state = VoiceRecognitionState.Processing }
+        composeTestRule.waitForIdle()
+        composeTestRule
+            .onNodeWithContentDescription("Elaborazione in corso. Attendere.")
+            .assertExists()
+            .assertIsNotEnabled()
+            .performClick()
+        assertFalse("durante processing il pulsante vocale non deve attivarsi", invokedWhileProcessing)
+
+        composeTestRule.runOnIdle { state = VoiceRecognitionState.Error(ErrorCode.UNKNOWN, "err") }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("Riprova").assertExists()
+
+        composeTestRule.runOnIdle { state = VoiceRecognitionState.Result("Pane") }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("Aggiungi un altro prodotto").assertExists()
+    }
+
+    @Test
     fun `app settings intent points to package details`() {
         val intent = appSettingsIntent("it.togo.app")
 

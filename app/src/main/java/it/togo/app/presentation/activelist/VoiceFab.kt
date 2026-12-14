@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Mic
@@ -27,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -36,6 +38,7 @@ import it.togo.app.ui.theme.TogoColorScheme
 import it.togo.app.ui.theme.TogoColorTokens
 import it.togo.app.ui.theme.VOICE_OVERLAY_SCRIM_ALPHA
 import it.togo.app.ui.theme.togoColors
+import it.togo.app.ui.theme.togoShapes
 import it.togo.app.ui.theme.togoSpacing
 import it.togo.app.ui.theme.togoTypography
 
@@ -75,13 +78,7 @@ fun VoiceFab(
     val fabColor = voiceFabContainerColor(state, colors)
     val fabContentColor = voiceFabContentColor(state, colors)
 
-    val icon = when {
-        isListening -> Icons.Filled.Mic
-        isProcessing -> Icons.Filled.Mic
-        isError -> Icons.Filled.MicOff
-        isResult -> Icons.Filled.Mic
-        else -> Icons.Filled.Mic
-    }
+    val icon = if (isError) Icons.Filled.MicOff else Icons.Filled.Mic
 
     // Etichetta di stato: comunica anche l'azione disponibile (riprova / nuovo).
     val stateLabel = when {
@@ -92,15 +89,7 @@ fun VoiceFab(
         else -> ""
     }
 
-    val fabContentDescription = when {
-        isListening -> "Interrompi ascolto"
-        isProcessing -> "Elaborazione in corso. Attendere."
-        // La label visibile contiene già il messaggio completo: qui esponiamo
-        // solo l'azione per evitare che TalkBack ripeta la stessa frase.
-        isError -> "Riprova"
-        isResult -> "Aggiungi un altro prodotto"
-        else -> "Aggiungi prodotto con la voce. Pulsante."
-    }
+    val fabContentDescription = voiceActionContentDescription(state)
 
     // Durante l'elaborazione il FAB non avvia una nuova ascolto.
     val enabled = !isProcessing
@@ -147,6 +136,70 @@ fun VoiceFab(
             )
         }
     }
+}
+
+/**
+ * Pulsante vocale compatto per la bottom bar fissa.
+ *
+ * Condivide palette per stato e semantiche TalkBack con [VoiceFab], ma non
+ * sovrappone componenti alla lista né espande in altezza la barra inferiore.
+ */
+@Composable
+fun VoiceBarButton(
+    state: VoiceRecognitionState,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = togoColors()
+    val spacing = togoSpacing()
+    val shapes = togoShapes()
+
+    val isListening = state.isListening
+    val isError = state.isError
+    val isProcessing = state is VoiceRecognitionState.Processing
+
+    val pulseScale by animateFloatAsState(
+        targetValue = if (isListening) 1.08f else 1.0f,
+        label = "pulse_bar",
+    )
+
+    val containerColor = voiceFabContainerColor(state, colors)
+    val contentColor = voiceFabContentColor(state, colors)
+    val icon = if (isError) Icons.Filled.MicOff else Icons.Filled.Mic
+    val description = voiceActionContentDescription(state)
+    val enabled = !isProcessing
+
+    Surface(
+        onClick = { if (enabled) onClick() },
+        enabled = enabled,
+        shape = shapes.lg,
+        color = if (enabled) containerColor else colors.surfaceSubtle,
+        contentColor = if (enabled) contentColor else colors.inkSecondary,
+        modifier = modifier
+            .sizeIn(minWidth = 56.dp, minHeight = spacing.touchTargetMin)
+            .size(width = 56.dp, height = 52.dp)
+            .scale(pulseScale)
+            .semantics {
+                contentDescription = description
+                if (isProcessing) disabled()
+            },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+    }
+}
+
+internal fun voiceActionContentDescription(state: VoiceRecognitionState): String = when {
+    state.isListening -> "Interrompi ascolto"
+    state is VoiceRecognitionState.Processing -> "Elaborazione in corso. Attendere."
+    state.isError -> "Riprova"
+    state.isResult -> "Aggiungi un altro prodotto"
+    else -> "Aggiungi prodotto con la voce. Pulsante."
 }
 
 /**

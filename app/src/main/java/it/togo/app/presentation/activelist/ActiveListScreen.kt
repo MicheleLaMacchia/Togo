@@ -12,18 +12,21 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBars
@@ -46,10 +49,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.RadioButton
@@ -83,12 +86,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.isTraversalGroup
-import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -103,11 +108,13 @@ import it.togo.app.domain.voice.ErrorCode
 import it.togo.app.domain.voice.VoiceDialogStep
 import it.togo.app.domain.voice.VoiceRecognitionState
 import it.togo.app.presentation.additem.AddItemBottomSheet
+import it.togo.app.presentation.components.dialogAccessibilityModifier
 import it.togo.app.presentation.voice.VoiceAssistantSheet
+import it.togo.app.presentation.voice.VoiceAssistantUiState
 import it.togo.app.presentation.voice.VoiceAssistantViewModel
 import it.togo.app.ui.theme.componentTokens
 import it.togo.app.ui.theme.togoColors
-import it.togo.app.presentation.components.dialogAccessibilityModifier
+import it.togo.app.ui.theme.togoShapes
 import it.togo.app.ui.theme.togoSpacing
 import it.togo.app.ui.theme.togoTypography
 import kotlinx.coroutines.launch
@@ -356,6 +363,8 @@ fun ActiveListScreen(
 
     val colors = togoColors()
     val typography = togoTypography()
+    val spacing = togoSpacing()
+    val shapes = togoShapes()
     val tokens = componentTokens()
 
     val assistantUiState by voiceAssistantViewModel.uiState.collectAsState()
@@ -621,95 +630,38 @@ fun ActiveListScreen(
                 onShare = shareList,
             )
         },
-        floatingActionButton = {
-            // Il FAB è contestuale: sulla pagina Spesa aggiunge una voce della
-            // spesa, sulla pagina Da fare apre il foglio azione (Story 8.5).
-            when (page) {
-                ActiveListPage.SHOPPING -> {
-                    Box(
-                        modifier = Modifier
-                            .padding(16.dp),
+        bottomBar = {
+            ActiveListBottomBar(
+                page = page,
+                assistantUiState = assistantUiState,
+                onAddManual = {
+                    voicePrefill = null
+                    openNewProductFormFromVoice = false
+                    showAddItemSheet = true
+                },
+                onVoiceClick = {
+                    if (assistantUiState.isVisible &&
+                        assistantUiState.recognitionState.isListening
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .focusGroup()
-                                .semantics {
-                                    isTraversalGroup = true
-                                    traversalIndex = 2f
-                                },
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            horizontalAlignment = Alignment.End,
-                        ) {
-                            VoiceFab(
-                                state = when {
-                                    assistantUiState.recognitionState.isListening -> VoiceRecognitionState.Listening
-                                    assistantUiState.recognitionState is VoiceRecognitionState.Processing -> VoiceRecognitionState.Processing
-                                    assistantUiState.snapshot.step is VoiceDialogStep.RetryPaused -> VoiceRecognitionState.Error(ErrorCode.UNKNOWN, "")
-                                    assistantUiState.snapshot.step is VoiceDialogStep.CompletedSaved -> VoiceRecognitionState.Result("")
-                                    else -> VoiceRecognitionState.Idle
-                                },
-                                onClick = {
-                                    if (assistantUiState.isVisible &&
-                                        assistantUiState.recognitionState.isListening
-                                    ) {
-                                        voiceAssistantViewModel.onCancel()
-                                    } else {
-                                        startVoiceWithPermission()
-                                    }
-                                },
-                            )
-
-                            FloatingActionButton(
-                                onClick = {
-                                    voicePrefill = null
-                                    openNewProductFormFromVoice = false
-                                    showAddItemSheet = true
-                                },
-                                containerColor = colors.accentAction,
-                                contentColor = colors.inkInverse,
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                                modifier = Modifier.focusGroup(),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Add,
-                                    contentDescription = "Aggiungi voce",
-                                    tint = colors.inkInverse,
-                                )
-                            }
-                        }
+                        voiceAssistantViewModel.onCancel()
+                    } else {
+                        startVoiceWithPermission()
                     }
-                }
-
-                ActiveListPage.ACTIONS -> FloatingActionButton(
-                    onClick = {
-                        voicePrefill = null
-                        sheetError = null
-                        showActionSheet = true
-                    },
-                    containerColor = colors.accentAction,
-                    contentColor = colors.inkInverse,
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .focusGroup()
-                        .semantics {
-                            isTraversalGroup = true
-                            traversalIndex = 2f
-                        },
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = "Aggiungi azione",
-                        tint = colors.inkInverse,
-                    )
-                }
-            }
+                },
+                onAddAction = {
+                    voicePrefill = null
+                    sheetError = null
+                    showActionSheet = true
+                },
+            )
         },
-        floatingActionButtonPosition = androidx.compose.material3.FabPosition.End,
         snackbarHost = {
             SnackbarHost(snackbarHostState) { data ->
                 val actionLabel = data.visuals.actionLabel
                 Box(
                     modifier = Modifier
+                        .padding(horizontal = spacing.space4, vertical = spacing.space2)
+                        .testTag("active_list_snackbar")
                         .semantics(mergeDescendants = true) {
                             // Live region educata: l'annuncio non interrompe
                             // l'utente, viene letto al prossimo passaggio.
@@ -718,6 +670,8 @@ fun ActiveListScreen(
                         .onFocusChanged { snackbarFocused = it.isFocused },
                 ) {
                     Snackbar(
+                        modifier = Modifier.border(1.dp, colors.borderCrisp, shapes.lg),
+                        shape = shapes.lg,
                         action = if (actionLabel != null) {
                             {
                                 TextButton(
@@ -968,6 +922,116 @@ internal fun ActiveListHeader(
     }
 }
 
+/** Barra inferiore fissa contestuale con azioni principali e comando vocale. */
+@Composable
+internal fun ActiveListBottomBar(
+    page: ActiveListPage,
+    assistantUiState: VoiceAssistantUiState,
+    onAddManual: () -> Unit,
+    onVoiceClick: () -> Unit,
+    onAddAction: () -> Unit,
+) {
+    val colors = togoColors()
+    val typography = togoTypography()
+    val spacing = togoSpacing()
+    val shapes = togoShapes()
+    val tokens = componentTokens()
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(tokens.appBar.background)
+            .drawBehind {
+                val borderWidth = tokens.appBar.borderBottomWidth.toPx()
+                drawLine(
+                    color = tokens.appBar.borderBottomColor,
+                    start = androidx.compose.ui.geometry.Offset(0f, borderWidth / 2),
+                    end = androidx.compose.ui.geometry.Offset(size.width, borderWidth / 2),
+                    strokeWidth = borderWidth,
+                )
+            }
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = spacing.space4, vertical = spacing.space3)
+            .testTag("active_list_bottom_bar")
+            .focusGroup()
+            .semantics {
+                isTraversalGroup = true
+                traversalIndex = 2f
+            },
+        horizontalArrangement = Arrangement.spacedBy(spacing.space3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        when (page) {
+            ActiveListPage.SHOPPING -> {
+                Button(
+                    onClick = onAddManual,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 52.dp)
+                        .semantics { contentDescription = "Aggiungi voce" },
+                    shape = shapes.lg,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.accentAction,
+                        contentColor = colors.inkInverse,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = null,
+                        tint = colors.inkInverse,
+                    )
+                    Spacer(modifier = Modifier.width(spacing.space2))
+                    Text(
+                        text = "Aggiungi voce",
+                        style = typography.sectionHeader,
+                        color = colors.inkInverse,
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
+                }
+
+                VoiceBarButton(
+                    state = when {
+                        assistantUiState.recognitionState.isListening -> VoiceRecognitionState.Listening
+                        assistantUiState.recognitionState is VoiceRecognitionState.Processing -> VoiceRecognitionState.Processing
+                        assistantUiState.snapshot.step is VoiceDialogStep.RetryPaused -> VoiceRecognitionState.Error(ErrorCode.UNKNOWN, "")
+                        assistantUiState.snapshot.step is VoiceDialogStep.CompletedSaved -> VoiceRecognitionState.Result("")
+                        else -> VoiceRecognitionState.Idle
+                    },
+                    onClick = onVoiceClick,
+                )
+            }
+
+            ActiveListPage.ACTIONS -> {
+                Button(
+                    onClick = onAddAction,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .semantics { contentDescription = "Aggiungi azione" },
+                    shape = shapes.lg,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.accentAction,
+                        contentColor = colors.inkInverse,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = null,
+                        tint = colors.inkInverse,
+                    )
+                    Spacer(modifier = Modifier.width(spacing.space2))
+                    Text(
+                        text = "Aggiungi azione",
+                        style = typography.sectionHeader,
+                        color = colors.inkInverse,
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
+                }
+            }
+        }
+    }
+}
+
 /** Pagina Spesa: contenuto invariato rispetto alla lista a pagina singola. */
 @Composable
 internal fun ShoppingPage(
@@ -1014,10 +1078,11 @@ internal fun ShoppingPage(
         } else {
             LazyColumn(
                 state = listState,
+                contentPadding = PaddingValues(top = spacing.space2, bottom = spacing.space4),
                 modifier = Modifier
                     .fillMaxSize()
                     // Un solo gruppo di traversal: contenuto attivo, sezione Presi
-                    // e relativi controlli restano prima del FAB.
+                    // e relativi controlli restano prima della bottom bar.
                     .focusGroup()
                     .semantics {
                         isTraversalGroup = true
@@ -1106,9 +1171,9 @@ internal fun ActionsPage(
         } else {
             LazyColumn(
                 state = listState,
+                contentPadding = PaddingValues(top = spacing.space2, bottom = spacing.space4),
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(vertical = spacing.space2)
                     .focusGroup()
                     .semantics {
                         isTraversalGroup = true
