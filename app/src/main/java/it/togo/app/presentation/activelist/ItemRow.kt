@@ -57,6 +57,9 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import it.togo.app.domain.model.ShoppingItem
 import it.togo.app.domain.model.StandardUnit
+import it.togo.app.domain.model.formatQuantity as domainFormatQuantity
+import it.togo.app.domain.model.italianName as domainItalianName
+import it.togo.app.domain.model.quantityLabel as domainQuantityLabel
 import it.togo.app.ui.theme.checkedRowTextColor
 import it.togo.app.ui.theme.componentTokens
 import it.togo.app.ui.theme.togoColors
@@ -422,36 +425,16 @@ internal fun CheckboxUtility(
  * Numeri in formato italiano (separatore decimale virgola, nessuna notazione
  * scientifica) e nomi unità completi al singolare/plurale.
  */
-internal fun quantityLabel(quantity: Double, unit: StandardUnit): String {
-    return "${formatQuantity(quantity)} ${unit.italianName(quantity)}"
-}
+internal fun quantityLabel(quantity: Double, unit: StandardUnit): String =
+    domainQuantityLabel(quantity, unit)
 
 /** Formatta una quantità in modo stabile e leggibile (es. "1500,5", "2"). */
-internal fun formatQuantity(quantity: Double): String {
-    if (quantity.isNaN() || quantity.isInfinite()) return "0"
-    val value = java.math.BigDecimal.valueOf(quantity)
-        .stripTrailingZeros()
-    return if (value.signum() == 0) "0" else value.toPlainString().replace('.', ',')
-}
+internal fun formatQuantity(quantity: Double): String =
+    domainFormatQuantity(quantity)
 
 /** Nome italiano completo dell'unità, al singolare quando la quantità è 1. */
-internal fun StandardUnit.italianName(quantity: Double): String {
-    val singular = quantity == 1.0
-    return when (this) {
-        StandardUnit.GRAM -> if (singular) "grammo" else "grammi"
-        StandardUnit.KILOGRAM -> if (singular) "chilogrammo" else "chilogrammi"
-        StandardUnit.MILLILITER -> if (singular) "millilitro" else "millilitri"
-        StandardUnit.LITER -> if (singular) "litro" else "litri"
-        StandardUnit.PIECE -> if (singular) "pezzo" else "pezzi"
-        StandardUnit.PACKAGE -> if (singular) "confezione" else "confezioni"
-        StandardUnit.BOTTLE -> if (singular) "bottiglia" else "bottiglie"
-        StandardUnit.JAR -> if (singular) "vasetto" else "vasetti"
-        StandardUnit.CAN -> if (singular) "lattina" else "lattine"
-        StandardUnit.BOX -> if (singular) "scatola" else "scatole"
-        StandardUnit.ROLL -> if (singular) "rotolo" else "rotoli"
-        StandardUnit.POT -> if (singular) "pentola" else "pentole"
-    }
-}
+internal fun StandardUnit.italianName(quantity: Double): String =
+    domainItalianName(quantity)
 
 /** Quantità + unità, senza sfondo, allineata al bordo destro della riga. */
 @Composable

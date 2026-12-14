@@ -1,5 +1,6 @@
 package it.togo.app.domain.model
 
+import java.math.BigDecimal
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -129,3 +130,33 @@ enum class StandardUnit(val code: String, val displayName: String) {
         fun fromCode(code: String): StandardUnit? = values().firstOrNull { it.code == code.uppercase() } ?: values().firstOrNull { it.name == code.uppercase() }
     }
 }
+
+/** Formatta una quantità in modo stabile e leggibile (es. "1500,5", "2"). */
+fun formatQuantity(quantity: Double): String {
+    if (quantity.isNaN() || quantity.isInfinite()) return "0"
+    val value = BigDecimal.valueOf(quantity).stripTrailingZeros()
+    return if (value.signum() == 0) "0" else value.toPlainString().replace('.', ',')
+}
+
+/** Nome italiano completo dell'unità, al singolare quando la quantità è 1. */
+fun StandardUnit.italianName(quantity: Double): String {
+    val singular = quantity == 1.0
+    return when (this) {
+        StandardUnit.GRAM -> if (singular) "grammo" else "grammi"
+        StandardUnit.KILOGRAM -> if (singular) "chilogrammo" else "chilogrammi"
+        StandardUnit.MILLILITER -> if (singular) "millilitro" else "millilitri"
+        StandardUnit.LITER -> if (singular) "litro" else "litri"
+        StandardUnit.PIECE -> if (singular) "pezzo" else "pezzi"
+        StandardUnit.PACKAGE -> if (singular) "confezione" else "confezioni"
+        StandardUnit.BOTTLE -> if (singular) "bottiglia" else "bottiglie"
+        StandardUnit.JAR -> if (singular) "vasetto" else "vasetti"
+        StandardUnit.CAN -> if (singular) "lattina" else "lattine"
+        StandardUnit.BOX -> if (singular) "scatola" else "scatole"
+        StandardUnit.ROLL -> if (singular) "rotolo" else "rotoli"
+        StandardUnit.POT -> if (singular) "pentola" else "pentole"
+    }
+}
+
+/** Etichetta leggibile e pronunciabile per quantità + unità (es. "2 pezzi"). */
+fun quantityLabel(quantity: Double, unit: StandardUnit): String =
+    "${formatQuantity(quantity)} ${unit.italianName(quantity)}"

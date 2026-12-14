@@ -705,30 +705,35 @@ class EndToEndRegressionTest {
         val yogurt = runBlocking { catalogRepo.search("yogurt").first() }
             .first { it.level3Name?.contains("Yogurt", ignoreCase = true) == true }
         assertEquals(
-            "Yogurt deve risolvere g/kg/conf",
-            listOf(StandardUnit.GRAM, StandardUnit.KILOGRAM, StandardUnit.PACKAGE),
+            "Yogurt deve risolvere g/kg/conf/pz",
+            listOf(StandardUnit.GRAM, StandardUnit.KILOGRAM, StandardUnit.PACKAGE, StandardUnit.PIECE),
             ProductUnitResolver.forProduct(yogurt),
         )
 
         val bistecca = runBlocking { catalogRepo.search("bistecca").first() }
             .first { it.level1Name == "Carne e salumi" }
         assertEquals(
-            "Bistecca deve risolvere kg/g/conf",
-            listOf(StandardUnit.KILOGRAM, StandardUnit.GRAM, StandardUnit.PACKAGE),
+            "Bistecca deve risolvere kg/g/conf/pz",
+            listOf(StandardUnit.KILOGRAM, StandardUnit.GRAM, StandardUnit.PACKAGE, StandardUnit.PIECE),
             ProductUnitResolver.forProduct(bistecca),
         )
 
         val caffeSample = runBlocking { catalogRepo.search("caffe").first() }
             .first { it.name == "Caffè" }
         assertEquals(
-            "Caffè deve risolvere g/kg/conf nonostante L1=Bevande",
-            listOf(StandardUnit.GRAM, StandardUnit.KILOGRAM, StandardUnit.PACKAGE),
+            "Caffè deve risolvere g/kg/conf/pz nonostante L1=Bevande",
+            listOf(StandardUnit.GRAM, StandardUnit.KILOGRAM, StandardUnit.PACKAGE, StandardUnit.PIECE),
             ProductUnitResolver.forProduct(caffeSample),
         )
 
         val allTax = runBlocking { catalogRepo.getTaxonomy().first() }
         val l3Ids = allTax.filterIsInstance<TaxonomyLevel.Level3>().map { it.id }
         val allProducts = runBlocking { l3Ids.flatMap { catalogRepo.getByLevel3(it) } }
+        val missingPiece = allProducts.filter { !ProductUnitResolver.forProduct(it).contains(StandardUnit.PIECE) }
+        assertTrue(
+            "Tutti i prodotti del catalogo devono supportare StandardUnit.PIECE: ${missingPiece.map { it.name }}",
+            missingPiece.isEmpty(),
+        )
         val foodUnexpectedPieceOnly = allProducts.filter { product ->
             (product.level1Name in setOf("Carne e salumi", "Pesce e frutti di mare") ||
                 product.level3Name == "Yogurt e skyr") &&
