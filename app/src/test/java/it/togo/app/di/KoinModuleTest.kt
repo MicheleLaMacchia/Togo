@@ -75,6 +75,19 @@ class KoinModuleTest {
         assertNotNull("SearchViewModel risolto via Koin", vm)
     }
 
+    @Test
+    fun `VoiceDialogEngine e ResolveShoppingItemDuplicateUseCase risolti via Koin`() {
+        val koin = GlobalContext.get()
+        assertNotNull(
+            "ResolveShoppingItemDuplicateUseCase risolto via Koin",
+            koin.get<it.togo.app.domain.usecase.ResolveShoppingItemDuplicateUseCase>(),
+        )
+        assertNotNull(
+            "VoiceDialogEngine risolto via Koin",
+            koin.get<it.togo.app.domain.voice.VoiceDialogEngine>(),
+        )
+    }
+
     // TODO(Story 1.3): Add test for Repository resolution when Room*Repository implementations exist
     // @Test
     // fun `ShoppingListRepository resolved via Koin`() {

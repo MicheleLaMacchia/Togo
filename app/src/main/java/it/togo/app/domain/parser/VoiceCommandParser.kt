@@ -64,7 +64,7 @@ class VoiceCommandParser {
             unitRegex("litro|litri|l") to StandardUnit.LITER,
             unitRegex("millilitro|millilitri|ml") to StandardUnit.MILLILITER,
             unitRegex("unità|unita|pezzo|pezzi|pz") to StandardUnit.PIECE,
-            unitRegex("confezione|confezioni|conf") to StandardUnit.PACKAGE,
+            unitRegex("confezione|confezioni|conf|pacco|pacchi") to StandardUnit.PACKAGE,
             unitRegex("barattolo|barattoli|vasetto|vasetti") to StandardUnit.JAR,
             unitRegex("pentola|pentole") to StandardUnit.POT,
             unitRegex("bottiglia|bottiglie|bt") to StandardUnit.BOTTLE,

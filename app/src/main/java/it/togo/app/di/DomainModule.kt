@@ -15,8 +15,13 @@ import it.togo.app.domain.usecase.DeleteActionUseCase
 import it.togo.app.domain.usecase.GetActionsUseCase
 import it.togo.app.domain.usecase.LearnedRuleManager
 import it.togo.app.domain.usecase.ParseVoiceCommandUseCase
+import it.togo.app.domain.usecase.ResolveShoppingItemDuplicateUseCase
+import it.togo.app.domain.usecase.ResolveVoiceProductUseCase
 import it.togo.app.domain.usecase.UpdateActionUseCase
+import it.togo.app.domain.voice.VoiceDialogEngine
+import it.togo.app.domain.voice.VoicePromptBuilder
 import it.togo.app.domain.voice.VoiceRecognitionGateway
+import it.togo.app.domain.voice.VoiceTurnParser
 import it.togo.app.domain.wizard.CategorySelectionWizard
 import org.koin.core.module.Module
 import org.koin.dsl.bind
@@ -41,6 +46,25 @@ val domainModule: Module = module {
     // Voice Parsing (Story 4.3) - Parser comandi vocali
     single { VoiceCommandParser() }
     single { ParseVoiceCommandUseCase(get()) }
+    single { ResolveVoiceProductUseCase(get()) }
+    single {
+        ResolveShoppingItemDuplicateUseCase(
+            shoppingListRepository = get(),
+            userAttributeRepository = getOrNull(),
+            assignCanonicalCategoryUseCase = getOrNull(),
+        )
+    }
+    single { VoiceTurnParser(get()) }
+    single { VoicePromptBuilder() }
+    single {
+        VoiceDialogEngine(
+            commandParser = get(),
+            resolveVoiceProductUseCase = get(),
+            resolveDuplicateUseCase = get(),
+            turnParser = get(),
+            promptBuilder = get(),
+        )
+    }
 
     // Domain UseCases - Epic 8 (Cose da fare)
     single { CheckDuplicateActionUseCase(get()) }
