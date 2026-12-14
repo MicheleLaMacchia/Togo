@@ -196,6 +196,21 @@ class DarkModeComposeTest {
     }
 
     @Test
+    fun `dark voice bar button idle keeps its accessible label and 48dp target`() {
+        composeTestRule.setContent {
+            TogoTheme(darkTheme = true) {
+                VoiceBarButton(state = VoiceRecognitionState.Idle, onClick = {})
+            }
+        }
+
+        composeTestRule
+            .onNodeWithContentDescription("Aggiungi prodotto con la voce. Pulsante.")
+            .assertExists()
+            .assertHasClickAction()
+            .assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
     fun `voice listening overlay stays readable and cancellable in dark`() {
         composeTestRule.setContent {
             TogoTheme(darkTheme = true) {
