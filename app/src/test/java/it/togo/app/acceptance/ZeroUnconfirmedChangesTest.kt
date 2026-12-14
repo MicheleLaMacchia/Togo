@@ -34,8 +34,8 @@ import org.robolectric.annotation.Config
 /**
  * Accettazione SM-C2 (Story 6.4): zero modifiche non confermate.
  *
- * Il flusso di produzione scrive solo dopo la conferma esplicita nel
- * `VoiceConfirmationSheet` (tramite `ActiveListViewModel.addVoiceCommand`).
+ * Il flusso di produzione scrive solo dopo conferma esplicita in
+ * `VoiceAssistantSheet` / `VoiceDialogEngine` (`saveNewConfirmed` / `saveDuplicateResolution`).
  * L'evento legacy `UiEvent.VoiceCommand` resta ignorato dal ViewModel e viene
  * verificato qui per garantire zero scritture anche in quel percorso.
  *
@@ -94,34 +94,57 @@ class ZeroUnconfirmedChangesTest {
         }
 
     @Test
-    fun `only confirm emits recognized text`() {
-        val voiceSource = readProjectFile(
-            "app/src/main/java/it/togo/app/presentation/voice/VoiceBottomSheetViewModel.kt"
+    fun `only confirmed steps persist voice items`() {
+        val engineSource = readProjectFile(
+            "app/src/main/java/it/togo/app/domain/voice/VoiceDialogEngine.kt"
         )
-        val confirmBody = methodBody(voiceSource, "fun confirm()")
-        assertTrue(
-            "solo confirm() deve invocare onTextConfirmed",
-            confirmBody.contains("onTextConfirmed?.invoke"),
+        val saveCalls = Regex("""resolveDuplicateUseCase\.(saveNew|resolveDuplicate)""")
+            .findAll(engineSource)
+            .count()
+        assertEquals(
+            "devono esistere esattamente 2 punti di scrittura confermata (saveNewConfirmed e saveDuplicateResolution)",
+            2,
+            saveCalls,
         )
 
-        for (method in listOf("fun startListening()", "fun editText(", "fun cancel()", "fun retry()")) {
-            val body = methodBody(voiceSource, method)
+        for (method in listOf(
+            "private suspend fun handleInitialUtterance(",
+            "private fun handleStepFailure(",
+            "fun onRecognitionFailure(",
+            "private fun cancelledSnapshot(",
+        )) {
+            val body = methodBody(engineSource, method)
             assertFalse(
-                "$method non deve emettere testo confermato",
-                body.contains("onTextConfirmed?.invoke"),
+                "$method non deve mai persistere voci senza conferma",
+                body.contains("resolveDuplicateUseCase.saveNew") ||
+                    body.contains("resolveDuplicateUseCase.resolveDuplicate"),
             )
         }
-
-        val emissions = Regex("""onTextConfirmed\?\.invoke""").findAll(voiceSource).count()
-        assertEquals("deve esistere un solo punto di emissione del testo", 1, emissions)
     }
 
     private fun methodBody(source: String, signature: String): String {
         val start = source.indexOf(signature)
         assertTrue("anchor mancante nel sorgente: $signature", start >= 0)
-        val nextMember = source.indexOf("\n    /**", start)
-        return if (nextMember >= 0) source.substring(start, nextMember)
-        else source.substring(start)
+        val openBrace = source.indexOf('{', start)
+        if (openBrace < 0) {
+            val nextMember = source.indexOf("\n    fun ", start + signature.length)
+                .takeIf { it >= 0 }
+                ?: source.indexOf("\n    private ", start + signature.length)
+            return if (nextMember >= 0) source.substring(start, nextMember) else source.substring(start)
+        }
+        var depth = 0
+        var i = openBrace
+        while (i < source.length) {
+            when (source[i]) {
+                '{' -> depth++
+                '}' -> {
+                    depth--
+                    if (depth == 0) return source.substring(start, i + 1)
+                }
+            }
+            i++
+        }
+        return source.substring(start)
     }
 
     private fun readProjectFile(relativePath: String): String =

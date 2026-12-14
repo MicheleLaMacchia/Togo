@@ -104,12 +104,7 @@ import it.togo.app.domain.voice.VoiceDialogStep
 import it.togo.app.domain.voice.VoiceRecognitionState
 import it.togo.app.presentation.additem.AddItemBottomSheet
 import it.togo.app.presentation.voice.VoiceAssistantSheet
-import it.togo.app.presentation.voice.VoiceAssistantUiState
 import it.togo.app.presentation.voice.VoiceAssistantViewModel
-import it.togo.app.presentation.voice.VoiceBottomSheet
-import it.togo.app.presentation.voice.VoiceBottomSheetViewModel
-import it.togo.app.presentation.voice.VoiceConfirmationSheet
-import it.togo.app.presentation.voice.VoiceConfirmationViewModel
 import it.togo.app.ui.theme.componentTokens
 import it.togo.app.ui.theme.togoColors
 import it.togo.app.presentation.components.dialogAccessibilityModifier
@@ -255,13 +250,11 @@ private fun ShareSelectionOption(
 @Composable
 fun ActiveListScreen(
     viewModel: ActiveListViewModel,
-    voiceViewModel: VoiceBottomSheetViewModel,
-    voiceConfirmationViewModel: VoiceConfirmationViewModel,
+    voiceAssistantViewModel: VoiceAssistantViewModel,
     onEvent: (UiEvent) -> Unit,
     // Iniettabile nei test; in produzione risolto da Koin.
     voiceGateway: it.togo.app.data.voice.AndroidVoiceRecognitionGateway =
         org.koin.compose.koinInject(),
-    voiceAssistantViewModel: VoiceAssistantViewModel? = null,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -365,10 +358,7 @@ fun ActiveListScreen(
     val typography = togoTypography()
     val tokens = componentTokens()
 
-    val voiceUiState by voiceViewModel.uiState.collectAsState()
-    val voiceConfirmationUiState by voiceConfirmationViewModel.uiState.collectAsState()
-    val assistantUiState by (voiceAssistantViewModel?.uiState?.collectAsState()
-        ?: remember { mutableStateOf(VoiceAssistantUiState()) })
+    val assistantUiState by voiceAssistantViewModel.uiState.collectAsState()
     val voicePrefillRequest by viewModel.voicePrefillRequest.collectAsState()
 
     val context = LocalContext.current
@@ -395,8 +385,7 @@ fun ActiveListScreen(
 
     // Handoff diretto a NewProductForm quando l'assistente non trova il prodotto in catalogo.
     LaunchedEffect(voiceAssistantViewModel) {
-        val assistant = voiceAssistantViewModel ?: return@LaunchedEffect
-        assistant.manualHandoff.collect { handoff ->
+        voiceAssistantViewModel.manualHandoff.collect { handoff ->
             voicePrefill = handoff.command
             openNewProductFormFromVoice = handoff.openNewProductForm
             showAddItemSheet = true
@@ -419,11 +408,7 @@ fun ActiveListScreen(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            if (voiceAssistantViewModel != null) {
-                voiceAssistantViewModel.startSession()
-            } else {
-                voiceViewModel.startListening()
-            }
+            voiceAssistantViewModel.startSession()
         } else {
             val activity = context.findActivity()
             val permanentlyDenied = activity != null &&
@@ -465,11 +450,7 @@ fun ActiveListScreen(
             context, Manifest.permission.RECORD_AUDIO
         ) == PackageManager.PERMISSION_GRANTED
         if (granted) {
-            if (voiceAssistantViewModel != null) {
-                voiceAssistantViewModel.startSession()
-            } else {
-                voiceViewModel.startListening()
-            }
+            voiceAssistantViewModel.startSession()
         } else {
             audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
@@ -536,61 +517,18 @@ fun ActiveListScreen(
         )
     }
 
-    DisposableEffect(voiceViewModel, voiceConfirmationViewModel) {
-        voiceViewModel.onTextConfirmed = { text ->
-            // La conferma del testo grezzo apre il riepilogo strutturato:
-            // l'utente vede prodotto, variante e quantità prima di toccare
-            // la lista.
-            voiceConfirmationViewModel.showForRecognition(text)
-        }
-        onDispose {
-            voiceViewModel.onTextConfirmed = null
-        }
-    }
-
-    DisposableEffect(voiceConfirmationViewModel, viewModel) {
-        voiceConfirmationViewModel.onCommandConfirmed = { command ->
-            // Conferma esplicita: se il comando è univoco la voce entra subito
-            // in lista, senza riaprire il form e senza chiedere una seconda
-            // conferma. In caso ambiguo il ViewModel emette voicePrefillRequest.
-            viewModel.addVoiceCommand(command)
-        }
-        onDispose {
-            voiceConfirmationViewModel.onCommandConfirmed = null
-        }
-    }
-
-    if (voiceAssistantViewModel != null) {
-        VoiceAssistantSheet(
-            uiState = assistantUiState,
-            onToggleMute = voiceAssistantViewModel::toggleMute,
-            onCandidateSelected = voiceAssistantViewModel::onCandidateSelected,
-            onQuickReply = voiceAssistantViewModel::onQuickReply,
-            onSkipStep = voiceAssistantViewModel::onSkipStep,
-            onFinishOrConfirm = voiceAssistantViewModel::onFinishOrConfirm,
-            onDuplicateOptionSelected = voiceAssistantViewModel::onDuplicateOptionSelected,
-            onRetryListening = voiceAssistantViewModel::onRetryListening,
-            onOpenManualInput = voiceAssistantViewModel::onOpenManualInput,
-            onCancel = voiceAssistantViewModel::onCancel,
-        )
-    } else {
-        VoiceBottomSheet(
-            uiState = voiceUiState,
-            onEdit = { newText -> voiceViewModel.editText(newText) },
-            onConfirm = { voiceViewModel.confirm() },
-            onRetry = { voiceViewModel.retry() },
-            onCancel = { voiceViewModel.cancel() },
-            onDismiss = { voiceViewModel.cancel() },
-        )
-
-        VoiceConfirmationSheet(
-            uiState = voiceConfirmationUiState,
-            onConfirm = { voiceConfirmationViewModel.confirm() },
-            onEdit = { newText -> voiceConfirmationViewModel.editText(newText) },
-            onCancel = { voiceConfirmationViewModel.cancel() },
-            onDismiss = { voiceConfirmationViewModel.cancel() },
-        )
-    }
+    VoiceAssistantSheet(
+        uiState = assistantUiState,
+        onToggleMute = voiceAssistantViewModel::toggleMute,
+        onCandidateSelected = voiceAssistantViewModel::onCandidateSelected,
+        onQuickReply = voiceAssistantViewModel::onQuickReply,
+        onSkipStep = voiceAssistantViewModel::onSkipStep,
+        onFinishOrConfirm = voiceAssistantViewModel::onFinishOrConfirm,
+        onDuplicateOptionSelected = voiceAssistantViewModel::onDuplicateOptionSelected,
+        onRetryListening = voiceAssistantViewModel::onRetryListening,
+        onOpenManualInput = voiceAssistantViewModel::onOpenManualInput,
+        onCancel = voiceAssistantViewModel::onCancel,
+    )
 
     // La pagina corrente vive nel ViewModel: qui la si riflette solo sul pager.
     val page = uiState.currentPage
@@ -703,34 +641,18 @@ fun ActiveListScreen(
                             horizontalAlignment = Alignment.End,
                         ) {
                             VoiceFab(
-                                state = if (voiceAssistantViewModel != null) {
-                                    when {
-                                        assistantUiState.recognitionState.isListening -> VoiceRecognitionState.Listening
-                                        assistantUiState.recognitionState is VoiceRecognitionState.Processing -> VoiceRecognitionState.Processing
-                                        assistantUiState.snapshot.step is VoiceDialogStep.RetryPaused -> VoiceRecognitionState.Error(ErrorCode.UNKNOWN, "")
-                                        assistantUiState.snapshot.step is VoiceDialogStep.CompletedSaved -> VoiceRecognitionState.Result("")
-                                        else -> VoiceRecognitionState.Idle
-                                    }
-                                } else {
-                                    when {
-                                        voiceUiState is it.togo.app.presentation.voice.VoiceBottomSheetUiState.Listening -> VoiceRecognitionState.Listening
-                                        voiceUiState is it.togo.app.presentation.voice.VoiceBottomSheetUiState.Processing -> VoiceRecognitionState.Processing
-                                        voiceUiState is it.togo.app.presentation.voice.VoiceBottomSheetUiState.Ready -> VoiceRecognitionState.Result("")
-                                        voiceUiState is it.togo.app.presentation.voice.VoiceBottomSheetUiState.Error -> VoiceRecognitionState.Error(ErrorCode.UNKNOWN, "")
-                                        else -> VoiceRecognitionState.Idle
-                                    }
+                                state = when {
+                                    assistantUiState.recognitionState.isListening -> VoiceRecognitionState.Listening
+                                    assistantUiState.recognitionState is VoiceRecognitionState.Processing -> VoiceRecognitionState.Processing
+                                    assistantUiState.snapshot.step is VoiceDialogStep.RetryPaused -> VoiceRecognitionState.Error(ErrorCode.UNKNOWN, "")
+                                    assistantUiState.snapshot.step is VoiceDialogStep.CompletedSaved -> VoiceRecognitionState.Result("")
+                                    else -> VoiceRecognitionState.Idle
                                 },
                                 onClick = {
-                                    if (voiceAssistantViewModel != null) {
-                                        if (assistantUiState.isVisible &&
-                                            assistantUiState.recognitionState.isListening
-                                        ) {
-                                            voiceAssistantViewModel.onCancel()
-                                        } else {
-                                            startVoiceWithPermission()
-                                        }
-                                    } else if (voiceUiState is it.togo.app.presentation.voice.VoiceBottomSheetUiState.Listening) {
-                                        voiceViewModel.cancel()
+                                    if (assistantUiState.isVisible &&
+                                        assistantUiState.recognitionState.isListening
+                                    ) {
+                                        voiceAssistantViewModel.onCancel()
                                     } else {
                                         startVoiceWithPermission()
                                     }

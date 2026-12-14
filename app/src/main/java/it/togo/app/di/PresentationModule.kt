@@ -9,11 +9,9 @@ import it.togo.app.domain.usecase.AssignCanonicalCategoryUseCase
 import it.togo.app.domain.usecase.CorrectCategoryUseCase
 import it.togo.app.domain.usecase.CreateCanonicalProductUseCase
 import it.togo.app.domain.usecase.CreateUserLevel3UseCase
-import it.togo.app.domain.usecase.ParseVoiceCommandUseCase
 import it.togo.app.domain.voice.ConversationalVoiceGateway
 import it.togo.app.domain.voice.TextToSpeechGateway
 import it.togo.app.domain.voice.VoiceDialogEngine
-import it.togo.app.domain.voice.VoiceRecognitionGateway
 import it.togo.app.presentation.activelist.ActiveListViewModel
 import it.togo.app.presentation.additem.AddItemViewModel
 import it.togo.app.presentation.history.HistoryViewModel
@@ -22,9 +20,6 @@ import it.togo.app.presentation.search.SearchViewModel
 import it.togo.app.presentation.settings.UserDataViewModel
 import it.togo.app.presentation.settings.ImportListViewModel
 import it.togo.app.presentation.voice.VoiceAssistantViewModel
-import it.togo.app.presentation.voice.VoiceBottomSheetViewModel
-import it.togo.app.presentation.voice.VoiceConfirmationViewModel
-import it.togo.app.presentation.voice.VoiceResilienceViewModel
 import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -52,21 +47,6 @@ val presentationModule: Module = module {
         ttsGateway = get<TextToSpeechGateway>(),
         voiceGateway = get<ConversationalVoiceGateway>(),
         userAttributeRepository = getOrNull<UserAttributeRepository>(),
-    ) }
-
-    // Epic 4 - Voice Recognition (legacy, rimosso in Story 5)
-    viewModel { VoiceBottomSheetViewModel(
-        gateway = get<VoiceRecognitionGateway>(),
-    ) }
-
-    // Epic 4 - Voice Confirmation (Story 4.4)
-    viewModel { VoiceConfirmationViewModel(
-        parseUseCase = get<ParseVoiceCommandUseCase>(),
-    ) }
-
-    // Epic 4 - Voice Resilience (Story 4.5)
-    viewModel { VoiceResilienceViewModel(
-        gateway = get<VoiceRecognitionGateway>(),
     ) }
 
     // Epic 5 - History (Story 5.1)

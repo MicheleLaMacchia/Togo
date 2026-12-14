@@ -49,13 +49,17 @@ import it.togo.app.domain.model.TaxonomyLevel
 import it.togo.app.domain.parser.VoiceCommandParser
 import it.togo.app.domain.repository.CatalogRepository
 import it.togo.app.domain.repository.ShoppingListRepository
-import it.togo.app.domain.usecase.ParseVoiceCommandUseCase
+import it.togo.app.domain.usecase.ResolveShoppingItemDuplicateUseCase
+import it.togo.app.domain.usecase.ResolveVoiceProductUseCase
+import it.togo.app.domain.voice.ConversationalVoiceGateway
 import it.togo.app.domain.voice.ErrorCode
-import it.togo.app.domain.voice.VoiceRecognitionGateway
+import it.togo.app.domain.voice.TextToSpeechGateway
+import it.togo.app.domain.voice.TextToSpeechState
+import it.togo.app.domain.voice.VoiceDialogEngine
+import it.togo.app.domain.voice.VoiceRecognitionResult
 import it.togo.app.domain.voice.VoiceRecognitionState
 import it.togo.app.presentation.settings.SettingsScreen
-import it.togo.app.presentation.voice.VoiceBottomSheetViewModel
-import it.togo.app.presentation.voice.VoiceConfirmationViewModel
+import it.togo.app.presentation.voice.VoiceAssistantViewModel
 import it.togo.app.ui.theme.TogoTheme
 import it.togo.app.ui.theme.componentTokens
 import it.togo.app.ui.theme.togoColors
@@ -103,10 +107,6 @@ class ActiveListAccessibilityTest {
         quantity = 2.0,
         unit = StandardUnit.PIECE,
         isChecked = true,
-    )
-
-    private val voiceConfirmationViewModel = VoiceConfirmationViewModel(
-        ParseVoiceCommandUseCase(VoiceCommandParser())
     )
 
     @Test
@@ -543,7 +543,7 @@ class ActiveListAccessibilityTest {
     @Test
     fun `voice fab starts and cancels listening with granted permission`() {
         val gateway = FakeVoiceGateway()
-        val voiceViewModel = VoiceBottomSheetViewModel(gateway)
+        val voiceAssistantViewModel = createAssistantViewModel(gateway)
         val viewModel = ActiveListViewModel(
             shoppingRepository = FakeShoppingListRepository(),
             catalogRepository = FakeCatalogRepository(),
@@ -555,8 +555,7 @@ class ActiveListAccessibilityTest {
             TogoTheme(darkTheme = false) {
                 ActiveListScreen(
                     viewModel = viewModel,
-                    voiceViewModel = voiceViewModel,
-                    voiceConfirmationViewModel = voiceConfirmationViewModel,
+                    voiceAssistantViewModel = voiceAssistantViewModel,
                     voiceGateway = AndroidVoiceRecognitionGateway(),
                     onEvent = {},
                 )
@@ -570,7 +569,9 @@ class ActiveListAccessibilityTest {
             gateway.state.value is VoiceRecognitionState.Listening
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithContentDescription("Interrompi ascolto").performClick()
+        composeTestRule
+            .onNodeWithContentDescription("Chiudi assistente")
+            .performSemanticsAction(SemanticsActions.OnClick)
         composeTestRule.waitUntil(timeoutMillis = 5_000) {
             gateway.state.value is VoiceRecognitionState.Idle
         }
@@ -579,7 +580,7 @@ class ActiveListAccessibilityTest {
     @Test
     fun `voice fab does not start listening when permission is denied`() {
         val gateway = FakeVoiceGateway()
-        val voiceViewModel = VoiceBottomSheetViewModel(gateway)
+        val voiceAssistantViewModel = createAssistantViewModel(gateway)
         val viewModel = ActiveListViewModel(
             shoppingRepository = FakeShoppingListRepository(),
             catalogRepository = FakeCatalogRepository(),
@@ -591,8 +592,7 @@ class ActiveListAccessibilityTest {
             TogoTheme(darkTheme = false) {
                 ActiveListScreen(
                     viewModel = viewModel,
-                    voiceViewModel = voiceViewModel,
-                    voiceConfirmationViewModel = voiceConfirmationViewModel,
+                    voiceAssistantViewModel = voiceAssistantViewModel,
                     voiceGateway = AndroidVoiceRecognitionGateway(),
                     onEvent = {},
                 )
@@ -664,7 +664,7 @@ class ActiveListAccessibilityTest {
             shoppingRepository = FakeShoppingListRepository(),
             catalogRepository = FakeCatalogRepository(),
         )
-        val voiceViewModel = VoiceBottomSheetViewModel(FakeVoiceGateway())
+        val voiceAssistantViewModel = createAssistantViewModel()
 
         composeTestRule.setContent {
             TogoTheme(darkTheme = false) {
@@ -673,8 +673,7 @@ class ActiveListAccessibilityTest {
                     activeListContent = { onEvent ->
                         ActiveListScreen(
                             viewModel = viewModel,
-                            voiceViewModel = voiceViewModel,
-                            voiceConfirmationViewModel = voiceConfirmationViewModel,
+                            voiceAssistantViewModel = voiceAssistantViewModel,
                             voiceGateway = AndroidVoiceRecognitionGateway(),
                             onEvent = onEvent,
                         )
@@ -721,7 +720,7 @@ class ActiveListAccessibilityTest {
             shoppingRepository = FakeShoppingListRepository(),
             catalogRepository = FakeCatalogRepository(),
         )
-        val voiceViewModel = VoiceBottomSheetViewModel(FakeVoiceGateway())
+        val voiceAssistantViewModel = createAssistantViewModel()
         val gateway = AndroidVoiceRecognitionGateway()
         var showScreen by mutableStateOf(true)
 
@@ -730,8 +729,7 @@ class ActiveListAccessibilityTest {
                 if (showScreen) {
                     ActiveListScreen(
                         viewModel = viewModel,
-                        voiceViewModel = voiceViewModel,
-                        voiceConfirmationViewModel = voiceConfirmationViewModel,
+                        voiceAssistantViewModel = voiceAssistantViewModel,
                         voiceGateway = gateway,
                         onEvent = {},
                     )
@@ -753,14 +751,13 @@ class ActiveListAccessibilityTest {
             shoppingRepository = FakeShoppingListRepository(items = listOf(checkedItem)),
             catalogRepository = FakeCatalogRepository(),
         )
-        val voiceViewModel = VoiceBottomSheetViewModel(FakeVoiceGateway())
+        val voiceAssistantViewModel = createAssistantViewModel()
 
         composeTestRule.setContent {
             TogoTheme(darkTheme = false) {
                 ActiveListScreen(
                     viewModel = viewModel,
-                    voiceViewModel = voiceViewModel,
-                    voiceConfirmationViewModel = voiceConfirmationViewModel,
+                    voiceAssistantViewModel = voiceAssistantViewModel,
                     voiceGateway = AndroidVoiceRecognitionGateway(),
                     onEvent = viewModel::onEvent,
                 )
@@ -798,14 +795,13 @@ class ActiveListAccessibilityTest {
             shoppingRepository = FakeShoppingListRepository(items = listOf(checkedItem)),
             catalogRepository = FakeCatalogRepository(),
         )
-        val voiceViewModel = VoiceBottomSheetViewModel(FakeVoiceGateway())
+        val voiceAssistantViewModel = createAssistantViewModel()
 
         composeTestRule.setContent {
             TogoTheme(darkTheme = false) {
                 ActiveListScreen(
                     viewModel = viewModel,
-                    voiceViewModel = voiceViewModel,
-                    voiceConfirmationViewModel = voiceConfirmationViewModel,
+                    voiceAssistantViewModel = voiceAssistantViewModel,
                     voiceGateway = AndroidVoiceRecognitionGateway(),
                     onEvent = viewModel::onEvent,
                 )
@@ -852,14 +848,13 @@ class ActiveListAccessibilityTest {
                 ),
             ),
         )
-        val voiceViewModel = VoiceBottomSheetViewModel(FakeVoiceGateway())
+        val voiceAssistantViewModel = createAssistantViewModel()
 
         composeTestRule.setContent {
             TogoTheme(darkTheme = false) {
                 ActiveListScreen(
                     viewModel = viewModel,
-                    voiceViewModel = voiceViewModel,
-                    voiceConfirmationViewModel = voiceConfirmationViewModel,
+                    voiceAssistantViewModel = voiceAssistantViewModel,
                     voiceGateway = AndroidVoiceRecognitionGateway(),
                     onEvent = {},
                 )
@@ -906,14 +901,13 @@ class ActiveListAccessibilityTest {
             shoppingRepository = FakeShoppingListRepository(),
             catalogRepository = FakeCatalogRepository(),
         )
-        val voiceViewModel = VoiceBottomSheetViewModel(FakeVoiceGateway())
+        val voiceAssistantViewModel = createAssistantViewModel()
 
         composeTestRule.setContent {
             TogoTheme(darkTheme = false) {
                 ActiveListScreen(
                     viewModel = viewModel,
-                    voiceViewModel = voiceViewModel,
-                    voiceConfirmationViewModel = voiceConfirmationViewModel,
+                    voiceAssistantViewModel = voiceAssistantViewModel,
                     voiceGateway = AndroidVoiceRecognitionGateway(),
                     onEvent = {},
                 )
@@ -1060,13 +1054,12 @@ class ActiveListAccessibilityTest {
                 products = mapOf(1L to CanonicalProduct(id = 1L, name = "Mozzarella", level3Id = 3L)),
             ),
         )
-        val voiceViewModel = VoiceBottomSheetViewModel(FakeVoiceGateway())
+        val voiceAssistantViewModel = createAssistantViewModel()
         composeTestRule.setContent {
             TogoTheme(darkTheme = false) {
                 ActiveListScreen(
                     viewModel = viewModel,
-                    voiceViewModel = voiceViewModel,
-                    voiceConfirmationViewModel = voiceConfirmationViewModel,
+                    voiceAssistantViewModel = voiceAssistantViewModel,
                     voiceGateway = AndroidVoiceRecognitionGateway(),
                     onEvent = {},
                 )
@@ -1094,13 +1087,12 @@ class ActiveListAccessibilityTest {
                 products = mapOf(1L to CanonicalProduct(id = 1L, name = "Mozzarella", level3Id = 3L)),
             ),
         )
-        val voiceViewModel = VoiceBottomSheetViewModel(FakeVoiceGateway())
+        val voiceAssistantViewModel = createAssistantViewModel()
         composeTestRule.setContent {
             TogoTheme(darkTheme = false) {
                 ActiveListScreen(
                     viewModel = viewModel,
-                    voiceViewModel = voiceViewModel,
-                    voiceConfirmationViewModel = voiceConfirmationViewModel,
+                    voiceAssistantViewModel = voiceAssistantViewModel,
                     voiceGateway = AndroidVoiceRecognitionGateway(),
                     onEvent = {},
                 )
@@ -1157,14 +1149,13 @@ class ActiveListAccessibilityTest {
                 ),
             ),
         )
-        val voiceViewModel = VoiceBottomSheetViewModel(FakeVoiceGateway())
+        val voiceAssistantViewModel = createAssistantViewModel()
 
         composeTestRule.setContent {
             TogoTheme(darkTheme = false) {
                 ActiveListScreen(
                     viewModel = viewModel,
-                    voiceViewModel = voiceViewModel,
-                    voiceConfirmationViewModel = voiceConfirmationViewModel,
+                    voiceAssistantViewModel = voiceAssistantViewModel,
                     voiceGateway = AndroidVoiceRecognitionGateway(),
                     onEvent = {},
                 )
@@ -1263,17 +1254,57 @@ class ActiveListAccessibilityTest {
         override fun getTaxonomy(): Flow<List<TaxonomyLevel>> = flowOf(taxonomy)
     }
 
-    private class FakeVoiceGateway : VoiceRecognitionGateway {
+    private fun createAssistantViewModel(
+        gateway: ConversationalVoiceGateway = FakeVoiceGateway(),
+    ): VoiceAssistantViewModel {
+        val shoppingRepo = FakeShoppingListRepository()
+        val catalogRepo = FakeCatalogRepository()
+        val engine = VoiceDialogEngine(
+            commandParser = VoiceCommandParser(),
+            resolveVoiceProductUseCase = ResolveVoiceProductUseCase(catalogRepo),
+            resolveDuplicateUseCase = ResolveShoppingItemDuplicateUseCase(shoppingRepo),
+        )
+        return VoiceAssistantViewModel(
+            dialogEngine = engine,
+            ttsGateway = FakeTtsGateway(),
+            voiceGateway = gateway,
+            antiEchoDelayMs = 0L,
+            postSaveCloseDelayMs = 0L,
+        )
+    }
+
+    private class FakeTtsGateway : TextToSpeechGateway {
+        override val state: StateFlow<TextToSpeechState> = MutableStateFlow(TextToSpeechState())
+        override suspend fun speak(text: String): Boolean = true
+        override fun stop() = Unit
+        override fun setMuted(muted: Boolean) = Unit
+        override fun shutdown() = Unit
+    }
+
+    private class FakeVoiceGateway : ConversationalVoiceGateway {
         private val _state = MutableStateFlow<VoiceRecognitionState>(VoiceRecognitionState.Idle)
         override val state: StateFlow<VoiceRecognitionState> = _state
+        override val partialText: StateFlow<String> = MutableStateFlow("")
+        override val rmsLevel: StateFlow<Float> = MutableStateFlow(0f)
+        override val isUsingFallback: StateFlow<Boolean> = MutableStateFlow(false)
+        override val lastRecognitionResult: StateFlow<VoiceRecognitionResult?> = MutableStateFlow(null)
+
         override suspend fun startListening() {
             _state.value = VoiceRecognitionState.Listening
         }
+
+        override suspend fun startListeningWithAntiEcho(antiEchoDelayMs: Long) {
+            startListening()
+        }
+
         override fun stopListening() {
             _state.value = VoiceRecognitionState.Idle
         }
+
         override fun reset() {
             _state.value = VoiceRecognitionState.Idle
         }
+
+        override fun destroy() = Unit
     }
 }

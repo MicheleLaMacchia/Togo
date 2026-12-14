@@ -285,8 +285,8 @@ class ActiveListViewModel(
         TogoLog.d("ActiveList.onEvent: $event")
         when (event) {
             is UiEvent.CheckOff -> handleCheckOff(event.itemId, event.isChecked)
-            // Legacy: il testo vocale confermato passa da VoiceConfirmationSheet
-            // alla sheet di aggiunta; qui non si scrive nulla.
+            // Il flusso vocale conversazionale passa da VoiceDialogEngine /
+            // VoiceAssistantSheet; l'evento legacy resta un no-op sicuro.
             is UiEvent.VoiceCommand -> { }
             is UiEvent.DeleteItem -> handleDeleteItem(event.itemId)
             // Elimina una singola azione con cestino + undo (Story 8.8).

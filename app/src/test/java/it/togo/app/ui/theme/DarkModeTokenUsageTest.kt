@@ -22,8 +22,6 @@ class DarkModeTokenUsageTest {
         "presentation/activelist/EmptyState.kt",
         "presentation/activelist/ActiveListScreen.kt",
         "presentation/voice/VoiceAssistantSheet.kt",
-        "presentation/voice/VoiceBottomSheet.kt",
-        "presentation/voice/VoiceConfirmationSheet.kt",
         "presentation/additem/AddItemBottomSheet.kt",
         "presentation/additem/DuplicateProductWarningDialog.kt",
         "presentation/additem/DuplicateLevel3WarningDialog.kt",
@@ -211,8 +209,7 @@ class DarkModeTokenUsageTest {
         val warningFiles = listOf(
             "presentation/additem/ProductCategorizationWizard.kt",
             "presentation/additem/QuantityUnitPicker.kt",
-            "presentation/voice/VoiceBottomSheet.kt",
-            "presentation/voice/VoiceConfirmationSheet.kt",
+            "presentation/voice/VoiceAssistantSheet.kt",
             "presentation/activelist/ActiveListScreen.kt",
         )
         warningFiles.forEach { relative ->
