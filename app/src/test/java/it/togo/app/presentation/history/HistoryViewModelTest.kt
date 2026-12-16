@@ -296,4 +296,43 @@ class HistoryViewModelTest {
         advanceUntilIdle()
         vm.clearSnackbar()
     }
+
+    @Test
+    fun `onSearchQueryChange aggiorna searchQuery in modo sincrono senza riinterrogare il catalogo a ogni tasto`() =
+        runTest(testDispatcher) {
+            val items = listOf(
+                HistoricalItem(id = "1", productId = 1L, lastQuantity = 1.0, lastUnit = StandardUnit.LITER, purchasedAt = 1000L),
+            )
+            val catalogRepo = mockk<CatalogRepository>()
+            val historyRepo = mockk<HistoryRepository>()
+            val shoppingRepo = mockk<ShoppingListRepository>()
+            every { historyRepo.getAll() } returns flowOf(items)
+            every { shoppingRepo.getActiveItems() } returns flowOf(emptyList())
+            coEvery { catalogRepo.getById(1L) } returns CanonicalProduct(id = 1L, name = "Latte", level3Id = 1L)
+
+            val vm = HistoryViewModel(
+                historyRepository = historyRepo,
+                catalogRepository = catalogRepo,
+                shoppingListRepository = shoppingRepo,
+                ioDispatcher = testDispatcher,
+            )
+            advanceUntilIdle()
+
+            // Digita velocemente più caratteri prima che il dispatcher IO esegua combine:
+            vm.onSearchQueryChange("l")
+            vm.onSearchQueryChange("la")
+            vm.onSearchQueryChange("lat")
+            assertEquals("lat", vm.searchQuery.value)
+            assertEquals("lat", vm.uiState.value.searchQuery)
+
+            vm.onSearchQueryChange("la")
+            assertEquals("la", vm.searchQuery.value)
+            assertEquals("la", vm.uiState.value.searchQuery)
+
+            advanceUntilIdle()
+            assertEquals("la", vm.searchQuery.value)
+            assertEquals("la", vm.uiState.value.searchQuery)
+            assertEquals(1, vm.uiState.value.filteredItems.size)
+            coVerify(exactly = 1) { catalogRepo.getById(1L) }
+        }
 }
