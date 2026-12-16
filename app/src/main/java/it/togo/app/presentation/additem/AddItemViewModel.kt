@@ -7,6 +7,7 @@ import it.togo.app.domain.category.AssignmentSource
 import it.togo.app.domain.category.CategoryAssignment
 import it.togo.app.domain.model.CanonicalProduct
 import it.togo.app.domain.model.CatalogCategoryResult
+import it.togo.app.domain.model.ResolutionOption
 import it.togo.app.domain.model.ShoppingItem
 import it.togo.app.domain.model.StandardUnit
 import it.togo.app.domain.model.TaxonomyLevel
@@ -22,7 +23,10 @@ import it.togo.app.domain.usecase.CreateCanonicalProductUseCase
 import it.togo.app.domain.usecase.CreateLevel3Result
 import it.togo.app.domain.usecase.CreateProductResult
 import it.togo.app.domain.usecase.CreateUserLevel3UseCase
+import it.togo.app.domain.usecase.DuplicateOutcomeAction
+import it.togo.app.domain.usecase.ResolveShoppingItemDuplicateUseCase
 import it.togo.app.domain.usecase.ResolveVoiceProductUseCase
+import it.togo.app.domain.usecase.VoiceItemDraft
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -73,6 +77,12 @@ class AddItemViewModel(
     private val initialVoiceCommand: ParsedCommand? = null,
     private val assignCategoryUseCase: AssignCanonicalCategoryUseCase? = null,
     private val initialOpenNewProductForm: Boolean = false,
+    private val resolveDuplicateUseCase: ResolveShoppingItemDuplicateUseCase =
+        ResolveShoppingItemDuplicateUseCase(
+            shoppingListRepository = shoppingRepository,
+            userAttributeRepository = userAttributeRepository,
+            assignCanonicalCategoryUseCase = assignCategoryUseCase,
+        ),
 ) : ViewModel() {
 
     // Flag per modalità edit - ora parte dello UI state
@@ -123,7 +133,7 @@ class AddItemViewModel(
                                 state.copy(isLoading = false)
                             } else {
                                 state.copy(
-                                    searchResults = products,
+                                    searchResults = sortProductsByRelevance(products, state.searchQuery),
                                     categoryResults = categories,
                                     isLoading = false,
                                 )
@@ -493,6 +503,8 @@ class AddItemViewModel(
             is AddItemUiEvent.ApplyCategoryCorrection -> handleApplyCategoryCorrection()
             is AddItemUiEvent.ConfirmRememberCategory -> handleConfirmRememberCategory()
             is AddItemUiEvent.DismissRememberCategory -> handleDismissRememberCategory()
+            is AddItemUiEvent.ResolveDuplicate -> handleResolveDuplicate(event.option)
+            is AddItemUiEvent.DismissDuplicateResolution -> handleDismissDuplicateResolution()
         }
     }
 
@@ -558,7 +570,10 @@ class AddItemViewModel(
                     // Se nel frattempo l'utente ha cambiato query o riaperto
                     // un filtro, lo stato più recente vince.
                     if (it.searchQuery == snapshot.searchQuery && it.activeCategory == null) {
-                        it.copy(searchResults = products, categoryResults = categories)
+                        it.copy(
+                            searchResults = sortProductsByRelevance(products, snapshot.searchQuery),
+                            categoryResults = categories,
+                        )
                     } else {
                         it
                     }
@@ -1415,64 +1430,96 @@ class AddItemViewModel(
         // e "BARILLA" diventano "Barilla", così non nascono duplicati.
         val brand = ProductNameNormalizer.capitalizeFirstWord(state.brand).ifBlank { null }
         val variant = ProductNameNormalizer.capitalizeFirstWord(state.variant).ifBlank { null }
+        val condition = state.condition.ifBlank { null }
         val resolvedLevel3Id = state.correctedLevel3Id ?: state.assignedLevel3Id
 
-        val item = if (isEditMode) {
-            // Modalità EDIT: aggiorna item esistente mantenendo ID e timestamp creato
-            editItem!!.copy(
+        _uiState.update { it.copy(isSaving = true, errors = it.errors.minus("confirm")) }
+
+        if (isEditMode) {
+            val item = editItem!!.copy(
                 productId = product.id,
                 quantity = quantity,
                 unit = unit,
                 brand = brand,
                 variant = variant,
-                condition = state.condition.ifBlank { null },
+                condition = condition,
                 isChecked = editItem!!.isChecked, // mantiene stato check
                 updatedAt = System.currentTimeMillis(),
                 productName = product.name,
                 level3Id = resolvedLevel3Id ?: editItem.level3Id,
             )
-        } else {
-            // Modalità INSERT: nuova voce
-            ShoppingItem(
-                id = UUID.randomUUID().toString(),
-                productId = product.id,
-                quantity = quantity,
-                unit = unit,
-                brand = brand,
-                variant = variant,
-                condition = state.condition.ifBlank { null },
-                isChecked = false,
-                createdAt = System.currentTimeMillis(),
-                updatedAt = System.currentTimeMillis(),
-                productName = product.name,
-                level3Id = resolvedLevel3Id,
-            )
+            viewModelScope.launch {
+                try {
+                    withContext(ioDispatcher) {
+                        shoppingRepository.update(item)
+                        rememberAttributesBestEffort(brand, variant)
+                    }
+                    handleReset()
+                    _saved.emit(Unit)
+                } catch (e: CancellationException) {
+                    _uiState.update { it.copy(isSaving = false) }
+                    throw e
+                } catch (e: Exception) {
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            errors = it.errors + ("confirm" to (e.message ?: "Errore durante il salvataggio")),
+                        )
+                    }
+                }
+            }
+            return
         }
 
-        _uiState.update { it.copy(isSaving = true, errors = it.errors.minus("confirm")) }
+        val draft = VoiceItemDraft(
+            product = product,
+            quantity = quantity,
+            unit = unit,
+            brand = brand,
+            variant = variant,
+            condition = condition,
+            spokenExpression = selectionExpression ?: product.name,
+            overrideLevel3Id = resolvedLevel3Id,
+        )
 
-        // Inserisci/aggiorna in repository, poi notifica la sheet.
         viewModelScope.launch {
             try {
+                val existing = withContext(ioDispatcher) {
+                    shoppingRepository.getAnyByProductId(product.id)
+                        ?.takeIf { it.id.isNotBlank() && it.productId == product.id }
+                }
+                if (existing != null) {
+                    val canSum = resolveDuplicateUseCase.canSum(existing, draft.quantity, draft.unit)
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            duplicatePrompt = ManualDuplicatePrompt(
+                                existingItem = existing,
+                                draft = draft,
+                                canSum = canSum,
+                            ),
+                        )
+                    }
+                    return@launch
+                }
+
+                val item = ShoppingItem(
+                    id = UUID.randomUUID().toString(),
+                    productId = product.id,
+                    quantity = quantity,
+                    unit = unit,
+                    brand = brand,
+                    variant = variant,
+                    condition = condition,
+                    isChecked = false,
+                    createdAt = System.currentTimeMillis(),
+                    updatedAt = System.currentTimeMillis(),
+                    productName = product.name,
+                    level3Id = resolvedLevel3Id,
+                )
                 withContext(ioDispatcher) {
-                    if (isEditMode) {
-                        shoppingRepository.update(item)
-                    } else {
-                        shoppingRepository.insert(item)
-                    }
-                    // Registra i valori digitati dall'utente: restano disponibili
-                    // come suggerimenti e compaiono nelle Impostazioni. I valori
-                    // predefiniti e i duplicati vengono ignorati dal repository.
-                    // Best-effort: un errore del registro non deve impedire il
-                    // salvataggio della voce.
-                    try {
-                        userAttributeRepository?.remember(UserAttributeType.BRAND, brand.orEmpty())
-                        userAttributeRepository?.remember(UserAttributeType.VARIANT, variant.orEmpty())
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        // I suggerimenti restano quelli già noti.
-                    }
+                    shoppingRepository.insert(item)
+                    rememberAttributesBestEffort(brand, variant)
                 }
                 handleReset()
                 _saved.emit(Unit)
@@ -1490,6 +1537,65 @@ class AddItemViewModel(
         }
     }
 
+    private suspend fun rememberAttributesBestEffort(brand: String?, variant: String?) {
+        try {
+            userAttributeRepository?.remember(UserAttributeType.BRAND, brand.orEmpty())
+            userAttributeRepository?.remember(UserAttributeType.VARIANT, variant.orEmpty())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // I suggerimenti restano quelli già noti.
+        }
+    }
+
+    private fun handleResolveDuplicate(option: ResolutionOption) {
+        val prompt = _uiState.value.duplicatePrompt ?: return
+        if (option == ResolutionOption.CANCEL) {
+            _uiState.update { it.copy(duplicatePrompt = null) }
+            return
+        }
+        if (_uiState.value.isSaving) return
+
+        _uiState.update { it.copy(isSaving = true, errors = it.errors.minus("confirm")) }
+        viewModelScope.launch {
+            try {
+                val result = withContext(ioDispatcher) {
+                    resolveDuplicateUseCase.resolveDuplicate(
+                        existing = prompt.existingItem,
+                        draft = prompt.draft,
+                        option = option,
+                    )
+                }
+                if (result.action == DuplicateOutcomeAction.INCOMPATIBLE_SUM) {
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            duplicatePrompt = null,
+                            errors = it.errors + ("confirm" to "Unità incompatibili per la somma"),
+                        )
+                    }
+                    return@launch
+                }
+                handleReset()
+                _saved.emit(Unit)
+            } catch (e: CancellationException) {
+                _uiState.update { it.copy(isSaving = false) }
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        errors = it.errors + ("confirm" to (e.message ?: "Errore durante il salvataggio")),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun handleDismissDuplicateResolution() {
+        _uiState.update { it.copy(duplicatePrompt = null) }
+    }
+
     private fun handleCancel() {
         handleReset()
     }
@@ -1499,7 +1605,14 @@ class AddItemViewModel(
             // In edit mode, reset to original values or clear
             initializeEditMode()
         } else {
-            _uiState.update { AddItemUiState(isEditMode = false) }
+            _uiState.update {
+                AddItemUiState(
+                    isEditMode = false,
+                    taxonomy = it.taxonomy,
+                    brandSuggestions = it.brandSuggestions,
+                    variantSuggestions = it.variantSuggestions,
+                )
+            }
         }
     }
 
@@ -1586,3 +1699,24 @@ private data class VoicePrefill(
     val brand: String = "",
     val condition: String = "",
 )
+
+private fun sortProductsByRelevance(
+    products: List<CanonicalProduct>,
+    rawQuery: String,
+): List<CanonicalProduct> {
+    val normalizedQuery = ProductNameNormalizer.normalize(rawQuery)
+    if (normalizedQuery.isBlank() || products.size <= 1) return products
+    return products.sortedWith(
+        compareBy<CanonicalProduct>(
+            { product ->
+                val normalizedName = ProductNameNormalizer.normalize(product.name)
+                when {
+                    normalizedName == normalizedQuery -> 0
+                    normalizedName.startsWith(normalizedQuery) -> 1
+                    else -> 2
+                }
+            },
+            { product -> ProductNameNormalizer.normalize(product.name) },
+        ),
+    )
+}

@@ -4,9 +4,11 @@ import it.togo.app.domain.category.CategoryAssignment
 import it.togo.app.domain.category.CategoryCorrection
 import it.togo.app.domain.model.CanonicalProduct
 import it.togo.app.domain.model.CatalogCategoryResult
+import it.togo.app.domain.model.ResolutionOption
 import it.togo.app.domain.model.ShoppingItem
 import it.togo.app.domain.model.StandardUnit
 import it.togo.app.domain.model.TaxonomyLevel
+import it.togo.app.domain.usecase.VoiceItemDraft
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -85,6 +87,9 @@ data class AddItemUiState(
     val assignedLevel3Id: Long? = null,
     val categoryCorrectionMessage: String? = null,
 
+    // Rilevamento duplicati manuale (FR-7 / AD-5)
+    val duplicatePrompt: ManualDuplicatePrompt? = null,
+
     // Stato UI
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,
@@ -126,6 +131,13 @@ data class AddItemUiState(
             }
             ?: ""
 }
+
+/** Stato del dialog di risoluzione duplicati nell'inserimento manuale. */
+data class ManualDuplicatePrompt(
+    val existingItem: ShoppingItem,
+    val draft: VoiceItemDraft,
+    val canSum: Boolean,
+)
 
 /** Converte il testo della quantità in numero, accettando anche la virgola. */
 internal fun parseQuantityText(raw: String): Double? =
@@ -257,6 +269,12 @@ sealed interface AddItemUiEvent {
 
     /** Chiude il prompt senza creare una regola. */
     object DismissRememberCategory : AddItemUiEvent
+
+    // ---- Risoluzione duplicati manuale ----
+
+    data class ResolveDuplicate(val option: ResolutionOption) : AddItemUiEvent
+
+    object DismissDuplicateResolution : AddItemUiEvent
 }
 
 /** Risultato conferma: ShoppingItem pronto per insert */

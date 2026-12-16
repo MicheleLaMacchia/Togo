@@ -326,16 +326,9 @@ class VoiceCommandParser {
         remaining = ACTION_VERBS_REGEX.replace(remaining, " ")
         remaining = collapseSpaces(remaining)
 
-        val tokens = remaining.split(' ').filter { it.isNotBlank() }
-        val categoryHint: String?
-        if (tokens.size > 1 && tokens.last().lowercase(Locale.ROOT) in CATEGORY_KEYWORDS) {
-            categoryHint = tokens.last().lowercase(Locale.ROOT)
-            remaining = tokens.dropLast(1).joinToString(" ")
-        } else {
-            categoryHint = CATEGORY_KEYWORDS.firstOrNull { keyword ->
-                Regex("\\b${Regex.escape(keyword)}\\b", RegexOption.IGNORE_CASE)
-                    .containsMatchIn(remaining)
-            }
+        val categoryHint = CATEGORY_KEYWORDS.firstOrNull { keyword ->
+            Regex("\\b${Regex.escape(keyword)}\\b", RegexOption.IGNORE_CASE)
+                .containsMatchIn(remaining)
         }
 
         val (afterBrand, brand) = extractBrand(remaining, knownBrands)

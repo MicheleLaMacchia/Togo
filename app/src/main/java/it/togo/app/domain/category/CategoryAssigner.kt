@@ -32,14 +32,17 @@ class CategoryAssigner(
 
         // 1. Regola appresa attiva per (espressione, prodotto)
         if (normalizedExpression != null && normalizedExpression.isNotEmpty()) {
-            val rule = learnedRulesRepository.getByExpression(normalizedExpression)
+            val rule = learnedRulesRepository.getByExpressionAndProductId(
+                expression = normalizedExpression,
+                productId = resolvedProduct.id,
+            )
             if (rule != null && rule.isActive && rule.productId == resolvedProduct.id) {
                 val ruleLevel3 = findLevel3(taxonomy, rule.level3Id)
-                if (ruleLevel3 != null && !ruleLevel3.isUserDefined) {
+                if (ruleLevel3 != null) {
                     val defaultLevel3 = findLevel3(taxonomy, resolvedProduct.level3Id)
                     // Alternatives: default + rule + sibling L3s (stesso L2), come da spec 3-6
                     val alternatives = buildList {
-                        defaultLevel3?.takeIf { !it.isUserDefined }?.let { add(it) }
+                        defaultLevel3?.let { add(it) }
                         add(ruleLevel3)
                         defaultLevel3?.let { addAll(siblingsOf(taxonomy, it)) }
                         addAll(siblingsOf(taxonomy, ruleLevel3))
@@ -59,7 +62,7 @@ class CategoryAssigner(
 
         // 2. Default del prodotto
         val productLevel3 = findLevel3(taxonomy, resolvedProduct.level3Id)
-        if (productLevel3 != null && !productLevel3.isUserDefined) {
+        if (productLevel3 != null) {
             return@withContext CategoryAssignment(
                 suggestedLevel3Id = resolvedProduct.level3Id,
                 confidence = 1.0,
@@ -74,12 +77,15 @@ class CategoryAssigner(
         val fallbackLevel3 = taxonomy
             .filterIsInstance<TaxonomyLevel.Level3>()
             .firstOrNull { !it.isUserDefined }
+            ?: taxonomy.filterIsInstance<TaxonomyLevel.Level3>().firstOrNull()
         CategoryAssignment(
             suggestedLevel3Id = fallbackLevel3?.id ?: resolvedProduct.level3Id,
             confidence = 0.5,
             source = AssignmentSource.FALLBACK,
             product = resolvedProduct,
-            alternatives = fallbackLevel3?.let { siblingsOf(taxonomy, it) }.orEmpty(),
+            alternatives = fallbackLevel3?.let {
+                siblingsOf(taxonomy, it, includeUserDefined = false)
+            }.orEmpty(),
             userExpression = normalizedExpression
         )
     }
@@ -88,10 +94,15 @@ class CategoryAssigner(
 private fun findLevel3(taxonomy: List<TaxonomyLevel>, id: Long): TaxonomyLevel.Level3? =
     taxonomy.firstOrNull { it is TaxonomyLevel.Level3 && it.id == id } as? TaxonomyLevel.Level3
 
-/** Sibling L3 non user-defined nello stesso Level2 (escluso [level3] stesso). */
+/** Sibling L3 nello stesso Level2 (escluso [level3] stesso). */
 private fun siblingsOf(
     taxonomy: List<TaxonomyLevel>,
-    level3: TaxonomyLevel.Level3
+    level3: TaxonomyLevel.Level3,
+    includeUserDefined: Boolean = true,
 ): List<TaxonomyLevel.Level3> =
     taxonomy.filterIsInstance<TaxonomyLevel.Level3>()
-        .filter { it.level2Id == level3.level2Id && it.id != level3.id && !it.isUserDefined }
+        .filter {
+            it.level2Id == level3.level2Id &&
+                it.id != level3.id &&
+                (includeUserDefined || !it.isUserDefined)
+        }

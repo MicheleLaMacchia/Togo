@@ -97,6 +97,7 @@ class VoiceDialogEngine(
                 step = VoiceDialogStep.RetryPaused(
                     pausedStep = activeStep,
                     reason = VoiceErrorRecovery.getUserMessage(result.code),
+                    isPermissionError = result.code == ErrorCode.MISSING_PERMISSION,
                 ),
                 promptToSpeak = null,
                 shouldListenNext = false,
@@ -241,6 +242,7 @@ class VoiceDialogEngine(
                 shouldListenNext = false,
             )
 
+            VoiceGlobalControl.REPEAT_PROMPT -> return repeatCurrentStepPrompt(snapshot)
             VoiceGlobalControl.FINISH_EARLY,
             VoiceGlobalControl.SKIP_FIELD,
             null,
@@ -315,7 +317,12 @@ class VoiceDialogEngine(
                 trailingCommand = choice.trailingCommand,
             )
 
-            DisambiguationTurnResult.NewProduct -> handoffFromCurrent(snapshot)
+            DisambiguationTurnResult.NewProduct -> handoffFromCurrent(
+                snapshot = snapshot,
+                spokenPrompt = promptBuilder.manualHandoffFromSelectionPrompt(step.query),
+            )
+
+            DisambiguationTurnResult.RepeatPrompt -> repeatCurrentStepPrompt(snapshot)
             DisambiguationTurnResult.Cancel -> cancelledSnapshot(snapshot)
             DisambiguationTurnResult.Unrecognized -> handleStepFailure(
                 snapshot,
@@ -334,6 +341,7 @@ class VoiceDialogEngine(
             is QuantityTurnResult.Control -> when (result.action) {
                 VoiceGlobalControl.CANCEL_SESSION -> cancelledSnapshot(snapshot)
                 VoiceGlobalControl.OPEN_MANUAL -> handoffFromCurrent(snapshot)
+                VoiceGlobalControl.REPEAT_PROMPT -> repeatCurrentStepPrompt(snapshot)
                 VoiceGlobalControl.SKIP_FIELD -> advanceToNextStep(
                     snapshot.copy(
                         quantity = 0.0,
@@ -403,6 +411,7 @@ class VoiceDialogEngine(
             is AttributeTurnResult.Control -> when (result.action) {
                 VoiceGlobalControl.CANCEL_SESSION -> cancelledSnapshot(snapshot)
                 VoiceGlobalControl.OPEN_MANUAL -> handoffFromCurrent(snapshot)
+                VoiceGlobalControl.REPEAT_PROMPT -> repeatCurrentStepPrompt(snapshot)
                 VoiceGlobalControl.SKIP_FIELD -> {
                     val next = when (kind) {
                         AttributeFieldKind.BRAND -> snapshot.copy(brand = null, hasBrandBeenAddressed = true)
@@ -463,6 +472,8 @@ class VoiceDialogEngine(
         rawText: String,
     ): VoiceDialogSnapshot {
         return when (val choice = turnParser.parseDuplicateChoice(rawText)) {
+            DuplicateTurnResult.RepeatPrompt -> repeatCurrentStepPrompt(snapshot)
+
             is DuplicateTurnResult.Chosen -> {
                 if (choice.option == ResolutionOption.SUM && !step.canSum) {
                     handleStepFailure(
@@ -496,6 +507,7 @@ class VoiceDialogEngine(
             ConfirmationTurnResult.Confirmed -> saveNewConfirmed(snapshot)
             ConfirmationTurnResult.Declined -> cancelledSnapshot(snapshot)
             ConfirmationTurnResult.OpenManual -> handoffFromCurrent(snapshot)
+            ConfirmationTurnResult.RepeatPrompt -> repeatCurrentStepPrompt(snapshot)
             ConfirmationTurnResult.Unrecognized -> {
                 val product = snapshot.selectedProduct ?: return cancelledSnapshot(snapshot)
                 handleStepFailure(
@@ -512,6 +524,67 @@ class VoiceDialogEngine(
                 )
             }
         }
+    }
+
+    private fun repeatCurrentStepPrompt(snapshot: VoiceDialogSnapshot): VoiceDialogSnapshot {
+        val activeStep = unwrapStep(snapshot.step)
+        val product = snapshot.selectedProduct
+        val prompt = when (activeStep) {
+            VoiceDialogStep.Idle,
+            VoiceDialogStep.ListeningInitial,
+            -> "Dimmi pure cosa vuoi aggiungere."
+
+            is VoiceDialogStep.Disambiguating ->
+                promptBuilder.disambiguationPrompt(activeStep.query, activeStep.candidates, isRetry = false)
+
+            is VoiceDialogStep.AskingQuantity ->
+                promptBuilder.askQuantityPrompt(product?.name.orEmpty(), isRetry = false)
+
+            VoiceDialogStep.AskingBrand ->
+                promptBuilder.askBrandPrompt(product?.name.orEmpty(), isRetry = false)
+
+            VoiceDialogStep.AskingVariant ->
+                promptBuilder.askVariantPrompt(isRetry = false)
+
+            is VoiceDialogStep.AskingCondition ->
+                promptBuilder.askConditionPrompt(activeStep.options, isRetry = false)
+
+            is VoiceDialogStep.ResolvingDuplicate ->
+                promptBuilder.resolveDuplicatePrompt(
+                    productName = product?.name.orEmpty(),
+                    existingItem = activeStep.existingItem,
+                    draftQuantity = snapshot.quantity,
+                    draftUnit = snapshot.unit,
+                    canSum = activeStep.canSum,
+                    isRetry = false,
+                )
+
+            VoiceDialogStep.ConfirmingSummary ->
+                if (product != null) {
+                    promptBuilder.confirmSummaryPrompt(
+                        product = product,
+                        quantity = snapshot.quantity,
+                        unit = snapshot.unit,
+                        brand = snapshot.brand,
+                        variant = snapshot.variant,
+                        condition = snapshot.condition,
+                        isRetry = false,
+                    )
+                } else {
+                    "Confermi di aggiungere questo prodotto?"
+                }
+
+            is VoiceDialogStep.RetryPaused,
+            is VoiceDialogStep.HandoffManualNewProduct,
+            is VoiceDialogStep.CompletedSaved,
+            VoiceDialogStep.Cancelled,
+            -> snapshot.promptToSpeak.orEmpty()
+        }
+        return snapshot.copy(
+            step = activeStep,
+            promptToSpeak = prompt,
+            shouldListenNext = true,
+        )
     }
 
     private suspend fun initializeProductDraft(
@@ -538,6 +611,8 @@ class VoiceDialogEngine(
         val cmdQty = trailingCommand?.quantity ?: initialCommand?.quantity
         val cmdUnit = trailingCommand?.unit ?: initialCommand?.unit
         val resolvedUnit = cmdUnit ?: defaultUnit
+        val incompatibleTurn1Unit = cmdQty != null && cmdQty.isFinite() && cmdQty > 0.0 &&
+            cmdUnit != null && cmdUnit !in compatibleUnits
         val hasValidQuantity = cmdQty != null && cmdQty.isFinite() && cmdQty > 0.0 && resolvedUnit in compatibleUnits
 
         val finalQty = if (hasValidQuantity) cmdQty!! else 0.0
@@ -586,7 +661,14 @@ class VoiceDialogEngine(
             productAttributes = effectiveAttrs,
             retryCountInCurrentStep = 0,
         )
-        return advanceToNextStep(initialized)
+        val next = advanceToNextStep(initialized)
+        return if (incompatibleTurn1Unit && next.step is VoiceDialogStep.AskingQuantity) {
+            next.copy(
+                promptToSpeak = promptBuilder.incompatibleUnitPrompt(cmdUnit!!, compatibleUnits),
+            )
+        } else {
+            next
+        }
     }
 
     private suspend fun advanceToNextStep(snapshot: VoiceDialogSnapshot): VoiceDialogSnapshot {
@@ -793,7 +875,10 @@ class VoiceDialogEngine(
         }
     }
 
-    private fun handoffFromCurrent(snapshot: VoiceDialogSnapshot): VoiceDialogSnapshot {
+    private fun handoffFromCurrent(
+        snapshot: VoiceDialogSnapshot,
+        spokenPrompt: String? = null,
+    ): VoiceDialogSnapshot {
         val nameRaw = snapshot.selectedProduct?.name
             ?: snapshot.spokenQuery
             ?: snapshot.initialCommand?.productName
@@ -812,7 +897,7 @@ class VoiceDialogEngine(
                 prefillName = prefillName,
                 prefillCommand = cmd,
             ),
-            promptToSpeak = null,
+            promptToSpeak = spokenPrompt,
             shouldListenNext = false,
         )
     }

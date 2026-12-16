@@ -18,6 +18,9 @@ interface ShoppingItemDao {
     @Query("SELECT * FROM SHOPPING_ITEM WHERE productId = :productId AND isChecked = 0 LIMIT 1")
     suspend fun getActiveByProductId(productId: Long): ShoppingItemEntity?
 
+    @Query("SELECT * FROM SHOPPING_ITEM WHERE productId = :productId ORDER BY isChecked ASC, createdAt ASC LIMIT 1")
+    suspend fun getAnyByProductId(productId: Long): ShoppingItemEntity?
+
     @Query("SELECT * FROM SHOPPING_ITEM WHERE id = :id LIMIT 1")
     suspend fun getById(id: String): ShoppingItemEntity?
 

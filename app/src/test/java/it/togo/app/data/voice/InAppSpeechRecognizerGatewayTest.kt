@@ -184,6 +184,25 @@ class InAppSpeechRecognizerGatewayTest {
         assertEquals(VoiceRecognitionState.Idle, gateway.state.value)
     }
 
+    @Test
+    fun `recognizerFactory nulla attiva fallback senza emettere Listening prematuro`() = runBlocking {
+        val fallback = FakeFallbackGateway()
+        val gateway = InAppSpeechRecognizerGateway(
+            context = context,
+            fallbackGateway = fallback,
+            isRecognitionAvailableFn = { true },
+            hasAudioPermissionFn = { true },
+            recognizerFactory = { throw IllegalStateException("Service unavailable") },
+            mainDispatcher = Dispatchers.Unconfined,
+        )
+
+        gateway.startListening()
+
+        assertTrue(gateway.isUsingFallback.value)
+        assertEquals(1, fallback.startCalls)
+        assertEquals(VoiceRecognitionState.Listening, gateway.state.value)
+    }
+
     private fun bundleWithSpeech(text: String): Bundle = Bundle().apply {
         putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf(text))
     }

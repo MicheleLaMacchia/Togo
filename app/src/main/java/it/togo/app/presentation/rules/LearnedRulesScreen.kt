@@ -1,5 +1,4 @@
 package it.togo.app.presentation.rules
-import it.togo.app.ui.theme.togoFocusRing
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,9 +11,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
@@ -23,6 +26,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -34,13 +38,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import it.togo.app.domain.catalog.ProductNameNormalizer
 import it.togo.app.domain.model.LearnedRule
 import it.togo.app.ui.theme.togoColors
 import it.togo.app.ui.theme.togoSpacing
@@ -65,12 +75,22 @@ fun LearnedRulesScreen(
     onBack: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val searchQuery by viewModel.searchQuery.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val colors = togoColors()
     val typography = togoTypography()
     val spacing = togoSpacing()
 
-    LaunchedEffect(uiState.snackbarMessage) {
+    var searchFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(searchQuery))
+    }
+    LaunchedEffect(searchQuery) {
+        if (searchQuery != searchFieldValue.text) {
+            searchFieldValue = TextFieldValue(searchQuery)
+        }
+    }
+
+    LaunchedEffect(uiState.snackbarId, uiState.snackbarMessage) {
         uiState.snackbarMessage?.let { message ->
             snackbarHostState.showSnackbar(message)
             viewModel.clearSnackbar()
@@ -135,12 +155,39 @@ fun LearnedRulesScreen(
             verticalArrangement = Arrangement.spacedBy(spacing.space3)
         ) {
             OutlinedTextField(
-                value = uiState.searchQuery,
-                onValueChange = { viewModel.onSearchQueryChange(it) },
+                value = searchFieldValue,
+                onValueChange = { updated ->
+                    searchFieldValue = updated
+                    viewModel.onSearchQueryChange(updated.text)
+                },
                 label = { Text("Cerca per espressione, prodotto o categoria", style = typography.caption) },
                 leadingIcon = { Icon(imageVector = Icons.Filled.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (searchFieldValue.text.isNotEmpty()) {
+                        IconButton(onClick = {
+                            searchFieldValue = TextFieldValue("")
+                            viewModel.onSearchQueryChange("")
+                        }) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Cancella ricerca",
+                                tint = colors.inkSecondary,
+                            )
+                        }
+                    }
+                },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth().togoFocusRing(),
+                textStyle = typography.itemMeta,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = colors.accentHighlight,
+                    unfocusedBorderColor = colors.borderCrisp,
+                    focusedLabelColor = colors.accentHighlight,
+                    unfocusedLabelColor = colors.inkSecondary,
+                    focusedTextColor = colors.inkPrimary,
+                    unfocusedTextColor = colors.inkPrimary,
+                    cursorColor = colors.accentHighlight,
+                ),
+                modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -152,7 +199,7 @@ fun LearnedRulesScreen(
 
             if (uiState.isEmpty) {
                 EmptyState(
-                    query = uiState.searchQuery,
+                    query = searchFieldValue.text,
                     hasRules = uiState.hasRules,
                     colors = colors,
                     typography = typography,
@@ -198,15 +245,28 @@ private fun EditCategoryDialog(
                 ?: rule.level3Id
         )
     }
+    var categoryQuery by remember(rule.id) { mutableStateOf("") }
+    val filteredOptions = remember(categoryOptions, categoryQuery) {
+        val normQuery = ProductNameNormalizer.normalize(categoryQuery)
+        if (normQuery.isEmpty()) {
+            categoryOptions
+        } else {
+            categoryOptions.filter {
+                ProductNameNormalizer.normalize(it.label).contains(normQuery)
+            }
+        }
+    }
 
     AlertDialog(
-        modifier = dialogAccessibilityModifier("Modifica categoria"),
+        modifier = Modifier
+            .padding(horizontal = 24.dp)
+            .then(dialogAccessibilityModifier("Modifica categoria")),
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
         onDismissRequest = onDismiss,
         title = { Text("Modifica categoria", style = typography.itemTitle) },
         text = {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.space2)) {
                 Text("Regola: ${rule.userExpression}", style = typography.itemMeta)
-                Spacer(modifier = Modifier.height(spacing.space2))
                 if (categoryOptions.isEmpty()) {
                     Text(
                         text = "Categorie non disponibili",
@@ -214,18 +274,58 @@ private fun EditCategoryDialog(
                         color = colors.inkSecondary,
                     )
                 } else {
-                    LazyColumn(
-                        modifier = Modifier.heightIn(max = 360.dp),
+                    OutlinedTextField(
+                        value = categoryQuery,
+                        onValueChange = { categoryQuery = it },
+                        label = { Text("Cerca categoria", style = typography.caption) },
+                        singleLine = true,
+                        textStyle = typography.itemMeta,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = colors.accentHighlight,
+                            unfocusedBorderColor = colors.borderCrisp,
+                            focusedLabelColor = colors.accentHighlight,
+                            unfocusedLabelColor = colors.inkSecondary,
+                            focusedTextColor = colors.inkPrimary,
+                            unfocusedTextColor = colors.inkPrimary,
+                            cursorColor = colors.accentHighlight,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 320.dp)
+                            .verticalScroll(rememberScrollState()),
                     ) {
-                        items(categoryOptions, key = { it.id }) { option ->
-                            TextButton(
-                                onClick = { selectedLevel3Id = option.id },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = option.label,
-                                    color = if (selectedLevel3Id == option.id) colors.accent else colors.inkPrimary
-                                )
+                        filteredOptions.forEach { option ->
+                            key(option.id) {
+                                val isSelected = selectedLevel3Id == option.id
+                                TextButton(
+                                    onClick = { selectedLevel3Id = option.id },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .semantics { selected = isSelected },
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = option.label,
+                                            color = if (isSelected) colors.accent else colors.inkPrimary,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        if (isSelected) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Check,
+                                                contentDescription = null,
+                                                tint = colors.accent,
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -373,17 +473,27 @@ private fun RuleItemRow(
                 IconButton(onClick = onEditCategory) {
                     Icon(
                         imageVector = Icons.Filled.Edit,
-                        contentDescription = "Modifica categoria",
+                        contentDescription = "Modifica categoria per ${rule.userExpression}",
                         tint = colors.accent
                     )
                 }
                 if (rule.isActive) {
-                    TextButton(onClick = onDeactivate) { Text("Disattiva", color = colors.warningInk) }
+                    TextButton(
+                        onClick = onDeactivate,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text("Disattiva", color = colors.warningInk) }
                 } else {
-                    TextButton(onClick = onReactivate) { Text("Riattiva", color = colors.accent) }
+                    TextButton(
+                        onClick = onReactivate,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text("Riattiva", color = colors.accent) }
                 }
                 IconButton(onClick = onDelete) {
-                    Icon(imageVector = Icons.Filled.Delete, contentDescription = "Elimina", tint = colors.warningInk)
+                    Icon(
+                        imageVector = Icons.Filled.Delete,
+                        contentDescription = "Elimina regola ${rule.userExpression}",
+                        tint = colors.warningInk,
+                    )
                 }
             }
         }

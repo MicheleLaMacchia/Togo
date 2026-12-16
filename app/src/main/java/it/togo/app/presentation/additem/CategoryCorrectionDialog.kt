@@ -71,7 +71,6 @@ fun CategoryCorrectionDialog(
     }
     val level3Options = remember(taxonomy, level2Id) {
         taxonomy.filterIsInstance<TaxonomyLevel.Level3>()
-            .filter { !it.isUserDefined }
             .filter { level2Id == null || it.level2Id == level2Id }
             .sortedWith(TaxonomyAlphabeticalOrder.comparator { it.name })
             .map { it.id to it.name }

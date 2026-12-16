@@ -185,4 +185,38 @@ class VoiceAssistantSheetTest {
         composeTestRule.waitForIdle()
         assertTrue(skipped)
     }
+
+    @Test
+    fun `permissionError mostra pulsante Apri Impostazioni solo quando isPermissionError e true`() {
+        composeTestRule.setContent {
+            TogoTheme(darkTheme = false) {
+                VoiceAssistantSheet(
+                    uiState = VoiceAssistantUiState(
+                        isVisible = true,
+                        promptText = "Permesso microfono mancante.",
+                        snapshot = VoiceDialogSnapshot(
+                            step = VoiceDialogStep.RetryPaused(
+                                pausedStep = VoiceDialogStep.ListeningInitial,
+                                reason = "Permesso microfono mancante.",
+                                isPermissionError = true,
+                            ),
+                        ),
+                    ),
+                    onToggleMute = {},
+                    onCandidateSelected = {},
+                    onQuickReply = {},
+                    onSkipStep = {},
+                    onFinishOrConfirm = {},
+                    onDuplicateOptionSelected = {},
+                    onRetryListening = {},
+                    onOpenManualInput = {},
+                    onCancel = {},
+                )
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Riprova microfono").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Apri Impostazioni").assertIsDisplayed()
+    }
 }

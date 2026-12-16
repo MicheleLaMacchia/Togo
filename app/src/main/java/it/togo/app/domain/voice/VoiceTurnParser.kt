@@ -23,6 +23,7 @@ class VoiceTurnParser(
         if (norm.isEmpty()) return DisambiguationTurnResult.Unrecognized
 
         if (isCancelPhrase(norm)) return DisambiguationTurnResult.Cancel
+        if (isRepeatPhrase(norm)) return DisambiguationTurnResult.RepeatPrompt
         if (isNewProductOrManualPhrase(norm) || isNoneChoicePhrase(norm)) {
             return DisambiguationTurnResult.NewProduct
         }
@@ -186,6 +187,8 @@ class VoiceTurnParser(
         val norm = normalizeControlText(raw)
         if (norm.isEmpty()) return DuplicateTurnResult.Unrecognized
 
+        if (isRepeatPhrase(norm)) return DuplicateTurnResult.RepeatPrompt
+
         if (isCancelPhrase(norm) || isDeclinePhrase(norm)) {
             return DuplicateTurnResult.Chosen(ResolutionOption.CANCEL)
         }
@@ -210,6 +213,8 @@ class VoiceTurnParser(
         val norm = normalizeControlText(raw)
         if (norm.isEmpty()) return ConfirmationTurnResult.Unrecognized
 
+        if (isRepeatPhrase(norm)) return ConfirmationTurnResult.RepeatPrompt
+
         if (isManualEditOrNewProduct(norm)) {
             return ConfirmationTurnResult.OpenManual
         }
@@ -223,12 +228,18 @@ class VoiceTurnParser(
     }
 
     internal fun detectGlobalControl(norm: String): VoiceGlobalControl? {
+        if (isRepeatPhrase(norm)) return VoiceGlobalControl.REPEAT_PROMPT
         if (isCancelPhrase(norm)) return VoiceGlobalControl.CANCEL_SESSION
         if (isNewProductOrManualPhrase(norm)) return VoiceGlobalControl.OPEN_MANUAL
         if (isFinishEarlyPhrase(norm)) return VoiceGlobalControl.FINISH_EARLY
         if (isSkipPhrase(norm)) return VoiceGlobalControl.SKIP_FIELD
         return null
     }
+
+    private fun isRepeatPhrase(norm: String): Boolean =
+        norm in REPEAT_PHRASES ||
+            norm.startsWith("ripeti ") ||
+            norm.startsWith("non ho sentito")
 
     private fun isCancelPhrase(norm: String): Boolean =
         norm in CANCEL_PHRASES ||
@@ -251,6 +262,9 @@ class VoiceTurnParser(
 
     private fun isNewProductOrManualPhrase(norm: String): Boolean =
         norm in MANUAL_PHRASES ||
+            norm == "crea" ||
+            norm == "crea nuovo" ||
+            norm.startsWith("crea nuovo ") ||
             norm.contains("inserisci a mano") ||
             norm.contains("aggiungi a mano") ||
             norm.contains("nuovo prodotto")
@@ -259,7 +273,7 @@ class VoiceTurnParser(
         isNewProductOrManualPhrase(norm) || norm == "nuovo"
 
     private fun isNoneChoicePhrase(norm: String): Boolean =
-        norm in setOf("nuovo", "nessuno", "nessuna", "nessuno di questi", "nessuna di queste", "altro")
+        norm in setOf("nuovo", "crea", "crea nuovo", "nessuno", "nessuna", "nessuno di questi", "nessuna di queste", "altro")
 
     private fun isDeclinePhrase(norm: String): Boolean =
         norm in DECLINE_PHRASES ||
@@ -421,6 +435,11 @@ class VoiceTurnParser(
             "conservazione ", "stato ", "modalita ", "lo preferisco ", "la preferisco ", "preferisco ",
         )
 
+        private val REPEAT_PHRASES = setOf(
+            "ripeti", "ripeti per favore", "non ho sentito", "come",
+            "come scusa", "scusa come", "puoi ripetere", "che hai detto", "cos hai detto",
+        )
+
         private val CANCEL_PHRASES = setOf(
             "annulla", "annulla tutto", "esci", "chiudi", "chiudi tutto",
             "fermati", "ferma", "lascia perdere", "lascia stare",
@@ -429,7 +448,8 @@ class VoiceTurnParser(
 
         private val FINISH_PHRASES = setOf(
             "basta", "basta cosi", "fatto", "fine", "termina", "concludi",
-            "solo cosi", "va bene cosi", "aggiungi subito", "conferma subito",
+            "solo cosi", "va bene cosi", "cosi", "aggiungi", "aggiungilo",
+            "aggiungi subito", "conferma subito",
             "aggiungilo cosi", "aggiungila cosi", "chiudi e salva",
         )
 
@@ -444,11 +464,11 @@ class VoiceTurnParser(
         private val MANUAL_PHRASES = setOf(
             "inserisci a mano", "aggiungi a mano", "a mano",
             "manuale", "inserimento manuale", "apri scheda",
-            "crea prodotto", "nuovo prodotto",
+            "crea prodotto", "nuovo prodotto", "crea", "crea nuovo",
         )
 
         private val DECLINE_PHRASES = setOf(
-            "no", "no grazie", "non aggiungerlo", "non aggiungerla",
+            "no", "no grazie", "niente", "non aggiungerlo", "non aggiungerla",
             "non aggiungere", "non confermo", "sbagliato",
         )
 
@@ -465,17 +485,19 @@ class VoiceTurnParser(
         )
 
         private val SEPARATE_KEYWORDS = listOf(
-            "a parte", "separato", "separata", "separati", "nuova riga",
+            "a parte", "separa", "separato", "separata", "separati",
+            "nuova riga", "nuova voce", "entrambe",
             "un altro", "un altra", "duplica", "come nuovo",
         )
 
         private val REPLACE_KEYWORDS = listOf(
-            "sostituisci", "sostituiscilo", "sostituiscila", "cambia",
+            "sostituisci", "sostituire", "sostituiscilo", "sostituiscila", "cambia",
             "aggiorna", "rimpiazza", "sovrascrivi",
         )
 
         private val SUM_KEYWORDS = listOf(
-            "somma", "sommale", "sommali", "unisci", "cumula", "insieme", "aumenta",
+            "somma", "sommare", "sommale", "sommali", "aggiungi",
+            "unisci", "cumula", "insieme", "aumenta",
         )
 
         private val STOPWORDS = setOf(

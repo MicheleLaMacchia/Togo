@@ -134,9 +134,6 @@ class InAppSpeechRecognizerGateway(
             if (sessionCounter.get() != currentSession) return
         }
 
-        _isUsingFallback.value = false
-        _state.value = VoiceRecognitionState.Listening
-
         withContext(mainDispatcher) {
             if (sessionCounter.get() != currentSession) return@withContext
             val handle = runCatching {
@@ -149,6 +146,8 @@ class InAppSpeechRecognizerGateway(
             }
 
             handle.setRecognitionListener(createListener(currentSession))
+            _isUsingFallback.value = false
+            _state.value = VoiceRecognitionState.Listening
             val started = runCatching {
                 handle.startListening(createSpeechIntent())
             }.isSuccess

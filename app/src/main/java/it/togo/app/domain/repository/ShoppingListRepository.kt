@@ -18,6 +18,7 @@ interface ShoppingListRepository {
     suspend fun update(item: ShoppingItem)
     suspend fun delete(itemId: String)
     suspend fun getByProductId(productId: Long): ShoppingItem?
+    suspend fun getAnyByProductId(productId: Long): ShoppingItem? = getByProductId(productId)
     suspend fun checkout(checkedItemIds: List<String>): Boolean
 
     /** Esegue insieme le scritture di un import; i fake mantengono un default senza transazione. */

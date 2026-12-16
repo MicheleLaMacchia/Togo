@@ -43,9 +43,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -60,6 +64,7 @@ import it.togo.app.domain.voice.VoiceRecognitionState
 import it.togo.app.presentation.components.dialogAccessibilityModifier
 import it.togo.app.ui.theme.SHEET_SCRIM_ALPHA
 import it.togo.app.ui.theme.TogoColorScheme
+import it.togo.app.ui.theme.TogoColorTokens
 import it.togo.app.ui.theme.TogoSpacingTokens
 import it.togo.app.ui.theme.TogoTypographyTokens
 import it.togo.app.ui.theme.togoColors
@@ -188,6 +193,10 @@ private fun HeaderRow(
         uiState.isSpeaking -> colors.accentHighlight
         else -> colors.accentAction
     }
+    val onBadgeColor = when {
+        isSaved || isListening || isPaused -> TogoColorTokens.OnAccent
+        else -> colors.inkInverse
+    }
 
     val statusText = when {
         uiState.completionMessage != null -> uiState.completionMessage
@@ -219,23 +228,23 @@ private fun HeaderRow(
                     when {
                         isProcessing -> CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
-                            color = colors.inkInverse,
+                            color = onBadgeColor,
                             strokeWidth = 2.dp,
                         )
                         isSaved -> Icon(
                             imageVector = Icons.Filled.Check,
                             contentDescription = null,
-                            tint = colors.inkInverse,
+                            tint = onBadgeColor,
                         )
                         isPaused -> Icon(
                             imageVector = Icons.Filled.MicOff,
                             contentDescription = null,
-                            tint = colors.inkInverse,
+                            tint = onBadgeColor,
                         )
                         else -> Icon(
                             imageVector = Icons.Filled.Mic,
                             contentDescription = null,
-                            tint = colors.inkInverse,
+                            tint = onBadgeColor,
                         )
                     }
                 }
@@ -563,7 +572,7 @@ private fun StepContextualControls(
                         .height(48.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.accentSuccess,
-                        contentColor = colors.inkInverse,
+                        contentColor = TogoColorTokens.OnAccent,
                     ),
                 ) {
                     Icon(
@@ -598,6 +607,33 @@ private fun StepContextualControls(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text("Riprova microfono")
+        }
+        if (pausedStep.isPermissionError) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            Spacer(modifier = Modifier.height(8.dp))
+            androidx.compose.material3.OutlinedButton(
+                onClick = {
+                    runCatching {
+                        context.startActivity(
+                            android.content.Intent(
+                                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.fromParts("package", context.packageName, null),
+                            ).apply {
+                                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            },
+                        )
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = colors.inkPrimary,
+                ),
+                border = androidx.compose.foundation.BorderStroke(1.dp, colors.borderHairline),
+            ) {
+                Text("Apri Impostazioni")
+            }
         }
     }
 }

@@ -296,6 +296,7 @@ fun AddItemBottomSheet(
                                 categoryResults = uiState.categoryResults,
                                 activeCategory = uiState.activeCategory,
                                 isSearching = uiState.isLoading,
+                                errorMessage = uiState.errors["search"],
                                 onProductClick = { viewModel.onEvent(AddItemUiEvent.ProductSelected(it)) },
                                 onCategoryClick = { viewModel.onEvent(AddItemUiEvent.CategorySelected(it)) },
                                 onClearCategoryFilter = { viewModel.onEvent(AddItemUiEvent.ClearCategoryFilter) },
@@ -463,6 +464,20 @@ fun AddItemBottomSheet(
         )
     }
 
+    // FR-7 / AD-5: risoluzione duplicato per voce già in lista attiva o in "Presi".
+    uiState.duplicatePrompt?.let { prompt ->
+        DuplicateResolutionDialog(
+            productName = prompt.draft.product.name,
+            currentQuantity = prompt.existingItem.quantity,
+            newQuantity = prompt.draft.quantity,
+            canSum = prompt.canSum,
+            onSelect = { viewModel.onEvent(AddItemUiEvent.ResolveDuplicate(it)) },
+            currentUnit = prompt.existingItem.unit,
+            newUnit = prompt.draft.unit,
+            isInCheckedSection = prompt.existingItem.isChecked,
+        )
+    }
+
     // Story 3.6: correzione categoria + possibilità di ricordare la scelta.
     if (uiState.isCategoryCorrectionVisible) {
         CategoryCorrectionDialog(
@@ -515,6 +530,7 @@ fun SearchStep(
     onCategoryClick: (CatalogCategoryResult) -> Unit,
     onClearCategoryFilter: () -> Unit,
     onAddNewProduct: () -> Unit,
+    errorMessage: String? = null,
 ) {
     val colors = togoColors()
     val typography = togoTypography()
@@ -535,6 +551,15 @@ fun SearchStep(
             onCategoryClick = onCategoryClick,
             onClearCategoryFilter = onClearCategoryFilter,
         )
+
+        if (!errorMessage.isNullOrBlank()) {
+            Text(
+                text = errorMessage,
+                style = typography.caption,
+                color = colors.warningInk,
+                modifier = Modifier.padding(horizontal = spacing.space2),
+            )
+        }
 
         // Story 7.1: accesso alla creazione manuale dopo una ricerca senza match.
         if (query.trim().length >= 2) {

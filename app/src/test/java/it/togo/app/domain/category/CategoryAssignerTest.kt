@@ -62,7 +62,7 @@ class CategoryAssignerTest {
 
     @Test
     fun `assegnazione default prodotto quando nessuna rule`(): Unit = runBlocking(Dispatchers.IO) {
-        coEvery { learnedRulesRepository.getByExpression(any()) } returns null
+        coEvery { learnedRulesRepository.getByExpressionAndProductId(any(), any()) } returns null
 
         val assignment = assigner.assign(productLatte, "latte")
 
@@ -80,7 +80,7 @@ class CategoryAssignerTest {
             level3Id = 12L, // Bevande (diverso da default 5)
             isActive = true
         )
-        coEvery { learnedRulesRepository.getByExpression("latte") } returns rule
+        coEvery { learnedRulesRepository.getByExpressionAndProductId("latte", 1L) } returns rule
 
         val assignment = assigner.assign(productLatte, "latte")
 
@@ -99,12 +99,14 @@ class CategoryAssignerTest {
             level3Id = 12L,
             isActive = true
         )
-        coEvery { learnedRulesRepository.getByExpression("latte") } returns ruleAltroProdotto
+        coEvery { learnedRulesRepository.getByExpressionAndProductId("latte", 1L) } returns null
+        coEvery { learnedRulesRepository.getByExpressionAndProductId("latte", 2L) } returns ruleAltroProdotto
 
         val assignment = assigner.assign(productLatte, "latte")
 
         assertEquals(AssignmentSource.DEFAULT, assignment.source)
         assertEquals(5L, assignment.suggestedLevel3Id)
+        coVerify(exactly = 1) { learnedRulesRepository.getByExpressionAndProductId("latte", 1L) }
     }
 
     @Test
@@ -115,7 +117,7 @@ class CategoryAssignerTest {
             level3Id = 12L,
             isActive = false
         )
-        coEvery { learnedRulesRepository.getByExpression("latte") } returns rule
+        coEvery { learnedRulesRepository.getByExpressionAndProductId("latte", 1L) } returns rule
 
         val assignment = assigner.assign(productLatte, "latte")
 
@@ -124,19 +126,30 @@ class CategoryAssignerTest {
     }
 
     @Test
-    fun `rule per L3 user-defined ignorata usa default`(): Unit = runBlocking(Dispatchers.IO) {
+    fun `rule per L3 user-defined viene applicata`(): Unit = runBlocking(Dispatchers.IO) {
         val rule = LearnedRule(
             userExpression = "latte",
             productId = 1L,
             level3Id = 99L, // User-defined
             isActive = true
         )
-        coEvery { learnedRulesRepository.getByExpression("latte") } returns rule
+        coEvery { learnedRulesRepository.getByExpressionAndProductId("latte", 1L) } returns rule
 
         val assignment = assigner.assign(productLatte, "latte")
 
+        assertEquals(AssignmentSource.LEARNED, assignment.source)
+        assertEquals(99L, assignment.suggestedLevel3Id)
+    }
+
+    @Test
+    fun `prodotto con default L3 user-defined mantiene categoria utente`(): Unit = runBlocking(Dispatchers.IO) {
+        val customProduct = productLatte.copy(id = 10L, name = "Latte Speciale", level3Id = 99L, isUserDefined = true)
+        coEvery { learnedRulesRepository.getByExpressionAndProductId(any(), any()) } returns null
+
+        val assignment = assigner.assign(customProduct, "latte speciale")
+
         assertEquals(AssignmentSource.DEFAULT, assignment.source)
-        assertEquals(5L, assignment.suggestedLevel3Id)
+        assertEquals(99L, assignment.suggestedLevel3Id)
     }
 
     @Test
@@ -148,7 +161,7 @@ class CategoryAssignerTest {
         assertEquals(AssignmentSource.DEFAULT, assignment1.source)
         assertEquals(AssignmentSource.DEFAULT, assignment2.source)
         assertEquals(AssignmentSource.DEFAULT, assignment3.source)
-        coVerify(exactly = 0) { learnedRulesRepository.getByExpression(any()) }
+        coVerify(exactly = 0) { learnedRulesRepository.getByExpressionAndProductId(any(), any()) }
     }
 
     @Test
@@ -159,12 +172,12 @@ class CategoryAssignerTest {
             level3Id = 12L,
             isActive = true
         )
-        coEvery { learnedRulesRepository.getByExpression("caffe") } returns rule
+        coEvery { learnedRulesRepository.getByExpressionAndProductId("caffe", 2L) } returns rule
 
         val assignment = assigner.assign(productLatteSoia, "caffè")
 
         assertEquals(AssignmentSource.LEARNED, assignment.source)
-        coVerify { learnedRulesRepository.getByExpression("caffe") }
+        coVerify { learnedRulesRepository.getByExpressionAndProductId("caffe", 2L) }
     }
 
     @Test
@@ -175,7 +188,7 @@ class CategoryAssignerTest {
             level3Id = 12L, // Bevande
             isActive = true
         )
-        coEvery { learnedRulesRepository.getByExpression("latte") } returns rule
+        coEvery { learnedRulesRepository.getByExpressionAndProductId("latte", 1L) } returns rule
 
         val assignment = assigner.assign(productLatte, "latte")
 
@@ -189,7 +202,7 @@ class CategoryAssignerTest {
     @Test
     fun `fallback primo L3 valido quando default invalido`(): Unit = runBlocking(Dispatchers.IO) {
         val productSenzaL3 = productLatte.copy(level3Id = 999L)
-        coEvery { learnedRulesRepository.getByExpression(any()) } returns null
+        coEvery { learnedRulesRepository.getByExpressionAndProductId(any(), any()) } returns null
 
         val assignment = assigner.assign(productSenzaL3, "test")
 
@@ -204,7 +217,7 @@ class CategoryAssignerTest {
     @Test
     fun `fallback alternatives includono sibling L3s`(): Unit = runBlocking(Dispatchers.IO) {
         val productSenzaL3 = productLatte.copy(level3Id = 999L)
-        coEvery { learnedRulesRepository.getByExpression(any()) } returns null
+        coEvery { learnedRulesRepository.getByExpressionAndProductId(any(), any()) } returns null
 
         val assignment = assigner.assign(productSenzaL3, "test")
 
@@ -215,7 +228,7 @@ class CategoryAssignerTest {
 
     @Test(timeout = 5_000)
     fun `assegnazione completata sotto 100ms`(): Unit = runBlocking(Dispatchers.IO) {
-        coEvery { learnedRulesRepository.getByExpression(any()) } returns null
+        coEvery { learnedRulesRepository.getByExpressionAndProductId(any(), any()) } returns null
         assigner.assign(productLatte, "latte")
     }
 }

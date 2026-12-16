@@ -14,6 +14,7 @@ data class LearnedRulesUiState(
     val ruleToDelete: LearnedRule? = null,
     val editingRule: LearnedRule? = null,
     val snackbarMessage: String? = null,
+    val snackbarId: Long = 0L,
     /** Nome del prodotto canonico per `productId`. */
     val productNames: Map<Long, String> = emptyMap(),
     /** Nome del Livello 3 della regola, per `ruleId`. */

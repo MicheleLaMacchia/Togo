@@ -5,6 +5,7 @@ import it.togo.app.data.database.dao.ShoppingItemDao
 import it.togo.app.data.database.dao.HistoryDao
 import it.togo.app.data.database.TogoDatabase
 import it.togo.app.data.database.entity.ActionItemEntity
+import it.togo.app.data.database.entity.HistoricalItemEntity
 import it.togo.app.data.database.entity.ShoppingItemEntity
 import it.togo.app.domain.action.ActionTextNormalizer
 import it.togo.app.domain.model.ActionItem
@@ -14,6 +15,7 @@ import it.togo.app.domain.model.AttributeSuggestions
 import it.togo.app.domain.model.HistoricalItem
 import it.togo.app.domain.model.ItemAttributes
 import it.togo.app.domain.model.ShoppingItem
+import it.togo.app.domain.model.StandardUnit
 import it.togo.app.domain.repository.ShoppingListRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -21,7 +23,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.util.Locale
-import androidx.room.Transaction
 import androidx.room.withTransaction
 
 class RoomShoppingListRepository(
@@ -63,6 +64,11 @@ class RoomShoppingListRepository(
     override suspend fun getByProductId(productId: Long): ShoppingItem? =
         withContext(Dispatchers.IO) {
             shoppingItemDao.getActiveByProductId(productId)?.toDomain()
+        }
+
+    override suspend fun getAnyByProductId(productId: Long): ShoppingItem? =
+        withContext(Dispatchers.IO) {
+            shoppingItemDao.getAnyByProductId(productId)?.toDomain()
         }
 
     override suspend fun <T> withImportTransaction(block: suspend () -> T): T =
@@ -166,93 +172,153 @@ class RoomShoppingListRepository(
             .sortedBy { it.lowercase(Locale.ROOT) }
             .toList()
 
-    @Transaction
-    override suspend fun checkout(checkedItemIds: List<String>): Boolean {
-        if (checkedItemIds.isEmpty()) return true
+    override suspend fun checkout(checkedItemIds: List<String>): Boolean =
+        withContext(Dispatchers.IO) {
+            if (checkedItemIds.isEmpty()) return@withContext true
 
-        // Batch read all checked items in one query
-        val checkedItems = shoppingItemDao.getByIds(checkedItemIds)
-            .map { it.toDomain() }
+            database.withTransaction {
+                // Batch read all checked items in one query
+                val checkedItems = shoppingItemDao.getByIds(checkedItemIds)
+                    .map { it.toDomain() }
 
-        if (checkedItems.isEmpty()) return true
+                if (checkedItems.isEmpty()) return@withTransaction true
 
-        // Lo storico distingue le varianti: due voci dello stesso prodotto con
-        // marca/variante differenti restano due righe separate. Il confronto è
-        // case-insensitive: "Coop" e "coop" sono la stessa variante.
-        val checkedGroups = checkedItems.groupBy {
-            HistoryKey.of(it.productId, it.brand, it.variant, it.condition)
-        }
-        val productIds = checkedGroups.keys.map { it.productId }.distinct()
-        val existingRows = historyDao.getByProductIds(productIds)
-        val existingByKey = existingRows.associateBy {
-            HistoryKey.of(it.productId, it.brand, it.variant, it.condition)
-        }.toMutableMap()
-
-        // Le righe create prima della migrazione non hanno attributi: possono
-        // essere riutilizzate per il primo acquisto di una variante.
-        val legacyByProduct = existingRows
-            .filter { it.brand == null && it.variant == null && it.condition == null }
-            .associateBy { it.productId }
-            .toMutableMap()
-
-        val now = System.currentTimeMillis()
-        val historicalItems = checkedGroups.map { (key, items) ->
-            val exactMatch = existingByKey.remove(key)
-            val existing = exactMatch ?: legacyByProduct.remove(key.productId)
-            if (existing != null) {
-                // La stessa riga non deve essere aggiornata due volte se nello
-                // stesso checkout convivono variante e voce senza attributi.
-                if (existing.brand == null && existing.variant == null && existing.condition == null) {
-                    legacyByProduct.remove(key.productId)
-                }
-                existingByKey.remove(
-                    HistoryKey.of(
-                        existing.productId,
-                        existing.brand,
-                        existing.variant,
-                        existing.condition,
+                // Lo storico distingue le varianti e separa unità fisicamente
+                // incompatibili quando coesistono nello stesso checkout.
+                val checkedGroups = checkedItems.groupBy {
+                    HistoryGroupKey.of(
+                        productId = it.productId,
+                        brand = it.brand,
+                        variant = it.variant,
+                        condition = it.condition,
+                        unitFamily = it.unit.baseUnit,
                     )
-                )
-                val totalQuantity = items.sumOf { it.quantity }
-                val firstItem = items.first()
-                existing.toDomain().increment(
-                    quantity = totalQuantity,
-                    unit = firstItem.unit,
-                    // Conserva la forma scritta dall'utente (capitalized), non
-                    // quella normalizzata usata solo per il confronto.
-                    brand = firstItem.brand,
-                    variant = firstItem.variant,
-                    condition = firstItem.condition,
-                    productName = existing.productName ?: firstItem.productName,
-                ).toEntity()
-            } else {
-                val totalQuantity = items.sumOf { it.quantity }
-                val firstItem = items.first()
-                HistoricalItem(
-                    id = firstItem.id,
-                    productId = key.productId,
-                    lastQuantity = totalQuantity,
-                    lastUnit = firstItem.unit,
-                    brand = firstItem.brand,
-                    variant = firstItem.variant,
-                    condition = firstItem.condition,
-                    purchasedAt = now,
-                    purchaseCount = 1,
-                    productName = firstItem.productName,
-                ).toEntity()
+                }
+                val productIds = checkedGroups.keys.map { it.variantKey.productId }.distinct()
+                val existingRows = historyDao.getByProductIds(productIds)
+
+                val availableExistingIds = existingRows.map { it.id }.toMutableSet()
+                val existingByExactUnit = existingRows.groupBy {
+                    HistoryGroupKey.of(
+                        productId = it.productId,
+                        brand = it.brand,
+                        variant = it.variant,
+                        condition = it.condition,
+                        unitFamily = it.lastUnit.baseUnit,
+                    )
+                }
+                val existingByVariant = existingRows.groupBy {
+                    HistoryKey.of(it.productId, it.brand, it.variant, it.condition)
+                }
+                val legacyByProduct = existingRows
+                    .filter { it.brand == null && it.variant == null && it.condition == null }
+                    .groupBy { it.productId }
+
+                // Pass 1: abbina prima le righe con stessa variante e stessa dimensione unità.
+                val matchedExisting = mutableMapOf<HistoryGroupKey, HistoricalItemEntity?>()
+                for (groupKey in checkedGroups.keys) {
+                    val match = existingByExactUnit[groupKey]
+                        ?.firstOrNull { it.id in availableExistingIds }
+                    if (match != null) {
+                        availableExistingIds.remove(match.id)
+                        matchedExisting[groupKey] = match
+                    }
+                }
+                // Pass 2: per le restanti, usa la stessa variante (cambio unità nel tempo) o legacy.
+                for (groupKey in checkedGroups.keys) {
+                    if (groupKey in matchedExisting) continue
+                    val match = existingByVariant[groupKey.variantKey]
+                        ?.firstOrNull { it.id in availableExistingIds }
+                        ?: legacyByProduct[groupKey.variantKey.productId]
+                            ?.firstOrNull { it.id in availableExistingIds }
+                    if (match != null) {
+                        availableExistingIds.remove(match.id)
+                    }
+                    matchedExisting[groupKey] = match
+                }
+
+                val now = System.currentTimeMillis()
+                val historicalItems = checkedGroups.map { (groupKey, items) ->
+                    val existing = matchedExisting[groupKey]
+                    val (totalQuantity, targetUnit) = aggregateCheckedGroup(items)
+                    val firstItem = items.first()
+                    if (existing != null) {
+                        existing.toDomain().increment(
+                            quantity = totalQuantity,
+                            unit = targetUnit,
+                            // Conserva la forma scritta dall'utente (capitalized), non
+                            // quella normalizzata usata solo per il confronto.
+                            brand = firstItem.brand,
+                            variant = firstItem.variant,
+                            condition = firstItem.condition,
+                            productName = existing.productName ?: firstItem.productName,
+                        ).toEntity()
+                    } else {
+                        HistoricalItem(
+                            id = firstItem.id,
+                            productId = groupKey.variantKey.productId,
+                            lastQuantity = totalQuantity,
+                            lastUnit = targetUnit,
+                            brand = firstItem.brand,
+                            variant = firstItem.variant,
+                            condition = firstItem.condition,
+                            purchasedAt = now,
+                            purchaseCount = 1,
+                            productName = firstItem.productName,
+                        ).toEntity()
+                    }
+                }
+
+                // Upsert to history
+                historicalItems.forEach { historyDao.upsertHistorical(it) }
+
+                // Delete from shopping list - verify all items deleted
+                val deletedCount = shoppingItemDao.deleteByIds(checkedItemIds)
+                if (deletedCount != checkedItemIds.size) {
+                    throw IllegalStateException("Expected to delete ${checkedItemIds.size} items but deleted $deletedCount")
+                }
+
+                true
             }
         }
 
-        // Upsert to history
-        historicalItems.forEach { historyDao.upsertHistorical(it) }
+    private fun aggregateCheckedGroup(
+        items: List<ShoppingItem>,
+    ): Pair<Double, StandardUnit> {
+        val first = items.first()
+        if (items.size == 1) return first.quantity to first.unit
 
-        // Delete from shopping list - verify all items deleted
-        val deletedCount = shoppingItemDao.deleteByIds(checkedItemIds)
-        if (deletedCount != checkedItemIds.size) {
-            throw IllegalStateException("Expected to delete ${checkedItemIds.size} items but deleted $deletedCount")
+        val targetUnit = when {
+            items.any { it.unit == StandardUnit.KILOGRAM } -> StandardUnit.KILOGRAM
+            items.any { it.unit == StandardUnit.LITER } -> StandardUnit.LITER
+            else -> first.unit
         }
+        val totalQuantity = items.sumOf { item ->
+            when {
+                !targetUnit.isValidQuantity(item.quantity) -> 0.0
+                item.unit == targetUnit -> item.quantity
+                else -> item.unit.convert(item.quantity, targetUnit) ?: 0.0
+            }
+        }
+        return totalQuantity to targetUnit
+    }
+}
 
-        return true
+private data class HistoryGroupKey(
+    val variantKey: HistoryKey,
+    val unitFamily: StandardUnit,
+) {
+    companion object {
+        fun of(
+            productId: Long,
+            brand: String?,
+            variant: String?,
+            condition: String?,
+            unitFamily: StandardUnit,
+        ): HistoryGroupKey = HistoryGroupKey(
+            variantKey = HistoryKey.of(productId, brand, variant, condition),
+            unitFamily = unitFamily,
+        )
     }
 }
 

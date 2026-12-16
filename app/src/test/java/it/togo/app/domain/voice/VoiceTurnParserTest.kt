@@ -119,4 +119,25 @@ class VoiceTurnParserTest {
         assertEquals(ConfirmationTurnResult.OpenManual, parser.parseConfirmationChoice("inserisci a mano"))
         assertEquals(ConfirmationTurnResult.Unrecognized, parser.parseConfirmationChoice("cambia prezzo"))
     }
+
+    @Test
+    fun `ripeti viene riconosciuto su disambiguazione duplicato e conferma`() {
+        val candidates = listOf(
+            it.togo.app.domain.model.CanonicalProduct(1L, "Mele", 10L),
+            it.togo.app.domain.model.CanonicalProduct(2L, "Mele rosse", 10L),
+        )
+        assertEquals(DisambiguationTurnResult.RepeatPrompt, parser.parseDisambiguationChoice("ripeti", candidates = candidates))
+        assertEquals(DuplicateTurnResult.RepeatPrompt, parser.parseDuplicateChoice("non ho sentito"))
+        assertEquals(ConfirmationTurnResult.RepeatPrompt, parser.parseConfirmationChoice("puoi ripetere"))
+    }
+
+    @Test
+    fun `keyword duplicato e conferma coprono sinonimi state-machines`() {
+        assertEquals(DuplicateTurnResult.Chosen(ResolutionOption.SEPARATE), parser.parseDuplicateChoice("nuova voce"))
+        assertEquals(DuplicateTurnResult.Chosen(ResolutionOption.SEPARATE), parser.parseDuplicateChoice("entrambe"))
+        assertEquals(DuplicateTurnResult.Chosen(ResolutionOption.REPLACE), parser.parseDuplicateChoice("sostituire"))
+        assertEquals(DuplicateTurnResult.Chosen(ResolutionOption.SUM), parser.parseDuplicateChoice("sommare"))
+        assertEquals(ConfirmationTurnResult.OpenManual, parser.parseConfirmationChoice("crea nuovo"))
+        assertEquals(ConfirmationTurnResult.Declined, parser.parseConfirmationChoice("niente"))
+    }
 }

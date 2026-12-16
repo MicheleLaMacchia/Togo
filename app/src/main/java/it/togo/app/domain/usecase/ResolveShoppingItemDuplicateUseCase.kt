@@ -23,6 +23,7 @@ data class VoiceItemDraft(
     val variant: String? = null,
     val condition: String? = null,
     val spokenExpression: String? = null,
+    val overrideLevel3Id: Long? = null,
 )
 
 /**
@@ -56,10 +57,10 @@ class ResolveShoppingItemDuplicateUseCase(
 ) {
 
     /**
-     * Cerca una voce attiva già presente in lista per [productId].
+     * Cerca una voce già presente in lista per [productId] (attiva o spuntata in "Presi").
      */
     suspend fun findActiveDuplicate(productId: Long): ShoppingItem? =
-        shoppingListRepository.getByProductId(productId)
+        shoppingListRepository.getAnyByProductId(productId)
 
     /**
      * Verifica se la somma è matematicamente e semanticamente ammissibile:
@@ -123,7 +124,8 @@ class ResolveShoppingItemDuplicateUseCase(
                 val cleanBrand = normalizeOptionalAttr(draft.brand)
                 val cleanVariant = normalizeVariant(draft.variant, draft.product.name)
                 val cleanCondition = normalizeOptionalAttr(draft.condition)
-                val resolvedLevel3Id = resolveLevel3Id(draft.product, draft.spokenExpression)
+                val resolvedLevel3Id = draft.overrideLevel3Id
+                    ?: resolveLevel3Id(draft.product, draft.spokenExpression)
                 val updated = existing.copy(
                     quantity = cleanQty,
                     unit = draft.unit,
@@ -159,7 +161,8 @@ class ResolveShoppingItemDuplicateUseCase(
                 val cleanBrand = normalizeOptionalAttr(draft.brand)
                 val cleanVariant = normalizeVariant(draft.variant, draft.product.name)
                 val cleanCondition = normalizeOptionalAttr(draft.condition)
-                val resolvedLevel3Id = resolveLevel3Id(draft.product, draft.spokenExpression)
+                val resolvedLevel3Id = draft.overrideLevel3Id
+                    ?: resolveLevel3Id(draft.product, draft.spokenExpression)
 
                 val updated = existing.copy(
                     quantity = existing.quantity + addedInExistingUnit,
@@ -189,7 +192,8 @@ class ResolveShoppingItemDuplicateUseCase(
         val cleanBrand = normalizeOptionalAttr(draft.brand)
         val cleanVariant = normalizeVariant(draft.variant, draft.product.name)
         val cleanCondition = normalizeOptionalAttr(draft.condition)
-        val resolvedLevel3Id = resolveLevel3Id(draft.product, draft.spokenExpression)
+        val resolvedLevel3Id = draft.overrideLevel3Id
+            ?: resolveLevel3Id(draft.product, draft.spokenExpression)
             ?: draft.product.level3Id
 
         return ShoppingItem(

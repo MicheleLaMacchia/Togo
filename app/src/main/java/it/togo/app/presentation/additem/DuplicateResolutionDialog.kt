@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import it.togo.app.domain.model.ResolutionOption
+import it.togo.app.domain.model.StandardUnit
 import it.togo.app.ui.theme.togoColors
 import it.togo.app.ui.theme.togoComponentTokens
 import it.togo.app.ui.theme.togoTypography
@@ -38,6 +39,9 @@ import it.togo.app.presentation.components.dialogAccessibilityModifier
  * @property newQuantity Nuova quantità da aggiungere
  * @property canSum Se true, l'opzione "Somma" è disponibile (unità compatibili)
  * @property onSelect Callback con la scelta dell'utente
+ * @property currentUnit Unità della voce già presente in lista (opzionale)
+ * @property newUnit Unità della nuova voce (opzionale)
+ * @property isInCheckedSection True se la voce duplicata è spuntata in "Presi"
  */
 @Composable
 fun DuplicateResolutionDialog(
@@ -46,11 +50,45 @@ fun DuplicateResolutionDialog(
     newQuantity: Double,
     canSum: Boolean = true,
     onSelect: (ResolutionOption) -> Unit,
+    currentUnit: StandardUnit? = null,
+    newUnit: StandardUnit? = null,
+    isInCheckedSection: Boolean = false,
 ) {
     // Testi esposti anche come contentDescription per TalkBack/test.
     val title = "Prodotto già in lista"
-    val message = "\"$productName\" è già presente con $currentQuantity. " +
-        "Nuova quantità: $newQuantity. Cosa vuoi fare?"
+    val useUnitFormatting = currentUnit != null && newUnit != null
+    val currentLabel = if (useUnitFormatting) {
+        if (currentQuantity > 0.0) currentUnit!!.format(currentQuantity) else "senza quantità"
+    } else {
+        currentQuantity.toString()
+    }
+    val newLabel = if (useUnitFormatting) {
+        if (newQuantity > 0.0) newUnit!!.format(newQuantity) else "senza quantità"
+    } else {
+        newQuantity.toString()
+    }
+    val message = if (useUnitFormatting) {
+        val where = if (isInCheckedSection) " in «Presi»" else ""
+        "\"$productName\" è già presente$where ($currentLabel). Nuova aggiunta: $newLabel. Cosa vuoi fare?"
+    } else {
+        "\"$productName\" è già presente con $currentQuantity. " +
+            "Nuova quantità: $newQuantity. Cosa vuoi fare?"
+    }
+    val sumButtonLabel = if (useUnitFormatting) {
+        val convertedAdded = if (currentUnit == newUnit) {
+            newQuantity
+        } else {
+            newUnit!!.convert(newQuantity, currentUnit!!) ?: newQuantity
+        }
+        "Somma quantità (+$newLabel → ${currentUnit!!.format(currentQuantity + convertedAdded)})"
+    } else {
+        "Somma quantità (+$newQuantity → ${currentQuantity + newQuantity})"
+    }
+    val replaceButtonLabel = if (useUnitFormatting) {
+        if (newQuantity > 0.0) "Sostituisci quantità ($newLabel)" else "Sostituisci voce (senza quantità)"
+    } else {
+        "Sostituisci quantità ($newQuantity)"
+    }
 
     val colors = togoColors()
     val typography = togoTypography()
@@ -109,7 +147,7 @@ fun DuplicateResolutionDialog(
                             shape = RoundedCornerShape(8.dp),
                         ) {
                             Text(
-                                text = "Somma quantità (+$newQuantity → ${currentQuantity + newQuantity})",
+                                text = sumButtonLabel,
                                 style = typography.itemMeta,
                             )
                         }
@@ -122,7 +160,7 @@ fun DuplicateResolutionDialog(
                         shape = RoundedCornerShape(8.dp),
                     ) {
                         Text(
-                            text = "Sostituisci quantità ($newQuantity)",
+                            text = replaceButtonLabel,
                             style = typography.itemMeta,
                         )
                     }

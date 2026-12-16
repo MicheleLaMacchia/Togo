@@ -25,10 +25,10 @@ class MainActivity : ComponentActivity(), KoinComponent {
 
     private val viewModel: ActiveListViewModel by viewModel()
     private val voiceAssistantViewModel: VoiceAssistantViewModel by viewModel()
-    private val learnedRulesViewModel: LearnedRulesViewModel by inject()
-    private val historyViewModel: HistoryViewModel by inject()
-    private val userDataViewModel: UserDataViewModel by inject()
-    private val importListViewModel: ImportListViewModel by inject()
+    private val learnedRulesViewModel: LearnedRulesViewModel by viewModel()
+    private val historyViewModel: HistoryViewModel by viewModel()
+    private val userDataViewModel: UserDataViewModel by viewModel()
+    private val importListViewModel: ImportListViewModel by viewModel()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

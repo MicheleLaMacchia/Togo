@@ -273,6 +273,100 @@ class RoomShoppingListRepositoryCheckoutTest {
         assertEquals(listOf("active"), db.actionItemDao().getAll().first().map { it.id })
     }
 
+    @Test
+    fun `checkout con unita compatibili converte prima di sommare`() = runBlocking {
+        val now = System.currentTimeMillis()
+        db.shoppingItemDao().insert(
+            shoppingItem(
+                id = "latte-l",
+                brand = "Coop",
+                variant = "Intero",
+                quantity = 1.0,
+                unit = StandardUnit.LITER,
+                now = now,
+            )
+        )
+        db.shoppingItemDao().insert(
+            shoppingItem(
+                id = "latte-ml",
+                brand = "Coop",
+                variant = "Intero",
+                quantity = 500.0,
+                unit = StandardUnit.MILLILITER,
+                now = now,
+            )
+        )
+
+        repository.checkout(listOf("latte-l", "latte-ml"))
+
+        val history = db.historyDao().getAll().first().single()
+        assertEquals(1.5, history.lastQuantity, 0.001)
+        assertEquals(StandardUnit.LITER, history.lastUnit)
+    }
+
+    @Test
+    fun `checkout con unita incompatibili non somma numeri grezzi`() = runBlocking {
+        val now = System.currentTimeMillis()
+        db.shoppingItemDao().insert(
+            shoppingItem(
+                id = "latte-l",
+                brand = "Coop",
+                variant = "Intero",
+                quantity = 1.0,
+                unit = StandardUnit.LITER,
+                now = now,
+            )
+        )
+        db.shoppingItemDao().insert(
+            shoppingItem(
+                id = "latte-bt",
+                brand = "Coop",
+                variant = "Intero",
+                quantity = 2.0,
+                unit = StandardUnit.BOTTLE,
+                now = now,
+            )
+        )
+
+        repository.checkout(listOf("latte-l", "latte-bt"))
+
+        val history = db.historyDao().getAll().first()
+        assertEquals(2, history.size)
+        val literRow = history.single { it.lastUnit == StandardUnit.LITER }
+        val bottleRow = history.single { it.lastUnit == StandardUnit.BOTTLE }
+        assertEquals(1.0, literRow.lastQuantity, 0.0)
+        assertEquals(2.0, bottleRow.lastQuantity, 0.0)
+    }
+
+    @Test
+    fun `checkout annulla lo storico se l eliminazione dalla lista fallisce`() = runBlocking {
+        val now = System.currentTimeMillis()
+        db.shoppingItemDao().insert(
+            shoppingItem(
+                id = "item-1",
+                brand = "Coop",
+                variant = null,
+                quantity = 1.0,
+                unit = StandardUnit.LITER,
+                now = now,
+            )
+        )
+
+        var thrown: Throwable? = null
+        try {
+            repository.checkout(listOf("item-1", "missing-item"))
+        } catch (t: IllegalStateException) {
+            thrown = t
+        }
+
+        assertTrue("checkout deve sollevare eccezione su mismatch delete", thrown is IllegalStateException)
+        assertTrue(
+            "la transazione deve eseguire rollback dello storico",
+            db.historyDao().getAll().first().isEmpty(),
+        )
+        assertEquals(1, db.shoppingItemDao().getAll().first().size)
+    }
+
     private fun action(id: String, checked: Boolean, now: Long) = ActionItemEntity(
         id = id,
         testo = "Azione $id",
@@ -287,11 +381,12 @@ class RoomShoppingListRepositoryCheckoutTest {
         variant: String?,
         quantity: Double,
         now: Long,
+        unit: StandardUnit = StandardUnit.LITER,
     ) = ShoppingItemEntity(
         id = id,
         productId = 1L,
         quantity = quantity,
-        unit = StandardUnit.LITER,
+        unit = unit,
         brand = brand,
         variant = variant,
         isChecked = true,

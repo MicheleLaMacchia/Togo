@@ -41,6 +41,7 @@ sealed interface VoiceDialogStep {
     data class RetryPaused(
         val pausedStep: VoiceDialogStep,
         val reason: String,
+        val isPermissionError: Boolean = false,
     ) : VoiceDialogStep
 
     data class HandoffManualNewProduct(
@@ -109,6 +110,7 @@ enum class VoiceGlobalControl {
     FINISH_EARLY,
     SKIP_FIELD,
     OPEN_MANUAL,
+    REPEAT_PROMPT,
 }
 
 enum class AttributeFieldKind {
@@ -124,6 +126,7 @@ sealed interface DisambiguationTurnResult {
     ) : DisambiguationTurnResult
 
     data object NewProduct : DisambiguationTurnResult
+    data object RepeatPrompt : DisambiguationTurnResult
     data object Cancel : DisambiguationTurnResult
     data object Unrecognized : DisambiguationTurnResult
 }
@@ -154,6 +157,7 @@ sealed interface AttributeTurnResult {
 
 sealed interface DuplicateTurnResult {
     data class Chosen(val option: ResolutionOption) : DuplicateTurnResult
+    data object RepeatPrompt : DuplicateTurnResult
     data object Unrecognized : DuplicateTurnResult
 }
 
@@ -161,5 +165,6 @@ sealed interface ConfirmationTurnResult {
     data object Confirmed : ConfirmationTurnResult
     data object Declined : ConfirmationTurnResult
     data object OpenManual : ConfirmationTurnResult
+    data object RepeatPrompt : ConfirmationTurnResult
     data object Unrecognized : ConfirmationTurnResult
 }

@@ -295,6 +295,55 @@ class LearnedRulesViewModelTest {
         assertNull(vm.uiState.value.editingRule)
     }
 
+    @Test
+    fun `ricerca esegue accent folding tra query e valori`() = runTest(testDispatcher) {
+        val rules = listOf(sampleRule("r1"), sampleRule("r2", "caffè", productId = 2L, level3Id = 12L))
+        val (vm, _, _) = createViewModel(rules)
+        advanceUntilIdle()
+
+        vm.onSearchQueryChange("caffe")
+        assertEquals("caffe", vm.searchQuery.value)
+        advanceUntilIdle()
+
+        assertEquals(1, vm.uiState.value.filteredRules.size)
+        assertEquals("r2", vm.uiState.value.filteredRules[0].id)
+    }
+
+    @Test
+    fun `categoryOptions include anche L3 user-defined`() = runTest(testDispatcher) {
+        val customTaxonomy = sampleTaxonomy + TaxonomyLevel.Level3(
+            id = 99L,
+            name = "Senza glutine",
+            sortOrder = 99,
+            level2Id = 10L,
+            isUserDefined = true,
+        )
+        val (vm, _, _) = createViewModel(taxonomy = customTaxonomy)
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.categoryOptions.any { it.id == 99L })
+    }
+
+    @Test
+    fun `due snackbar identici consecutivi incrementano snackbarId`() = runTest(testDispatcher) {
+        val rule = sampleRule()
+        val (vm, _, _) = createViewModel(listOf(rule))
+        advanceUntilIdle()
+
+        vm.deactivateRule(rule)
+        advanceUntilIdle()
+        val firstId = vm.uiState.value.snackbarId
+        vm.clearSnackbar()
+        advanceUntilIdle()
+
+        vm.deactivateRule(rule)
+        advanceUntilIdle()
+        val secondId = vm.uiState.value.snackbarId
+
+        assertTrue("snackbarId deve incrementare ad ogni notifica", secondId > firstId)
+        assertEquals("Regola disattivata", vm.uiState.value.snackbarMessage)
+    }
+
     @Test(timeout = 5_000)
     fun `operazioni ViewModel completate sotto 100ms`() = runTest(testDispatcher) {
         val (vm, _, _) = createViewModel()

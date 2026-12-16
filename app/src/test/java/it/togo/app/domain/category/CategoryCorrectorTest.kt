@@ -79,9 +79,11 @@ class CategoryCorrectorTest {
         corrector.correct(assignment, 999L)
     }
 
-    @Test(expected = IllegalArgumentException::class)
-    fun `correzione L3 user-defined lancia eccezione`(): Unit = runBlocking(Dispatchers.IO) {
-        corrector.correct(assignment, 99L) // User-defined
+    @Test
+    fun `correzione L3 user-defined e consentita`(): Unit = runBlocking(Dispatchers.IO) {
+        val correction = corrector.correct(assignment, 99L) // User-defined
+        assertTrue(correction.isEffective)
+        assertEquals(99L, correction.correctedLevel3Id)
     }
 
     @Test

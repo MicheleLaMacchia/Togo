@@ -22,7 +22,7 @@ class CategoryCorrector(
      * @param assignment Assegnazione originale (da CategoryAssigner)
      * @param newLevel3Id Nuovo L3 scelto dall'utente
      * @return CategoryCorrection con diff e supporto undo
-     * @throws IllegalArgumentException se newLevel3Id non valido o user-defined
+     * @throws IllegalArgumentException se newLevel3Id non trovato
      */
     suspend fun correct(
         assignment: CategoryAssignment,
@@ -55,15 +55,9 @@ class CategoryCorrector(
     private suspend fun getTaxonomySnapshot(): List<TaxonomyLevel> =
         catalogRepository.getTaxonomy().first()
 
-    private fun validateLevel3(taxonomy: List<TaxonomyLevel>, level3Id: Long): TaxonomyLevel.Level3 {
-        val level3 = findLevel3InTaxonomy(taxonomy, level3Id)
+    private fun validateLevel3(taxonomy: List<TaxonomyLevel>, level3Id: Long): TaxonomyLevel.Level3 =
+        findLevel3InTaxonomy(taxonomy, level3Id)
             ?: throw IllegalArgumentException("Livello 3 non trovato: $level3Id")
-
-        if (level3.isUserDefined) {
-            throw IllegalArgumentException("Non e' possibile assegnare una categoria user-defined come canonica: $level3Id")
-        }
-        return level3
-    }
 
     private fun findLevel3InTaxonomy(taxonomy: List<TaxonomyLevel>, level3Id: Long): TaxonomyLevel.Level3? =
         taxonomy.firstOrNull { it is TaxonomyLevel.Level3 && it.id == level3Id } as? TaxonomyLevel.Level3

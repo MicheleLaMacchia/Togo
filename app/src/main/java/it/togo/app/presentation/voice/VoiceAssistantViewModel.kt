@@ -165,7 +165,7 @@ class VoiceAssistantViewModel(
         } else {
             current.copy(shouldListenNext = true)
         }
-        applySnapshotAndDrive(next, applyAntiEcho = false)
+        applySnapshotAndDrive(next, applyAntiEcho = true)
     }
 
     fun onOpenManualInput() {
@@ -175,7 +175,7 @@ class VoiceAssistantViewModel(
             val prefillName = _uiState.value.partialTranscript.trim()
                 .ifBlank { current.lastHeardText.orEmpty() }
             val cmd = current.initialCommand ?: ParsedCommand(productName = prefillName)
-            emitHandoffAndClose(cmd.copy(productName = prefillName))
+            emitHandoffAndClose(cmd.copy(productName = prefillName), openNewProductForm = true)
             return
         }
         val next = dialogEngine.requestManualInput(current)
@@ -270,7 +270,10 @@ class VoiceAssistantViewModel(
                     val handoffCmd = step.prefillCommand.copy(
                         productName = step.prefillName.ifBlank { step.prefillCommand.productName },
                     )
-                    emitHandoffAndClose(handoffCmd)
+                    emitHandoffAndClose(
+                        command = handoffCmd,
+                        openNewProductForm = (current.selectedProduct == null),
+                    )
                     return
                 }
 
@@ -377,9 +380,9 @@ class VoiceAssistantViewModel(
         }
     }
 
-    private fun emitHandoffAndClose(command: ParsedCommand) {
+    private fun emitHandoffAndClose(command: ParsedCommand, openNewProductForm: Boolean) {
         closeSheetResettingSession()
-        _manualHandoff.tryEmit(VoiceManualHandoff(command = command, openNewProductForm = true))
+        _manualHandoff.tryEmit(VoiceManualHandoff(command = command, openNewProductForm = openNewProductForm))
     }
 
     private fun closeSheetResettingSession() {

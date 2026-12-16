@@ -275,12 +275,18 @@ class VoiceCommandParserTest {
     }
 
     @Test
-    fun `hint in coda non viene scambiato per prodotto`() {
-        val result = parser.parse("latte 2 litri latticini")
+    fun `nomi composti che terminano con parole chiave categoria non vengono troncati`() {
+        val farinaDiRiso = parser.parse("farina di riso")
+        assertEquals("farina riso", farinaDiRiso.productName)
 
-        assertEquals("latte", result.productName)
-        assertNull(result.variant)
-        assertEquals("latticini", result.categoryHint)
+        val succoDiFrutta = parser.parse("succo di frutta")
+        assertEquals("succo frutta", succoDiFrutta.productName)
+
+        val bastonciniDiPesce = parser.parse("bastoncini di pesce")
+        assertEquals("bastoncini pesce", bastonciniDiPesce.productName)
+
+        val biscottiCereali = parser.parse("biscotti ai cereali")
+        assertEquals("biscotti ai cereali", biscottiCereali.productName)
     }
 
     @Test

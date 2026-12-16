@@ -17,6 +17,11 @@ class VoicePromptBuilder {
         return "Non ho trovato $label in catalogo. Te lo apro per aggiungerlo a mano."
     }
 
+    fun manualHandoffFromSelectionPrompt(spokenProduct: String): String {
+        val label = spokenProduct.trim().ifBlank { "il prodotto" }
+        return "Ok, apro la scheda per aggiungere $label a mano."
+    }
+
     fun disambiguationPrompt(
         query: String,
         candidates: List<CanonicalProduct>,
@@ -33,14 +38,14 @@ class VoicePromptBuilder {
 
         return if (isRetry) {
             val maxOrdinal = ordinals[spokenCandidates.lastIndex]
-            "Non ho capito la scelta. Dì da uno a $maxOrdinal, oppure tocca il prodotto sullo schermo."
+            "Non ho capito la scelta. Dì da uno a $maxOrdinal, nuovo, oppure tocca il prodotto sullo schermo."
         } else {
             val prefix = if (candidates.size > MAX_SPOKEN_CANDIDATES) {
                 "Ho trovato più prodotti per $query"
             } else {
                 "Ho trovato ${candidates.size} prodotti per $query"
             }
-            "$prefix: $enumeration. Quale scegli?"
+            "$prefix: $enumeration. Quale scegli, oppure dì nuovo?"
         }
     }
 
@@ -104,10 +109,11 @@ class VoicePromptBuilder {
         canSum: Boolean,
         isRetry: Boolean = false,
     ): String {
+        val brandSuffix = existingItem.brand?.trim()?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
         val existingSummary = if (existingItem.hasQuantity) {
-            "$productName è già in lista con ${quantityLabel(existingItem.quantity, existingItem.unit)}"
+            "$productName$brandSuffix è già in lista con ${quantityLabel(existingItem.quantity, existingItem.unit)}"
         } else {
-            "$productName è già in lista"
+            "$productName$brandSuffix è già in lista"
         }
 
         if (isRetry) {

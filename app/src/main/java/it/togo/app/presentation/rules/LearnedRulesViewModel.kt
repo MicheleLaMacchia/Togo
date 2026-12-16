@@ -33,7 +33,11 @@ class LearnedRulesViewModel(
 ) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
-    private val _snackbarMessage = MutableStateFlow<String?>(null)
+    /** Esposta direttamente per evitare desincronizzazione del cursore durante la digitazione. */
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _snackbarState = MutableStateFlow<Pair<Long, String?>>(0L to null)
+    private var nextSnackbarId = 1L
     private val _isDeleteDialogOpen = MutableStateFlow(false)
     private val _ruleToDelete = MutableStateFlow<LearnedRule?>(null)
     private val _editingRule = MutableStateFlow<LearnedRule?>(null)
@@ -51,14 +55,15 @@ class LearnedRulesViewModel(
             } catch (_: Exception) {
                 flowOf(emptyList<TaxonomyLevel>())
             }
-            val content = combine(
+
+            // Risoluzione nomi prodotto e categoria eseguita SOLO quando cambiano regole
+            // o tassonomia, mai ad ogni carattere digitato dall'utente nella ricerca.
+            val resolvedCatalogFlow = combine(
                 learnedRulesRepository.getAll(),
                 taxonomyFlow,
-                _searchQuery,
-                _snackbarMessage,
-            ) { rules, taxonomy, query, snackbar ->
-                Content(rules, taxonomy, query, snackbar)
-            }
+            ) { rules, taxonomy ->
+                resolveCatalogSnapshot(rules, taxonomy)
+            }.distinctUntilChanged()
 
             val dialogState = combine(
                 _isDeleteDialogOpen,
@@ -66,118 +71,129 @@ class LearnedRulesViewModel(
                 _editingRule,
             ) { dialogOpen, deleteRule, editingRule -> Triple(dialogOpen, deleteRule, editingRule) }
 
-            combine(content, dialogState) { current, (dialogOpen, deleteRule, editingRule) ->
-                val level1ById = current.taxonomy
-                    .filterIsInstance<TaxonomyLevel.Level1>()
-                    .associateBy { it.id }
-                val level2ById = current.taxonomy
-                    .filterIsInstance<TaxonomyLevel.Level2>()
-                    .associateBy { it.id }
-                val level3ById = current.taxonomy
-                    .filterIsInstance<TaxonomyLevel.Level3>()
-                    .associateBy { it.id }
-
-                val categoryOptions = level3ById.values
-                    .filterNot { it.isUserDefined }
-                    .sortedBy { level3 ->
-                        val level2 = level2ById[level3.level2Id]
-                        val level1 = level2?.let { level1ById[it.level1Id] }
-                        ProductNameNormalizer.normalize(
-                            listOfNotNull(
-                                level1?.name,
-                                level2?.name,
-                                level3.name,
-                            ).joinToString(" "),
-                        )
-                    }
-                    .map { level3 ->
-                        val level2 = level2ById[level3.level2Id]
-                        val level1 = level2?.let { level1ById[it.level1Id] }
-                        CategoryOption(
-                            id = level3.id,
-                            label = listOfNotNull(level1?.name, level2?.name, level3.name)
-                                .joinToString(" > "),
-                        )
-                    }
-
-                // Filtra regole orfane (prodotto non più nel catalogo) e
-                // risolve i nomi da mostrare: prima erano visibili solo gli ID.
-                val productNames = mutableMapOf<Long, String>()
-                val categoryNames = mutableMapOf<String, String>()
-                val categoryPaths = mutableMapOf<String, String>()
-                val products = mutableMapOf<Long, CanonicalProduct?>()
-                val validRules = mutableListOf<LearnedRule>()
-
-                for (rule in current.rules) {
-                    val product = if (products.containsKey(rule.productId)) {
-                        products[rule.productId]
-                    } else {
-                        catalogRepository.getById(rule.productId).also {
-                            products[rule.productId] = it
-                        }
-                    } ?: continue
-
-                    validRules += rule
-                    productNames[rule.productId] = product.name
-
-                    val level3 = level3ById[rule.level3Id]
-                    val level2 = level3?.let { level2ById[it.level2Id] }
-                    val level1 = level2?.let { level1ById[it.level1Id] }
-                    // Se la tassonomia non è disponibile ma la regola punta alla
-                    // categoria di default del prodotto, i nomi sul prodotto sono
-                    // un fallback affidabile. Per categorie corrette diverse non
-                    // inventiamo un nome: mostriamo l'ID.
-                    val useProductNames = level3 == null && rule.level3Id == product.level3Id
-                    categoryNames[rule.id] = level3?.name
-                        ?: product.level3Name.takeIf { useProductNames }
-                        ?: "#${rule.level3Id}"
-                    categoryPaths[rule.id] = if (useProductNames) {
-                        listOfNotNull(
-                            product.level1Name,
-                            product.level2Name,
-                            product.level3Name,
-                        ).joinToString(" > ").ifBlank { categoryNames.getValue(rule.id) }
-                    } else {
-                        listOfNotNull(level1?.name, level2?.name, level3?.name)
-                            .joinToString(" > ")
-                            .ifBlank { categoryNames.getValue(rule.id) }
-                    }
-                }
-
-                // Ricerca combinata: espressione, nome prodotto o categoria.
-                val query = current.query.trim()
-                val filtered = if (query.isEmpty()) {
-                    validRules
+            combine(
+                resolvedCatalogFlow,
+                _searchQuery,
+                _snackbarState,
+                dialogState,
+            ) { snapshot, rawQuery, (snackbarId, snackbar), (dialogOpen, deleteRule, editingRule) ->
+                val normalizedQuery = ProductNameNormalizer.normalize(rawQuery)
+                val filtered = if (normalizedQuery.isEmpty()) {
+                    snapshot.validRules
                 } else {
-                    validRules.filter { rule ->
-                        val productName = productNames[rule.productId].orEmpty()
-                        val categoryName = categoryNames[rule.id].orEmpty()
-                        val categoryPath = categoryPaths[rule.id].orEmpty()
-                        rule.userExpression.contains(query, ignoreCase = true) ||
-                            productName.contains(query, ignoreCase = true) ||
-                            categoryName.contains(query, ignoreCase = true) ||
-                            categoryPath.contains(query, ignoreCase = true)
+                    snapshot.validRules.filter { rule ->
+                        val productName = snapshot.productNames[rule.productId].orEmpty()
+                        val categoryName = snapshot.categoryNames[rule.id].orEmpty()
+                        val categoryPath = snapshot.categoryPaths[rule.id].orEmpty()
+                        ProductNameNormalizer.normalize(rule.userExpression).contains(normalizedQuery) ||
+                            ProductNameNormalizer.normalize(productName).contains(normalizedQuery) ||
+                            ProductNameNormalizer.normalize(categoryName).contains(normalizedQuery) ||
+                            ProductNameNormalizer.normalize(categoryPath).contains(normalizedQuery)
                     }
                 }
 
                 LearnedRulesUiState(
-                    rules = validRules,
+                    rules = snapshot.validRules,
                     filteredRules = filtered,
-                    searchQuery = current.query,
+                    searchQuery = rawQuery,
                     isEmpty = filtered.isEmpty(),
                     isDeleteDialogOpen = dialogOpen,
                     ruleToDelete = deleteRule,
                     editingRule = editingRule,
-                    snackbarMessage = current.snackbar,
-                    productNames = productNames,
-                    categoryNames = categoryNames,
-                    categoryPaths = categoryPaths,
-                    categoryOptions = categoryOptions,
+                    snackbarMessage = snackbar,
+                    snackbarId = snackbarId,
+                    productNames = snapshot.productNames,
+                    categoryNames = snapshot.categoryNames,
+                    categoryPaths = snapshot.categoryPaths,
+                    categoryOptions = snapshot.categoryOptions,
                 )
             }.distinctUntilChanged().collect { state ->
                 _uiState.value = state
             }
         }
+    }
+
+    private suspend fun resolveCatalogSnapshot(
+        rules: List<LearnedRule>,
+        taxonomy: List<TaxonomyLevel>,
+    ): ResolvedCatalogSnapshot {
+        val level1ById = taxonomy
+            .filterIsInstance<TaxonomyLevel.Level1>()
+            .associateBy { it.id }
+        val level2ById = taxonomy
+            .filterIsInstance<TaxonomyLevel.Level2>()
+            .associateBy { it.id }
+        val level3ById = taxonomy
+            .filterIsInstance<TaxonomyLevel.Level3>()
+            .associateBy { it.id }
+
+        val categoryOptions = level3ById.values
+            .sortedBy { level3 ->
+                val level2 = level2ById[level3.level2Id]
+                val level1 = level2?.let { level1ById[it.level1Id] }
+                ProductNameNormalizer.normalize(
+                    listOfNotNull(
+                        level1?.name,
+                        level2?.name,
+                        level3.name,
+                    ).joinToString(" "),
+                )
+            }
+            .map { level3 ->
+                val level2 = level2ById[level3.level2Id]
+                val level1 = level2?.let { level1ById[it.level1Id] }
+                CategoryOption(
+                    id = level3.id,
+                    label = listOfNotNull(level1?.name, level2?.name, level3.name)
+                        .joinToString(" > "),
+                )
+            }
+
+        val productNames = mutableMapOf<Long, String>()
+        val categoryNames = mutableMapOf<String, String>()
+        val categoryPaths = mutableMapOf<String, String>()
+        val products = mutableMapOf<Long, CanonicalProduct?>()
+        val validRules = mutableListOf<LearnedRule>()
+
+        for (rule in rules) {
+            val product = if (products.containsKey(rule.productId)) {
+                products[rule.productId]
+            } else {
+                catalogRepository.getById(rule.productId).also {
+                    products[rule.productId] = it
+                }
+            } ?: continue
+
+            validRules += rule
+            productNames[rule.productId] = product.name
+
+            val level3 = level3ById[rule.level3Id]
+            val level2 = level3?.let { level2ById[it.level2Id] }
+            val level1 = level2?.let { level1ById[it.level1Id] }
+            val useProductNames = level3 == null && rule.level3Id == product.level3Id
+            categoryNames[rule.id] = level3?.name
+                ?: product.level3Name.takeIf { useProductNames }
+                ?: "#${rule.level3Id}"
+            categoryPaths[rule.id] = if (useProductNames) {
+                listOfNotNull(
+                    product.level1Name,
+                    product.level2Name,
+                    product.level3Name,
+                ).joinToString(" > ").ifBlank { categoryNames.getValue(rule.id) }
+            } else {
+                listOfNotNull(level1?.name, level2?.name, level3?.name)
+                    .joinToString(" > ")
+                    .ifBlank { categoryNames.getValue(rule.id) }
+            }
+        }
+
+        return ResolvedCatalogSnapshot(
+            validRules = validRules,
+            productNames = productNames,
+            categoryNames = categoryNames,
+            categoryPaths = categoryPaths,
+            categoryOptions = categoryOptions,
+        )
     }
 
     fun onSearchQueryChange(query: String) {
@@ -188,9 +204,9 @@ class LearnedRulesViewModel(
         viewModelScope.launch {
             try {
                 learnedRuleManager.deactivate(rule.id)
-                _snackbarMessage.value = "Regola disattivata"
+                showSnackbar("Regola disattivata")
             } catch (e: Exception) {
-                _snackbarMessage.value = "Errore durante la disattivazione"
+                showSnackbar("Errore durante la disattivazione")
             }
         }
     }
@@ -199,9 +215,9 @@ class LearnedRulesViewModel(
         viewModelScope.launch {
             try {
                 learnedRuleManager.reactivate(rule.id)
-                _snackbarMessage.value = "Regola riattivata"
+                showSnackbar("Regola riattivata")
             } catch (e: Exception) {
-                _snackbarMessage.value = "Errore durante la riattivazione"
+                showSnackbar("Errore durante la riattivazione")
             }
         }
     }
@@ -221,10 +237,10 @@ class LearnedRulesViewModel(
             try {
                 _editingRule.value?.let { rule ->
                     learnedRuleManager.update(rule.id, level3Id = newLevel3Id)
-                    _snackbarMessage.value = "Categoria aggiornata"
+                    showSnackbar("Categoria aggiornata")
                 }
             } catch (e: Exception) {
-                _snackbarMessage.value = "Errore durante l'aggiornamento"
+                showSnackbar("Errore durante l'aggiornamento")
             }
             _editingRule.value = null
         }
@@ -244,10 +260,10 @@ class LearnedRulesViewModel(
             try {
                 _ruleToDelete.value?.let { rule ->
                     learnedRuleManager.delete(rule.id)
-                    _snackbarMessage.value = "Regola eliminata"
+                    showSnackbar("Regola eliminata")
                 }
             } catch (e: Exception) {
-                _snackbarMessage.value = "Errore durante l'eliminazione"
+                showSnackbar("Errore durante l'eliminazione")
             }
             _isDeleteDialogOpen.value = false
             _ruleToDelete.value = null
@@ -260,13 +276,18 @@ class LearnedRulesViewModel(
     }
 
     fun clearSnackbar() {
-        _snackbarMessage.value = null
+        _snackbarState.value = _snackbarState.value.first to null
     }
 
-    private data class Content(
-        val rules: List<LearnedRule>,
-        val taxonomy: List<TaxonomyLevel>,
-        val query: String,
-        val snackbar: String?,
+    private fun showSnackbar(message: String) {
+        _snackbarState.value = (nextSnackbarId++) to message
+    }
+
+    private data class ResolvedCatalogSnapshot(
+        val validRules: List<LearnedRule>,
+        val productNames: Map<Long, String>,
+        val categoryNames: Map<String, String>,
+        val categoryPaths: Map<String, String>,
+        val categoryOptions: List<CategoryOption>,
     )
 }
