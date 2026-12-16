@@ -1,6 +1,7 @@
 package it.togo.app.core
 
 import android.util.Log
+import it.togo.app.BuildConfig
 
 /**
  * Logger unico dell'app.
@@ -17,7 +18,7 @@ object TogoLog {
     const val TAG: String = "Togo"
 
     fun d(message: String) {
-        Log.d(TAG, message)
+        if (BuildConfig.DEBUG) Log.d(TAG, message)
     }
 
     fun i(message: String) {

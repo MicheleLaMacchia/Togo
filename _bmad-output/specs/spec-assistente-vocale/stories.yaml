@@ -6,8 +6,8 @@
     nel dominio per riuso UI e TTS come definito in CAP-1, CAP-4 e brownfield.md.
     Aggiungere StandardUnit.PIECE in coda ai gruppi mancanti di ProductUnitResolver e
     riallineare ProductAttribute.forLevel3 ai nomi L3 correnti del catalogo, con test JVM.
-  spec_checkpoint: false
-  done_checkpoint: false
+  spec_checkpoint: true
+  done_checkpoint: true
 - id: "2"
   title: Motore conversazionale VoiceDialogEngine e risoluzione duplicati nel dominio
   description: >-
@@ -16,8 +16,8 @@
     default PIECE, skip o basta, conferma unica "Confermi di aggiungere...?" e
     duplicati integrati. Coprire tutte le transizioni, i retry di silenzio e il
     vocabolario italiano con test unitari JVM senza dipendenze Android.
-  spec_checkpoint: false
-  done_checkpoint: false
+  spec_checkpoint: true
+  done_checkpoint: true
 - id: "3"
   title: Gateway Android TextToSpeech e SpeechRecognizer in-app con fallback
   description: >-
@@ -25,8 +25,8 @@
     AudioFocus, mutua esclusione anti-eco TTS/STT, modalita muto e fallback automatico a
     RecognizerIntent per CAP-1 e i vincoli di SPEC.md. Configurare eventuale query di
     RecognitionService senza permesso INTERNET, registrare i moduli Koin e verificare KoinModuleTest.
-  spec_checkpoint: false
-  done_checkpoint: false
+  spec_checkpoint: true
+  done_checkpoint: true
 - id: "4"
   title: Pannello VoiceAssistantSheet, handoff NewProductForm e integrazione Spesa
   description: >-
@@ -35,8 +35,8 @@
     disambiguazione/duplicati, controlli touch e conformita DarkModeTokenUsageTest e
     TalkBack. Cablare su ActiveListScreen il salvataggio con AssignCanonicalCategoryUseCase e
     l'handoff diretto a NewProductForm precompilato sui prodotti non categorizzati.
-  spec_checkpoint: false
-  done_checkpoint: false
+  spec_checkpoint: true
+  done_checkpoint: true
 - id: "5"
   title: Test di regressione E2E Robolectric e pulizia codice vocale obsoleto
   description: >-
@@ -45,5 +45,5 @@
     disambiguazione, conferma si/no, duplicato vocale, handoff a NewProductForm e muto.
     Rimuovere i vecchi VoiceBottomSheet e VoiceConfirmationSheet sostituiti e verificare
     che l'intera suite di test e assembleDebug passino senza regressioni.
-  spec_checkpoint: false
-  done_checkpoint: false
+  spec_checkpoint: true
+  done_checkpoint: true

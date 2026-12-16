@@ -160,9 +160,6 @@ sealed interface UiEvent {
     /** Spunta/ripristina una voce */
     data class CheckOff(val itemId: String, val isChecked: Boolean) : UiEvent
 
-    /** Testo confermato dalla cattura vocale. */
-    data class VoiceCommand(val text: String) : UiEvent
-
     /** Elimina voce (swipe) */
     data class DeleteItem(val itemId: String) : UiEvent
 

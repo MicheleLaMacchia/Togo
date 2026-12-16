@@ -2,7 +2,7 @@
 title: "PRD: TOGO"
 status: final
 created: 2026-09-20
-updated: 2026-09-20
+updated: 2026-12-16
 ---
 
 # PRD: TOGO
@@ -39,10 +39,10 @@ Nel tempo TOGO potrà evolvere verso più liste, condivisione e collaborazione f
 
 - **UJ-1. Mike registra ciò che sta finendo senza interrompersi.**
   - **Persona e contesto:** Mike è a casa, ha le mani impegnate e si accorge che manca un prodotto.
-  - **Stato iniziale:** la lista unica “Spesa” esiste; il telefono e il servizio vocale disponibili possono ricevere il comando.
-  - **Percorso:** Mike pronuncia un comando per un prodotto; TOGO interpreta prodotto, quantità, unità e categoria; TOGO conferma brevemente quando il risultato è chiaro oppure chiede solo i dati mancanti; Mike conferma o annulla.
-  - **Climax:** la voce corretta appare nella categoria prevista, senza duplicare una voce esistente senza consenso.
-  - **Risoluzione:** la lista è aggiornata; in caso di errore, ambiguità o annullamento la lista resta invariata.
+  - **Stato iniziale:** la lista “Spesa” esiste; il microfono del telefono e i servizi vocali Android (`SpeechRecognizer` / `TextToSpeech`, o `RecognizerIntent` come fallback) sono disponibili.
+  - **Percorso:** Mike pronuncia un prodotto o comando parziale (es. *"aggiungi la pizza"*); se il prodotto è in catalogo, TOGO guida un breve dialogo vocale chiedendo solo i dati mancanti (quantità, unità con default `unità/pezzi` se omessa, attributi opzionali) fino alla conferma unica (*"Confermi di aggiungere …?"*). Se il prodotto non è categorizzato, TOGO lo comunica e apre la scheda manuale completa di categorizzazione.
+  - **Climax:** alla conferma di Mike, la voce appare ordinata nella categoria prevista senza duplicare voci esistenti senza consenso.
+  - **Risoluzione:** la lista è aggiornata; in caso di errore, ambiguità o annullamento ("no"/"annulla") la lista resta invariata.
 
 - **UJ-2. Mike usa la lista durante la spesa.**
   - **Persona e contesto:** Mike è al supermercato e consulta TOGO per completare la spesa.
@@ -176,7 +176,7 @@ L’utente può aggiungere un Prodotto canonico non presente scegliendo una Cate
 
 - Il nuovo Prodotto canonico richiede nome e Categoria canonica; i sinonimi sono facoltativi e vengono aggiunti solo quando verificati.
 - Un nuovo Livello 3 richiede conferma esplicita, un controllo di possibili duplicati e non può creare un nuovo Livello 1 o Livello 2 nell’MVP.
-- Le categorie personalizzate e le Regole apprese sono modificabili o eliminabili dall’utente.
+- Le categorie personalizzate (`Le mie categorie` in Impostazioni), i prodotti creati dall’utente (`I miei prodotti`), gli attributi personalizzati (`Marche e varianti`) e le Regole apprese sono consultabili, rinominabili o eliminabili in sicurezza dall’utente.
 
 #### FR-13: Attributi del prodotto
 
@@ -190,9 +190,9 @@ TOGO può associare gli Attributi prodotto minimi alla Famiglia prodotto, propon
 - Gli attributi non cambiano Livello 1, Livello 2 o Livello 3 senza una scelta esplicita dell’utente.
 - La presenza o assenza della Marca non crea automaticamente una Famiglia prodotto diversa.
 
-### 4.2 Lista attiva e inserimento manuale
+### 4.2 Lista attiva, azioni e inserimento manuale
 
-TOGO deve offrire una sola Lista attiva denominata “Spesa” nell’MVP. L’inserimento manuale deve permettere di scegliere o cercare il Prodotto canonico, impostare Categoria canonica, Quantità normalizzata e Unità. La tassonomia MVP è composta dai quattro passaggi definiti nel glossario; l’eventuale ridisegno visuale UX non può cambiare questa struttura senza una decisione di prodotto esplicita.
+TOGO offre due viste principali nel pager orizzontale: **Spesa** (pagina iniziale) e **Da fare** (*Cose da fare*). L’inserimento manuale dei prodotti permette di scegliere o cercare il Prodotto canonico, impostare Categoria canonica, Quantità normalizzata e Unità (o creare inline un nuovo prodotto/Livello 3 tramite `NewProductForm`). La tassonomia MVP mantiene i quattro passaggi definiti nel glossario.
 
 #### FR-1: Creazione della voce manuale
 
@@ -207,7 +207,7 @@ L’utente può aggiungere una Voce alla Lista attiva indicando una Famiglia pro
 
 #### FR-2: Visualizzazione e ordinamento
 
-L’utente può consultare la Lista attiva raggruppata per Categoria canonica secondo un ordine standard. L’ordine delle categorie segue quello definito nella tassonomia di §4.1; all’interno di ciascuna categoria i Prodotti canonici sono ordinati alfabeticamente per nome.
+L’utente può consultare la Lista attiva raggruppata per Categoria canonica secondo un ordine standard. L’ordine delle categorie segue quello definito nella tassonomia di §4.1 (con fallback `"Alimentari da classificare"` per voci importate non ancora classificate); all’interno di ciascuna categoria i Prodotti canonici sono ordinati alfabeticamente per nome.
 
 **Conseguenze verificabili:**
 
@@ -216,20 +216,20 @@ L’utente può consultare la Lista attiva raggruppata per Categoria canonica se
 
 ### 4.3 Cattura vocale e interpretazione
 
-La voce serve principalmente ad aggiungere un Prodotto canonico per volta. Per l’MVP il percorso raccomandato è un pulsante microfono dentro TOGO che usa il riconoscimento vocale Android impostato su `it-IT`; il testo riconosciuto viene poi interpretato dal parser locale. La piattaforma Android espone `RecognizerIntent` con lingua esplicita e risultati di riconoscimento, ma il riconoscimento può usare servizi remoti e non deve essere considerato offline. App Actions resta un’integrazione opzionale: può aprire l’app o funzioni compatibili, ma i Custom Intent sono documentati come limitati a `en-US`, quindi non sono una base affidabile per il comando libero italiano dell’MVP.
+La voce serve principalmente ad aggiungere un Prodotto canonico per volta tramite un dialogo guidato senza digitazione manuale. Il percorso principale usa il microfono interno in-app (`InAppSpeechRecognizerGateway`, `android.speech.SpeechRecognizer` con lingua `it-IT`) abbinato a `TextToSpeech` (`AndroidTextToSpeechGateway`) gestito dalla macchina a stati pura `VoiceDialogEngine`, con fallback automatico a `RecognizerIntent` (`AndroidVoiceRecognitionGateway`) quando il riconoscimento in-app non è disponibile. Il riconoscimento può appoggiarsi ai servizi vocali di sistema/online Android e non deve essere considerato offline. App Actions resta un’integrazione opzionale limitata a `en-US` e non è il percorso primario dell’MVP.
 
-#### FR-3: Aggiunta vocale di un prodotto
+#### FR-3: Aggiunta vocale conversazionale di un prodotto
 
-L’utente può inviare un comando vocale relativo a un singolo prodotto da aggiungere alla Lista attiva. Il comando deve contenere Famiglia prodotto/Prodotto canonico, valore numerico e Unità, in qualunque ordine naturale; Marca, Variante e altri Attributi prodotto sono opzionali. Se manca uno dei dati obbligatori, TOGO deve chiederlo prima di salvare.
+L’utente può avviare l’assistente vocale e pronunciare un prodotto o comando parziale (es. *"aggiungi la pizza"*) o completo per la Lista attiva; Marca, Variante e Conservazione/preparazione restano opzionali. Se il prodotto è già categorizzato ma mancano dettagli, TOGO interroga l’utente turno per turno fino alla conferma finale.
 
 **Conseguenze verificabili:**
 
-- TOGO interpreta Famiglia prodotto, valore numerico e Unità anche quando sono pronunciati in ordine diverso.
-- A partire dal prodotto riconosciuto, TOGO completa Livello 1, Livello 2, Livello 3 e Categoria canonica dal Catalogo prodotti.
-- TOGO riconosce gli Attributi prodotto pertinenti pronunciati dall’utente e li mostra nella conferma.
-- Per un comando chiaro, TOGO restituisce una conferma breve e aggiorna la lista.
-- Se il prodotto non è presente nel Catalogo, TOGO non salva una Voce non classificata: propone l’aggiunta guidata del nuovo Prodotto canonico e richiede Livello 1, Livello 2 e Livello 3 prima del salvataggio.
-- Se mancano dati necessari o l’interpretazione è ambigua, TOGO chiede un chiarimento mirato senza aggiungere una Voce parziale.
+- TOGO interpreta Famiglia prodotto, valore numerico, Unità e attributi anche quando pronunciati in ordine naturale o raccolti su più turni di dialogo (`VoiceDialogEngine`).
+- A partire dal prodotto riconosciuto (con eventuale disambiguazione vocale/touch), TOGO completa Livello 1, Livello 2, Livello 3 e Categoria canonica dal Catalogo prodotti.
+- Se manca l’Unità e l’utente non la specifica nel turno dedicato (o dice *"salta"* / *"basta"*), TOGO applica il default `unità/pezzi` (`StandardUnit.PIECE`); gli attributi opzionali restano saltabili vocalmente o via chip touch.
+- Prima di salvare, la voce riepiloga l’elemento completo (*"Confermi di aggiungere …?"*) e attende conferma esplicita (*"sì"* / *"conferma"* o tocco), chiudendo con `"Aggiunto"` dopo il salvataggio (o gestendo eventuali duplicati rilevati in lista).
+- Se il prodotto non è categorizzato nel Catalogo, TOGO lo comunica e non salva una Voce orfana: apre direttamente la scheda manuale completa di categorizzazione (`NewProductForm` in `AddItemBottomSheet`) precompilata con i termini pronunciati.
+- Se l’utente dice *"no"* / *"annulla"* o abbandona, il foglio si chiude senza modifiche.
 
 #### FR-4: Conferma e annullamento vocale
 
@@ -241,7 +241,7 @@ L’utente può confermare o annullare un’operazione vocale pendente.
 - Un comando non riconosciuto o interrotto non crea una Voce parziale.
 - Le operazioni rischiose non vengono eseguite silenziosamente.
 
-**Fuori scope:** comandi multi-prodotto atomici, wake word proprietario e riconoscimento vocale offline.
+**Fuori scope:** comandi multi-prodotto atomici, wake word proprietario, AI conversazionale esterna/remota e riconoscimento vocale garantito offline.
 
 ### 4.4 Categorie, normalizzazione e duplicati
 
@@ -256,7 +256,7 @@ TOGO assegna ogni Prodotto canonico a una Categoria canonica unica e coerente.
 - Lo stesso Prodotto canonico non viene mostrato in più categorie principali contemporaneamente.
 - Se la categoria non è sufficientemente certa, TOGO chiede conferma o permette la correzione.
 - Le categorie corrette dall’utente possono essere riutilizzate nelle interpretazioni successive.
-- Una Regola appresa non sovrascrive una scelta esplicita appena fatta dall’utente; la correzione corrente prevale e può aggiornare la regola solo con conferma.
+- Una Regola appresa non sovrascrive una scelta esplicita appena fatta dall’utente; la correzione corrente prevale e può aggiornare la regola indicizzata per coppia `(user_expression, product_id)` solo con conferma.
 - La correzione viene mostrata come una modifica esplicita della Categoria canonica e può essere annullata.
 - Dopo la correzione TOGO propone in modo non invasivo: “Ricordo questa scelta per i prossimi inserimenti?”; solo la conferma esplicita crea una Regola appresa.
 - La sezione “Regole apprese” mostra espressione, Prodotto canonico, Categoria canonica e data dell’ultima applicazione; ogni regola può essere modificata, disattivata o eliminata.
@@ -313,20 +313,21 @@ L’utente può selezionare un elemento dello Storico e riaggiungerlo alla Lista
 - Il riutilizzo conserva Categoria canonica e dati strutturati disponibili.
 - Il controllo dei Duplicati potenziali viene applicato anche al riaggiunta.
 
-### 4.6 Condivisione testuale
+### 4.6 Condivisione testuale e importazione
 
-TOGO può condividere la sola Lista attiva attraverso i meccanismi Android disponibili.
+TOGO può condividere le voci attive (prodotti di **Spesa** e/o attività di **Da fare**) attraverso lo Share Sheet Android e reimportare liste testuali strutturate da Impostazioni (`Importa lista`).
 
 #### FR-10: Condivisione della lista
 
-L’utente può generare e condividere un testo della Lista attiva raggruppato per Categoria canonica.
+L’utente può generare e condividere un testo della lista attiva raggruppato per Categoria canonica e/o blocco `[DA FARE]`.
 
 **Conseguenze verificabili:**
 
-- Il testo è leggibile anche senza TOGO e contiene una riga per ogni Voce, senza aggregare voci diverse.
-- Sono inclusi solo i prodotti ancora da acquistare.
+- Il dialogo consente di scegliere `Solo spesa`, `Solo azioni` o `Entrambe` con relativi conteggi.
+- Il testo è leggibile anche senza TOGO e contiene una riga per ogni Voce (inclusi eventuali marca, variante e stato di conservazione) e per ogni azione attiva; le voci importate o prive di categoria usano `"Alimentari da classificare"` come fallback.
+- Sono inclusi solo i prodotti e le azioni non ancora spuntati.
 - Lo Storico e le personalizzazioni private non vengono condivisi.
-- Se la Lista attiva è vuota, TOGO mostra uno stato vuoto e non genera una condivisione fuorviante.
+- Se entrambe le liste sono vuote, TOGO mostra *"Non c'è nulla da condividere."* e non apre il dialogo.
 
 ### 4.7 Contributi al catalogo centrale (evoluzione)
 
@@ -425,7 +426,7 @@ La ricerca ha identificato GS1 Italy Immagino come fonte italiana ampia e strutt
 - Database centrale alimentato dagli utenti e sincronizzazione tra dispositivi: evoluzione successiva, non dipendenza dell’MVP.
 - Importazione o pubblicazione automatica verso Open Food Facts, GS1 o altre fonti esterne: fuori scope; il catalogo MVP è autonomo e le aggiunte appartengono al catalogo locale o al futuro Catalogo centrale TOGO.
 - Revisione, classificazione o moderazione assistita da AI: fuori scope MVP; da valutare solo insieme al futuro processo di governance del Catalogo centrale.
-- Backup/import tramite file: rinviato per mantenere piccolo il primo rilascio.
+- Backup cloud o esportazione/importazione su file strutturati esterni: rinviati (l’app include però l’importazione testuale locale copia/incolla da Impostazioni → `Importa lista`).
 - Reminder, Calendar e Tasks: il Brief corrente li considera fuori dal perimetro MVP; da rivalutare separatamente.
 - AI remota, personalizzazione remota e speech offline: non necessari per validare il nucleo.
 - Prezzi, scontrini, confezioni commerciali e confronto costi: linea di evoluzione futura.

@@ -57,7 +57,6 @@ class VoicePrivacyAuditTest {
         "app/src/main/java/it/togo/app/presentation/voice",
         "app/src/main/java/it/togo/app/domain/voice",
         "app/src/main/java/it/togo/app/domain/parser",
-        "app/src/main/java/it/togo/app/domain/usecase/ParseVoiceCommandUseCase.kt",
         "app/src/main/java/it/togo/app/presentation/activelist/ActiveListScreen.kt",
     )
 

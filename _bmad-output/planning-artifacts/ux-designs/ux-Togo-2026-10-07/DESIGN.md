@@ -3,10 +3,11 @@ name: Togo
 description: Local-first Android shopping list app. High-Contrast Utility, minimal, fast in-store scanning, touch-first.
 status: final
 created: 2026-10-07
-updated: 2026-11-05
+updated: 2026-12-16
 sources:
   - _bmad-output/specs/spec-cose-da-fare/SPEC.md
   - _bmad-output/specs/spec-cose-da-fare/brownfield.md
+  - _bmad-output/specs/spec-assistente-vocale/SPEC.md
 colors:
   surface-base: '#FFFFFF'
   surface-subtle: '#F8FAFC'
@@ -281,14 +282,12 @@ TOGO adotta un'elevazione minima e strutturale (**Flat + Crisp Strokes**):
 - Contiene gli articoli spuntati durante la sessione corrente.
 - In fondo alla sezione espansa compare il pulsante primario largo `Concludi spesa`.
 
-### 7.4 Bottom Sheet Vocale (`voice-sheet`)
-- Pannello snello che sale dal fondo occupando circa il 45% dello schermo.
-- Parte superiore: animazione d'onda o icona microfono attiva con stato `In ascolto...`.
-- Parte centrale: testo trascritto in tempo reale in corsivo, seguito dalla card di scomposizione strutturata:
-  - Nome: `Latte parzialmente scremato`
-  - Quantità: `2 l`
-  - Categoria: `Banco Frigo / Latticini` (con icona penna per modifica rapida)
-- Azioni inferiori: Pulsante largo nero `{colors.accent-action}` `Conferma e aggiungi`, affiancato o sovrastante `Annulla`.
+### 7.4 Pannello Assistente Vocale (`VoiceAssistantSheet`, token `voice-sheet`)
+- Bottom sheet conversazionale ad alto contrasto guidato da `VoiceDialogEngine`:
+  - **Intestazione:** stato del turno vocale (`In ascolto…`, `Sto parlando…`, domanda corrente) e toggle microfono/audio (modalità muto persistente in sessione).
+  - **Corpo:** prompt corrente pronunciato via TTS, trascrizione live dell'utente e card di riepilogo incrementale (prodotto, quantità/unità con default `pz` se omessa, eventuali marca/variante/conservazione e categoria).
+  - **Disambiguazione / Duplicati inline:** in caso di sinonimi multipli o duplicato in lista attiva, mostra chip/pulsanti touch immediati accanto al riconoscimento vocale senza uscire dal pannello.
+- **Azioni inferiori:** nella fase di conferma mostra il prompt *"Confermi di aggiungere …?"* con primario nero `{colors.accent-action}` (`Conferma e aggiungi` / comando vocale *"Sì"*) e secondari (`Annulla`, `Modifica a mano` per handoff diretto a `NewProductForm` / `AddItemBottomSheet`).
 
 ### 7.5 Dialog Risoluzione Duplicati (`duplicate-modal`)
 - Finestra modale centrata ad alto contrasto.
@@ -355,12 +354,17 @@ TOGO adotta un'elevazione minima e strutturale (**Flat + Crisp Strokes**):
 | Riga Azione | action-row | §4.7 | todo-page.html |
 | Header di Categoria | category-header | §7.2 | todo-page.html |
 | Foglio Azione | action-sheet | §4.9 | action-sheet.html |
-| Bottom Sheet Vocale | voice-sheet | §4.4 | voice-sheet.html |
+| Assistente Vocale (`VoiceAssistantSheet`) | voice-sheet | §4.4 | voice-sheet.html |
 | Dialog Duplicati | duplicate-dialog | §4.5 | duplicate-dialog.html |
 | Dialog Concludi Attività | conclude-dialog | §4.8 / §7.10 | conclude-dialog.html |
 | Dialog Condivisione | share-dialog | §4.10 / §7.11 | share-dialog.html |
 | FAB Vocale | voice-fab | §4.4 | — |
 | FAB Azione (+) | fab-action | §4.6 | todo-page.html |
+
+### 7.14 Note su campi testuali, form nuovo prodotto e Impostazioni
+- **Campi di testo (`OutlinedTextField`):** usano esclusivamente l'evidenziazione focus nativa Material 3 del tema senza bordi/box esterni `focusRing`, così da evitare falsi contorni blu o disturbi sul cursore su dispositivi reali (il token `{colors.focus-ring}` resta riservato ai controlli cliccabili personalizzati).
+- **Nuovo prodotto / categoria (`NewProductForm`):** integrato direttamente in `AddItemBottomSheet` senza wizard esterno separato; precompilabile tramite handoff da `VoiceAssistantSheet`.
+- **Impostazioni (`SettingsScreen`):** espone *Le mie categorie* (`UserCategoriesScreen`), *I miei prodotti* (`UserProductsScreen`), *Marche e varianti* (`UserAttributesScreen`), *Regole apprese* (`LearnedRulesScreen`), *Importa lista* (`ImportListScreen`) e *Informazioni su TOGO* (`AboutScreen`).
 
 ---
 

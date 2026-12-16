@@ -1,53 +1,9 @@
 package it.togo.app.domain.voice
 
 /**
- * Azione di recupero da un errore vocale.
- */
-sealed interface VoiceRecoveryAction {
-
-    /** Ritenta il riconoscimento vocale */
-    data object Retry : VoiceRecoveryAction
-
-    /** Torna all'input manuale */
-    data object UseManualInput : VoiceRecoveryAction
-
-    /** Guida l'utente alle impostazioni di sistema */
-    data object OpenSettings : VoiceRecoveryAction
-
-    /** Nessuna azione disponibile */
-    data object NoAction : VoiceRecoveryAction
-}
-
-/**
- * Mappa [ErrorCode] a [VoiceRecoveryAction] appropriata.
+ * Policy di retry e messaggi utente per gli errori vocali.
  */
 object VoiceErrorRecovery {
-
-    /**
-     * Determina l'azione di recupero per un errore specifico.
-     *
-     * @param code errore riscontrato
-     * @param attempt numero del tentativo corrente (1-based)
-     * @param maxAttempts numero massimo di tentativi
-     * @return azione di recupero consigliata
-     */
-    fun getRecoveryAction(
-        code: ErrorCode,
-        attempt: Int = 1,
-        maxAttempts: Int = 3
-    ): VoiceRecoveryAction = when (code) {
-        ErrorCode.MISSING_PERMISSION -> VoiceRecoveryAction.OpenSettings
-        ErrorCode.NOT_AVAILABLE -> VoiceRecoveryAction.UseManualInput
-        ErrorCode.NETWORK_ERROR,
-        ErrorCode.RECOGNIZER_ERROR,
-        ErrorCode.AUDIO_ERROR,
-        ErrorCode.CLIENT_BUSY -> if (attempt < maxAttempts) {
-            VoiceRecoveryAction.Retry
-        } else {
-            VoiceRecoveryAction.UseManualInput
-        }
-        ErrorCode.UNKNOWN -> VoiceRecoveryAction.Retry
-    }
 
     /**
      * Verifica se l'errore permette retry.

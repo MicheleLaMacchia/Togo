@@ -13,7 +13,6 @@ import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import it.togo.app.MainViewModel
 import it.togo.app.di.databaseModule
 import it.togo.app.di.domainModule
 import it.togo.app.di.presentationModule
@@ -45,14 +44,6 @@ class KoinModuleTest {
     }
 
     @Test
-    fun `MainViewModel resolved via Koin`() {
-        val viewModel = GlobalContext.get().get<MainViewModel>()
-
-        assertNotNull("MainViewModel istanziato", viewModel)
-        assertTrue("MainViewModel è ViewModel", viewModel is androidx.lifecycle.ViewModel)
-    }
-
-    @Test
     fun `LearnedRulesViewModel e registrato nel modulo Koin`() {
         val vm = GlobalContext.get().get<it.togo.app.presentation.rules.LearnedRulesViewModel>()
 
@@ -66,13 +57,6 @@ class KoinModuleTest {
 
         assertNotNull("AddItemViewModel risolto via Koin", vm)
         assertTrue("AddItemViewModel è ViewModel", vm is androidx.lifecycle.ViewModel)
-    }
-
-    @Test
-    fun `SearchViewModel e registrato nel modulo Koin`() {
-        val vm = GlobalContext.get().get<it.togo.app.presentation.search.SearchViewModel>()
-
-        assertNotNull("SearchViewModel risolto via Koin", vm)
     }
 
     @Test

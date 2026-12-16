@@ -51,13 +51,11 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
@@ -66,8 +64,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -87,7 +83,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
@@ -122,131 +117,6 @@ import it.togo.app.ui.theme.togoTypography
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-internal enum class ShareSelection {
-    SHOPPING,
-    ACTIONS,
-    BOTH,
-}
-
-internal fun buildShareIntent(
-    selection: ShareSelection,
-    shoppingText: String,
-    actionsText: String,
-): Intent {
-    val subject = when (selection) {
-        ShareSelection.SHOPPING -> "Lista spesa TOGO"
-        ShareSelection.ACTIONS -> "Cose da fare TOGO"
-        ShareSelection.BOTH -> "Lista spesa e cose da fare TOGO"
-    }
-    val sharedText = when (selection) {
-        ShareSelection.SHOPPING -> shoppingText
-        ShareSelection.ACTIONS -> actionsText
-        ShareSelection.BOTH -> listOf(shoppingText, actionsText)
-            .filter { it.isNotBlank() }
-            .joinToString("\n\n")
-    }
-    return Intent(Intent.ACTION_SEND)
-        .setType("text/plain")
-        .putExtra(Intent.EXTRA_TEXT, sharedText)
-        .putExtra(Intent.EXTRA_SUBJECT, subject)
-}
-
-@Composable
-internal fun ShareSelectionDialog(
-    page: ActiveListPage,
-    shoppingCount: Int,
-    actionsCount: Int,
-    onDismiss: () -> Unit,
-    onShare: (ShareSelection) -> Unit,
-) {
-    var selected by androidx.compose.runtime.saveable.rememberSaveable(page) {
-        mutableStateOf(
-            if (page == ActiveListPage.SHOPPING) ShareSelection.SHOPPING else ShareSelection.ACTIONS,
-        )
-    }
-    val shoppingEnabled = shoppingCount > 0
-    val actionsEnabled = actionsCount > 0
-    val bothEnabled = shoppingEnabled && actionsEnabled
-    // Il default resta la pagina corrente, anche se vuota. La conferma richiede
-    // una scelta disponibile, ricalcolata a ogni aggiornamento dei conteggi.
-    val selectedEnabled = when (selected) {
-        ShareSelection.SHOPPING -> shoppingEnabled
-        ShareSelection.ACTIONS -> actionsEnabled
-        ShareSelection.BOTH -> bothEnabled
-    }
-
-    AlertDialog(
-        modifier = dialogAccessibilityModifier("Cosa vuoi condividere?"),
-        onDismissRequest = onDismiss,
-        title = { Text("Cosa vuoi condividere?") },
-        text = {
-            Column(Modifier.selectableGroup()) {
-                ShareSelectionOption(
-                    text = "Solo spesa ($shoppingCount)",
-                    selected = selected == ShareSelection.SHOPPING,
-                    enabled = shoppingEnabled,
-                    onClick = { selected = ShareSelection.SHOPPING },
-                )
-                ShareSelectionOption(
-                    text = "Solo azioni ($actionsCount)",
-                    selected = selected == ShareSelection.ACTIONS,
-                    enabled = actionsEnabled,
-                    onClick = { selected = ShareSelection.ACTIONS },
-                )
-                ShareSelectionOption(
-                    text = "Entrambe (${shoppingCount + actionsCount})",
-                    selected = selected == ShareSelection.BOTH,
-                    enabled = bothEnabled,
-                    onClick = { selected = ShareSelection.BOTH },
-                )
-            }
-        },
-        confirmButton = {
-            androidx.compose.material3.Button(
-                onClick = { if (selectedEnabled) onShare(selected) },
-                enabled = selectedEnabled,
-                modifier = Modifier.testTag("share_dialog_confirm"),
-            ) {
-                Text("Condividi")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Annulla") }
-        },
-    )
-}
-
-@Composable
-private fun ShareSelectionOption(
-    text: String,
-    selected: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    val colors = togoColors()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .selectable(
-                selected = selected,
-                enabled = enabled,
-                role = Role.RadioButton,
-                onClick = { if (enabled) onClick() },
-            )
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = null, enabled = enabled)
-        Column(Modifier.padding(start = 8.dp)) {
-            Text(text, color = if (enabled) colors.inkPrimary else colors.inkMuted)
-            if (!enabled) {
-                Text("Nessuna voce", style = togoTypography().caption, color = colors.inkMuted)
-            }
-        }
-    }
-}
-
 /**
  * Lista Attiva con due pagine: Spesa (sinistra) e Da fare (destra).
  *
@@ -262,9 +132,9 @@ fun ActiveListScreen(
     viewModel: ActiveListViewModel,
     voiceAssistantViewModel: VoiceAssistantViewModel,
     onEvent: (UiEvent) -> Unit,
-    // Iniettabile nei test; in produzione risolto da Koin.
+    // Iniettabile nei test; in produzione risolto da Koin live.
     voiceGateway: it.togo.app.data.voice.AndroidVoiceRecognitionGateway =
-        org.koin.compose.koinInject(),
+        remember { org.koin.core.context.GlobalContext.get().get() },
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -371,7 +241,6 @@ fun ActiveListScreen(
     val tokens = componentTokens()
 
     val assistantUiState by voiceAssistantViewModel.uiState.collectAsState()
-    val voicePrefillRequest by viewModel.voicePrefillRequest.collectAsState()
 
     val context = LocalContext.current
     var emptyShareToast by remember { mutableStateOf<Toast?>(null) }
@@ -402,17 +271,6 @@ fun ActiveListScreen(
             openNewProductFormFromVoice = handoff.openNewProductForm
             showAddItemSheet = true
         }
-    }
-
-    // Se il comando confermato non è univoco, il ViewModel chiede di aprire la
-    // scheda di aggiunta precompilata. I comandi univoci vengono invece inseriti
-    // direttamente in lista.
-    LaunchedEffect(voicePrefillRequest) {
-        val request = voicePrefillRequest ?: return@LaunchedEffect
-        voicePrefill = request
-        openNewProductFormFromVoice = false
-        showAddItemSheet = true
-        viewModel.consumeVoicePrefillRequest()
     }
 
     // Richiesta runtime permesso RECORD_AUDIO per il riconoscimento vocale

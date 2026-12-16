@@ -8,15 +8,10 @@ import it.togo.app.domain.catalog.ProductNameNormalizer
 import it.togo.app.domain.model.ActionItem
 import it.togo.app.domain.model.ActionScope
 import it.togo.app.domain.model.ActionUrgency
-import it.togo.app.domain.model.CanonicalProduct
 import it.togo.app.domain.model.ShoppingItem
-import it.togo.app.domain.model.StandardUnit
 import it.togo.app.domain.model.TaxonomyLevel
 import it.togo.app.domain.catalog.TaxonomyAlphabeticalOrder
-import it.togo.app.domain.category.AssignmentSource
 import it.togo.app.domain.model.LearnedRule
-import it.togo.app.domain.parser.ParsedCommand
-import it.togo.app.domain.product.ProductUnitResolver
 import it.togo.app.domain.repository.CatalogRepository
 import it.togo.app.domain.repository.LearnedRulesRepository
 import it.togo.app.domain.repository.ShoppingListRepository
@@ -25,7 +20,6 @@ import it.togo.app.domain.usecase.AssignCanonicalCategoryUseCase
 import it.togo.app.domain.usecase.CheckDuplicateActionUseCase
 import it.togo.app.domain.usecase.DeleteActionUseCase
 import it.togo.app.domain.usecase.GetActionsUseCase
-import it.togo.app.domain.usecase.ResolveVoiceProductUseCase
 import it.togo.app.domain.usecase.ShareListUseCase
 import it.togo.app.domain.usecase.UpdateActionUseCase
 import kotlinx.coroutines.CancellationException
@@ -33,7 +27,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
@@ -42,18 +35,17 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 
 class ActiveListViewModel(
     private val shoppingRepository: ShoppingListRepository,
     private val catalogRepository: CatalogRepository,
     private val learnedRulesRepository: LearnedRulesRepository? = null,
+    @Suppress("UNUSED_PARAMETER")
     private val assignCategoryUseCase: AssignCanonicalCategoryUseCase? = null,
 ) : ViewModel() {
 
     private val shareListUseCase = ShareListUseCase(shoppingRepository, catalogRepository, learnedRulesRepository)
-    private val resolveVoiceProduct = ResolveVoiceProductUseCase(catalogRepository)
     private val getActionsUseCase = GetActionsUseCase(shoppingRepository)
 
     // Mutazioni azioni "Cose da fare" (Epic 8): coordinate via repository su
@@ -62,13 +54,6 @@ class ActiveListViewModel(
     private val addActionUseCase = AddActionUseCase(shoppingRepository, checkDuplicateAction)
     private val updateActionUseCase = UpdateActionUseCase(shoppingRepository, checkDuplicateAction)
     private val deleteActionUseCase = DeleteActionUseCase(shoppingRepository)
-
-    /**
-     * Comando vocale confermato che non identifica un prodotto univoco (o ha
-     * unità non compatibili): la UI apre la scheda di aggiunta già precompilata.
-     */
-    private val _voicePrefillRequest = MutableStateFlow<ParsedCommand?>(null)
-    val voicePrefillRequest = _voicePrefillRequest.asStateFlow()
 
     private val _uiState = MutableStateFlow(ActiveListUiState())
     val uiState = _uiState
@@ -292,9 +277,6 @@ class ActiveListViewModel(
         TogoLog.d("ActiveList.onEvent: $event")
         when (event) {
             is UiEvent.CheckOff -> handleCheckOff(event.itemId, event.isChecked)
-            // Il flusso vocale conversazionale passa da VoiceDialogEngine /
-            // VoiceAssistantSheet; l'evento legacy resta un no-op sicuro.
-            is UiEvent.VoiceCommand -> { }
             is UiEvent.DeleteItem -> handleDeleteItem(event.itemId)
             // Elimina una singola azione con cestino + undo (Story 8.8).
             is UiEvent.DeleteAction -> handleDeleteAction(event.actionId)
@@ -342,80 +324,6 @@ class ActiveListViewModel(
     }
 
     /**
-     * Aggiunge direttamente alla lista un comando vocale già confermato.
-     *
-     * Se prodotto, quantità e unità sono univoci e compatibili, la voce viene
-     * salvata subito: l'utente ha già dato la conferma esplicita nel riepilogo
-     * vocale. Se il comando è ambiguo, incompleto o l'unità non è compatibile,
-     * viene richiesta la scheda di aggiunta precompilata tramite
-     * [voicePrefillRequest], così l'utente può scegliere/correggere.
-     */
-    fun addVoiceCommand(command: ParsedCommand) {
-        viewModelScope.launch {
-            try {
-                val resolution = resolveVoiceProduct(command)
-                val product = resolution.products.singleOrNull()
-                val quantity = command.quantity
-                val unit = command.unit
-
-                if (product == null ||
-                    !command.isComplete ||
-                    quantity == null ||
-                    !quantity.isFinite() ||
-                    quantity <= 0.0 ||
-                    unit == null ||
-                    !supportsUnit(product, unit)
-                ) {
-                    _voicePrefillRequest.value = command
-                    return@launch
-                }
-
-                val variant = ProductNameNormalizer.capitalizeFirstWord(command.variant.orEmpty())
-                    .takeIf { it.isNotBlank() }
-                    ?.takeUnless { productNameContains(product.name, it) }
-
-                val learnedLevel3Id = assignCategoryUseCase?.let { assign ->
-                    var result = assign(product, command.productName)
-                    if (result.source != AssignmentSource.LEARNED &&
-                        !command.productName.equals(product.name, ignoreCase = true)
-                    ) {
-                        result = assign(product, product.name)
-                    }
-                    result.takeIf { it.source == AssignmentSource.LEARNED }?.suggestedLevel3Id
-                }
-
-                val item = ShoppingItem(
-                    id = UUID.randomUUID().toString(),
-                    productId = product.id,
-                    quantity = quantity,
-                    unit = unit,
-                    variant = variant,
-                    isChecked = false,
-                    createdAt = System.currentTimeMillis(),
-                    updatedAt = System.currentTimeMillis(),
-                    productName = product.name,
-                    level3Id = learnedLevel3Id,
-                )
-
-                withContext(Dispatchers.IO) {
-                    shoppingRepository.insert(item)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _uiState.value = _uiState.value.copy(
-                    error = "Aggiunta vocale fallita: ${e.message}",
-                )
-            }
-        }
-    }
-
-    /** La UI ha aperto la scheda precompilata: il comando è stato consumato. */
-    fun consumeVoicePrefillRequest() {
-        _voicePrefillRequest.value = null
-    }
-
-    /**
      * Aggiunge una nuova azione dalla pagina "Da fare" (Story 8.5).
      *
      * La scrittura è delegata al repository, che la esegue in modo atomico
@@ -446,19 +354,6 @@ class ActiveListViewModel(
         withContext(Dispatchers.IO) {
             updateActionUseCase(action, text, scope, urgency)
         }
-
-    private fun supportsUnit(product: CanonicalProduct, unit: StandardUnit): Boolean {
-        val compatible = product.compatibleUnits
-            .ifEmpty { ProductUnitResolver.forProduct(product) }
-            .ifEmpty { listOf(StandardUnit.PIECE) }
-        return compatible.any { it.isCompatibleWith(unit) }
-    }
-
-    private fun productNameContains(productName: String, value: String): Boolean {
-        val normalizedName = ProductNameNormalizer.normalize(productName)
-        val normalizedValue = ProductNameNormalizer.normalize(value)
-        return normalizedValue.isNotEmpty() && normalizedName.contains(normalizedValue)
-    }
 
     private fun findItem(itemId: String): ShoppingItem? {
         return _uiState.value.activeGroups

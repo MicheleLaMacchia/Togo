@@ -36,8 +36,8 @@ import org.robolectric.annotation.Config
  *
  * Il flusso di produzione scrive solo dopo conferma esplicita in
  * `VoiceAssistantSheet` / `VoiceDialogEngine` (`saveNewConfirmed` / `saveDuplicateResolution`).
- * L'evento legacy `UiEvent.VoiceCommand` resta ignorato dal ViewModel e viene
- * verificato qui per garantire zero scritture anche in quel percorso.
+ * L'apertura della schermata vocale e gli eventi di navigazione passivi in
+ * `ActiveListViewModel` non producono alcuna scrittura sul repository.
  *
  * Robolectric è necessario perché `ActiveListViewModel.onEvent` usa
  * [it.togo.app.core.TogoLog], che a sua volta usa `android.util.Log`.
@@ -60,7 +60,7 @@ class ZeroUnconfirmedChangesTest {
     }
 
     @Test
-    fun `ignored voice command produces no repository writes and no list change`() =
+    fun `navigation and voice entry events produce no repository writes and no list change`() =
         runTest(testDispatcher) {
             val item = ShoppingItem(
                 id = "item-1",
@@ -81,11 +81,13 @@ class ZeroUnconfirmedChangesTest {
             assertEquals("la lista iniziale deve avere una voce", 1, before.activeCount)
             assertEquals(0, shopping.writeCount)
 
-            viewModel.onEvent(UiEvent.VoiceCommand("latte 1 l"))
+            viewModel.onEvent(UiEvent.NavigateToVoice)
+            viewModel.onEvent(UiEvent.AddItemManual)
+            viewModel.onEvent(UiEvent.ShareList)
             advanceUntilIdle()
 
             assertEquals(
-                "VoiceCommand non deve scrivere su ShoppingListRepository",
+                "Gli eventi di apertura UI non devono scrivere su ShoppingListRepository",
                 0,
                 shopping.writeCount,
             )

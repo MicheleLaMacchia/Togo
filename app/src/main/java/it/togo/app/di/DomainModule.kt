@@ -16,7 +16,6 @@ import it.togo.app.domain.usecase.CreateUserLevel3UseCase
 import it.togo.app.domain.usecase.DeleteActionUseCase
 import it.togo.app.domain.usecase.GetActionsUseCase
 import it.togo.app.domain.usecase.LearnedRuleManager
-import it.togo.app.domain.usecase.ParseVoiceCommandUseCase
 import it.togo.app.domain.usecase.ResolveShoppingItemDuplicateUseCase
 import it.togo.app.domain.usecase.ResolveVoiceProductUseCase
 import it.togo.app.domain.usecase.UpdateActionUseCase
@@ -26,7 +25,6 @@ import it.togo.app.domain.voice.VoiceDialogEngine
 import it.togo.app.domain.voice.VoicePromptBuilder
 import it.togo.app.domain.voice.VoiceRecognitionGateway
 import it.togo.app.domain.voice.VoiceTurnParser
-import it.togo.app.domain.wizard.CategorySelectionWizard
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.dsl.bind
@@ -40,8 +38,7 @@ val domainModule: Module = module {
     single { CorrectCategoryUseCase(get(), get()) }
     single { LearnedRuleManager(get()) }
 
-    // Domain Wizard (Story 3.7) - Categorizzazione prodotto sconosciuto
-    single { CategorySelectionWizard(get()) }
+    // Estensione controllata catalogo (Story 7.1 / 7.2)
     single { CreateCanonicalProductUseCase(get()) }
     single { CreateUserLevel3UseCase(get()) }
 
@@ -57,7 +54,6 @@ val domainModule: Module = module {
 
     // Voice Parsing (Story 4.3) - Parser comandi vocali
     single { VoiceCommandParser() }
-    single { ParseVoiceCommandUseCase(get()) }
     single { ResolveVoiceProductUseCase(get()) }
     single {
         ResolveShoppingItemDuplicateUseCase(

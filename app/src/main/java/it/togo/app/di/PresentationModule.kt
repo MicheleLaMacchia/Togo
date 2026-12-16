@@ -1,6 +1,5 @@
 package it.togo.app.di
 
-import it.togo.app.MainViewModel
 import it.togo.app.domain.repository.LearnedRulesRepository
 import it.togo.app.domain.repository.ShoppingListRepository
 import it.togo.app.domain.repository.CatalogRepository
@@ -16,7 +15,6 @@ import it.togo.app.presentation.activelist.ActiveListViewModel
 import it.togo.app.presentation.additem.AddItemViewModel
 import it.togo.app.presentation.history.HistoryViewModel
 import it.togo.app.presentation.rules.LearnedRulesViewModel
-import it.togo.app.presentation.search.SearchViewModel
 import it.togo.app.presentation.settings.UserDataViewModel
 import it.togo.app.presentation.settings.ImportListViewModel
 import it.togo.app.presentation.voice.VoiceAssistantViewModel
@@ -25,20 +23,12 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 val presentationModule: Module = module {
-    // ViewModels - factory (new instance per navigation/owner)
-    viewModel { MainViewModel() }
-    
     // Epic 2 - Lista Attiva
     viewModel { ActiveListViewModel(
         shoppingRepository = get<ShoppingListRepository>(),
         catalogRepository = get<CatalogRepository>(),
         learnedRulesRepository = get<LearnedRulesRepository>(),
         assignCategoryUseCase = get<AssignCanonicalCategoryUseCase>(),
-    ) }
-    
-    // Epic 3 - Ricerca
-    viewModel { SearchViewModel(
-        catalogRepository = get<CatalogRepository>(),
     ) }
     
     // Assistente vocale conversazionale

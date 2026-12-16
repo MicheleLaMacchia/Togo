@@ -42,6 +42,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     testOptions {
         // Necessario per Compose UI test + Robolectric: risorse e manifest dell'app.

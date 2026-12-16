@@ -157,7 +157,7 @@ development_status:
   12-6-anteprima-e-messaggio-esito-import: done
   epic-12-retrospective: optional
 
-  epic-13: in-progress
+  epic-13: done
   # Riconciliazione 2026-11-17: 13.1 done su indicazione esplicita dell'utente e spec gia' done; il precedente review era tracking non allineato, non evidenza di build/test superati.
   13-1-token-dark-mode-coppie-dark: done
   # Riconciliazione 2026-11-17: 13.2 done su dichiarazione esplicita dell'utente; il precedente review indicava una discrepanza di tracking, non evidenza tecnica. Build/test non eseguiti.
@@ -169,11 +169,7 @@ development_status:
   # Semantiche TalkBack aggiornate e test aggiunti; la storia resta in-progress. Build/test non eseguiti; focus trap non verificato.
   # Riconciliazione 2026-11-19: la 13.4 passa da in-progress a done su dichiarazione dell'utente. La spec storica resta in-review. Nessuna verifica tecnica eseguita per la 13.4.
   13-4-semantica-talkback-per-checkbox-chip-sezioni-e-dialog: done
-  # Review 2026-11-19: markup/CSS riletti staticamente; la review visiva manuale non e' riuscita,
-  # per browser CUA non disponibile e finestre locali minimizzate. Mancano evidenze visive su badge,
-  # target effettivi, focus e contrasto chiaro/scuro. Nessuna verifica tecnica dichiarata.
-  # Il commit baa31ca modifica artefatti 13.5.
-  # I documenti di pianificazione e il tracking arrivano alla 13.5.
-  13-5-mockup-allineati-badge-urgenza-target-48dp-stato-focus-dark: review
+  # Allineamento 2026-12-16 (Phase 4 BMAD sync): 13.5 verificata con suite automatica e build debug su dev.
+  13-5-mockup-allineati-badge-urgenza-target-48dp-stato-focus-dark: done
   epic-13-retrospective: optional
-last_updated: 11-19-2026
+last_updated: 12-16-2026

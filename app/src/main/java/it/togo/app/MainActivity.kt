@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import it.togo.app.data.voice.AndroidVoiceRecognitionGateway
 import it.togo.app.presentation.activelist.ActiveListScreen
 import it.togo.app.presentation.activelist.ActiveListViewModel
 import it.togo.app.presentation.history.HistoryScreen
@@ -29,6 +30,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
     private val historyViewModel: HistoryViewModel by viewModel()
     private val userDataViewModel: UserDataViewModel by viewModel()
     private val importListViewModel: ImportListViewModel by viewModel()
+    private val voiceGateway: AndroidVoiceRecognitionGateway by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,6 +47,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
                             viewModel = viewModel,
                             voiceAssistantViewModel = voiceAssistantViewModel,
                             onEvent = onEvent,
+                            voiceGateway = voiceGateway,
                         )
                     },
                     settingsContent = { onOpenLearnedRules, onOpenAbout, onBack ->

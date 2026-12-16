@@ -6,8 +6,9 @@ sources:
   - _bmad-output/planning-artifacts/briefs/brief-Togo-2026-09-20/brief.md
   - _bmad-output/specs/spec-cose-da-fare/SPEC.md
   - _bmad-output/specs/spec-cose-da-fare/brownfield.md
+  - _bmad-output/specs/spec-assistente-vocale/SPEC.md
 created: 2026-10-07
-updated: 2026-11-05
+updated: 2026-12-16
 ---
 
 # TOGO — Experience Spine
@@ -25,7 +26,7 @@ updated: 2026-11-05
 - **UI Framework:** Android Nativo con **Jetpack Compose** e Material 3 come fondazione dei controlli di sistema.
 - **Superficie principale:** un pager orizzontale a due pagine dentro la stessa schermata. **Spesa** a sinistra (pagina iniziale), **Da fare** a destra. Nessuna bottom tab bar, nessun drawer: il pager e le frecce dell'intestazione sono l'unico passaggio tra le due liste.
 - **Architettura dati:** **Local-first** al 100%. Persistenza su database SQLite/Room locale. Funzionamento completo offline per tutte le funzioni di gestione lista, catalogo prodotti, storico, regole apprese e cose da fare.
-- **Servizio vocale:** Integrato tramite `RecognizerIntent` di Android (`it-IT`). La non disponibilità momentanea del servizio vocale non pregiudica alcuna funzionalità manuale dell'app.
+- **Servizio vocale:** Dialogo guidato tramite `SpeechRecognizer` in-app e `TextToSpeech` (`it-IT`), con fallback automatico a `RecognizerIntent`. La non disponibilità momentanea del servizio vocale non pregiudica alcuna funzionalità manuale dell'app.
 - **Riferimento Visivo:** Tutte le decisioni estetiche, metriche e cromatiche derivano da `DESIGN.md`.
 
 ### Glossario termini Cose da fare
@@ -49,15 +50,15 @@ updated: 2026-11-05
 | **Spesa (Lista Attiva)** | Apertura app (cold start) o freccia sinistra da Da fare | Pagina 1 del pager: prodotti da comprare raggruppati per corsia/categoria, sezione collassabile "Presi (N)", azione "Concludi spesa", trigger vocale e manuale. |
 | **Da fare** | Swipe sull'intestazione o freccia destra da Spesa | Pagina 2 del pager: azioni in testo libero raggruppate per ambito (header di ambito), poi ordinate per urgenza e infine alfabetiche, sezione collassabile "Fatte (N)", azione "Concludi attività". Nessun vocale. |
 | **Intestazione di Pagina (Pager)** | Sempre visibile sopra la lista | Titolo "Spesa (N)" o "Da fare (N)", frecce di pagina, Storico (solo Spesa), Condividi e Impostazioni. È la principale zona di swipe orizzontale. |
-| **Cattura Vocale (Bottom Sheet)** | Tap su pulsante Microfono (FAB) in Spesa | Ascolto live, trascrizione vocale in tempo reale, scomposizione strutturata (prodotto, quantità, unità, categoria) e conferma esplicita con un tocco. Non aggiunge azioni. |
-| **Aggiunta / Modifica Prodotto** | Tap su "+" in Spesa o tap su riga prodotto | Form compatto con autocompletamento catalogo (1400+ prodotti), selettore quantità/unità e attributi opzionali contestuali. Invariato. |
-| **Aggiunta / Modifica Azione** | Tap su "+" in Da fare o tap su riga azione | Form azione con testo a una riga, urgenza a tre valori e ambito a cinque valori. Default A tempo perso e Altro. |
-| **Risoluzione Duplicati (Modal)** | Inserimento vocale o manuale di prodotto già presente | Dialogo modale con 3 scelte esplicite: Somma quantità (raccomandata), Sostituisci quantità, Crea voce separata. Invariato. |
+| **Cattura Vocale (`VoiceAssistantSheet`)** | Tap su pulsante Microfono (FAB) in Spesa | Assistente vocale conversazionale con TTS e ascolto in-app (`it-IT`), prompt guidati su quantità/unità/attributi, chip touch/disambiguazione/duplicati, toggle muto, conferma esplicita (*"Confermi di aggiungere…?"*) e handoff diretto al form manuale per prodotti non categorizzati. Non aggiunge azioni. |
+| **Aggiunta / Modifica Prodotto (`AddItemBottomSheet`)** | Tap su "+" in Spesa, tap su riga prodotto o handoff da vocale | Form compatto con autocompletamento catalogo (1400+ prodotti), selettore quantità/unità, attributi opzionali contestuali e creazione inline di nuovo prodotto/L3 (`NewProductForm`). |
+| **Aggiunta / Modifica Azione (`ActionSheet`)** | Tap su "+" in Da fare o tap su riga azione | Form azione con testo a una riga, urgenza a tre valori e ambito a cinque valori. Default A tempo perso e Altro. |
+| **Risoluzione Duplicati (Modal / Inline)** | Inserimento vocale o manuale di prodotto già presente | Scelta esplicita tra Somma quantità (se compatibile), Sostituisci quantità o Crea voce separata (dialogo modale manuale o card integrata nel flusso vocale). |
 | **Condivisione (Scelta)** | Tap su icona Condividi in Spesa o Da fare | Dialogo a tre scelte con conteggi: Solo spesa, Solo azioni, Entrambe. Poi share sheet Android. Le azioni spuntate sono escluse. |
 | **Conferma Conclusione Attività (Modal)** | Tap su "Concludi attività" nella sezione Fatte | Conferma esplicita con conteggio; elimina solo le azioni spuntate. Nessun annulla e nessuno storico. |
-| **Storico Prodotti** | Tap su icona Storico (solo Spesa) | Consultazione degli articoli acquistati nelle spese passate con ricerca rapida e pulsante "+ Riaggiungi" a un tocco nella lista attiva. Invariato. |
-| **Gestione Regole Apprese** | Tap su icona Impostazioni | Visualizzazione, modifica ed eliminazione delle associazioni personalizzate prodotto-categoria apprese dall'utente. Invariata. |
-| **Importa Lista** | Da Impostazioni | Import dei prodotti invariato; riconosce il blocco `[DA FARE]` e aggiunge azioni alla lista esistente senza duplicati. |
+| **Storico Prodotti** | Tap su icona Storico (solo Spesa) | Consultazione degli articoli acquistati nelle spese passate con ricerca rapida e pulsante "+ Aggiungi" a un tocco nella lista attiva. |
+| **Impostazioni e Dati Utente** | Tap su icona Impostazioni | Accesso a *Le mie categorie* (rinomina/eliminazione L3 personalizzati), *I miei prodotti*, *Marche e varianti*, *Regole apprese*, *Importa lista* e *Informazioni su TOGO*. |
+| **Importa Lista** | Da Impostazioni | Import testuale con anteprima e transazione atomica; supporta prodotti, attributi/stato, fallback `"Alimentari da classificare"` e blocchi `[DA FARE]` multipli. |
 
 ### 2.2 Principi di Navigazione
 - **Pager a due pagine:** L'app non utilizza bottom tab bar o navigation drawer. La schermata principale ospita due pagine orizzontali: Spesa (sinistra, cold start) e Da fare (destra). Il pager massimizza lo spazio verticale e non introduce una terza destinazione.
@@ -147,14 +148,15 @@ Le stringhe di seguito sono l'unica fonte di verità per il microcopy di interfa
   - **Tutti i prodotti non spuntati rimangono intatti nella lista attiva** per la spesa successiva.
   - La snackbar è usata solo come feedback post-azione, mai come conferma.
 
-### 4.4 Bottom Sheet Vocale (`voice-sheet`)
+### 4.4 Assistente Vocale Conversazionale (`VoiceAssistantSheet`)
 - **Apertura:** Tap sul FAB microfono (`{components.voice-fab}`).
-- **Ascolto:** Visualizza animazione d'onda blu `{colors.accent-highlight}` e trascrive il testo riconosciuto in tempo reale.
-- **Riconoscimento completato:**
-  - Mostra la scomposizione strutturata: Nome canonico, Quantità normalizzata, Unità e Categoria proposta.
-  - Permette di modificare la categoria con un tap rapido sull'icona matita prima del salvataggio.
-  - Pulsante primario nero `{colors.accent-action}`: **"Conferma e aggiungi"**.
-  - Pressione del pulsante genera **haptic feedback** e chiude il foglio, inserendo la voce nella categoria appropriata.
+- **Dialogo guidato (TTS + STT in-app):** Visualizza lo stato (`In ascolto...` / `Sto parlando...`), l'icona di toggle audio (muto), la trascrizione live dell'utente e i campi progressivamente compilati (`Prodotto`, `Quantità/Unità` con default `pz` se omessa, `Marca`/`Variante`/`Conservazione`, `Categoria`).
+- **Disambiguazione, duplicati e prodotto assente:**
+  - Se il nome corrisponde a più prodotti o sinonimi, mostra chip cliccabili per scegliere il prodotto senza uscire dal pannello.
+  - Se manca quantità/unità o un attributo opzionale, TOGO lo chiede a voce e accetta sia risposta vocale sia scorciatoie touch (`Salta`, chip rapidi) fino alla domanda finale *"Confermi di aggiungere …?"* (`"Sì"` / `Conferma e aggiungi` oppure `"No"` / `Annulla`).
+  - Se il prodotto è già presente in lista attiva, mostra inline le opzioni di risoluzione duplicato (`Somma`, `Sostituisci`, `Crea voce separata`).
+  - Se il prodotto non è categorizzato in catalogo, TOGO informa l'utente e apre direttamente `NewProductForm` precompilato dentro `AddItemBottomSheet`.
+  - Pressione della conferma genera **haptic feedback** e chiude il pannello, inserendo la voce nella categoria appropriata.
 
 ### 4.5 Risoluzione Duplicati (`duplicate-modal`)
 - Attivato quando il prodotto riconosciuto a voce o inserito a mano è già presente nella lista attiva con la stessa categoria.
@@ -231,8 +233,8 @@ Le stringhe di seguito sono l'unica fonte di verità per il microcopy di interfa
 | **Import non valido** | Importa Lista | Overlay | Messaggio d'errore con numero di riga e motivo; nessuna scrittura, né prodotti né azioni. Un'urgenza non valida è un errore, un ambito sconosciuto diventa Altro. |
 | **Cambio pagina** | Pager | Interazione | Transizione orizzontale breve (240 ms) con il titolo e il conteggio aggiornati; nessun rimbalzo o animazione decorativa. La posizione di scorrimento di ciascuna pagina è conservata. |
 | **Offline Mode** | App | Globale | Nessun banner di errore fastidioso: l'app funziona al 100% offline per tutte le funzioni locali. Solo se il vocale non dispone di modello offline di sistema, il pulsante microfono notifica l'indisponibilità con fallback su inserimento manuale. |
-| **Ambiguità Vocale** | Cattura Vocale | Overlay | Se il comando vocale manca di quantità o unità critica (es. *"compra formaggio"*), il bottom sheet evidenzia solo il campo mancante con selettore numerico/unità immediato, senza rigettare l'intera frase. |
-| **Prodotto sconosciuto** | Aggiunta / Modifica Prodotto | Overlay | Se il prodotto non appartiene alle 1.400 voci del catalogo, viene presentato un mini-wizard a 3 tocchi (Livello 1 -> Livello 2 -> Livello 3) per categorizzarlo correttamente prima di salvarlo. |
+| **Ambiguità / Slot mancanti (Vocale)** | Assistente Vocale | Overlay | Se il comando vocale manca di quantità, unità o attributi, `VoiceDialogEngine` chiede i dati mancanti turno per turno (con default `pz` se l'unità è omessa) e offre anche chip touch per saltare o disambiguare senza rigettare la frase. |
+| **Prodotto sconosciuto** | Aggiunta / Modifica Prodotto | Overlay | Se il prodotto non appartiene al catalogo (a mano o da vocale), `VoiceAssistantSheet` passa al form manuale `NewProductForm` dentro `AddItemBottomSheet` precompilato per scegliere Livello 1, Livello 2 e Livello 3 (o proporre un nuovo L3) prima di salvare. |
 
 ---
 
@@ -270,19 +272,19 @@ Le stringhe di seguito sono l'unica fonte di verità per il microcopy di interfa
 - **Semantica chip urgenza/ambito:** gruppo `radiogroup` con etichetta di gruppo ("Urgenza", "Ambito"); ogni chip è un radio con `selected`; il cambio di selezione annuncia il valore scelto.
 - **Semantica header collassabile Presi/Fatte:** stati `expanded`/`collapsed`, ruolo heading, conteggio annunciato; il chevron è decorativo (`clearAndSetSemantics`).
 - **Semantica dialog e bottom sheet:** `paneTitle` pari al titolo, focus iniziale sul titolo o primo campo, focus trap, `onDismissRequest` per tasto indietro/scrim, focus di ritorno al controllo trigger (o titolo pagina/FAB se il trigger non esiste più).
-- **Focus visibile e traversal:** ogni controllo interattivo espone un focus ring ad alto contrasto (`{colors.focus-ring}` su chiaro, `{colors.focus-ring-dark}` su scuro, rapporto ≥3:1 sulle superfici adiacenti). L'ordine di traversal è: intestazione di pagina → lista → sezioni collassabili → FAB. Le frecce del pager sono sempre focusabili e annunciate con il loro stato (disponibile / non disponibile).
+- **Focus visibile e traversal:** i controlli interattivi personalizzati espongono un focus ring ad alto contrasto (`{colors.focus-ring}` su chiaro, `{colors.focus-ring-dark}` su scuro, rapporto ≥3:1 sulle superfici adiacenti), mentre i campi di testo (`OutlinedTextField`) usano lo stile focus nativo Material 3 del tema senza bordi esterni aggiuntivi. L'ordine di traversal è: intestazione di pagina → lista → sezioni collassabili → FAB. Le frecce del pager sono sempre focusabili e annunciate con il loro stato (disponibile / non disponibile).
 
 ---
 
 ## 8. Key Flows
 
-### Flow 1: Mike cattura il latte a voce con le mani impegnate (UJ-1)
-1. **Contesto:** Mike è in cucina, sta preparando la colazione e si accorge che il latte sta finendo.
-2. **Azione:** Tocca il grande pulsante Microfono centrale (`{components.voice-fab}`).
-3. **Pronuncia:** *"Due litri di latte parzialmente scremato"*.
-4. **Interpretazione:** Il bottom sheet si apre immediatamente; la forma d'onda cattura l'audio; in 0.8s compare la trascrizione e la card strutturata: `Latte parzialmente scremato | 2 l | Banco Frigo / Latticini`.
-5. **Climax:** Mike vede a colpo d'occhio che l'interpretazione è perfetta e tocca il grande pulsante nero `Conferma e aggiungi`.
-6. **Risoluzione:** Riceve un haptic feedback secco; il foglio si ritrae; la voce appare ordinata sotto la categoria Banco Frigo nella lista attiva. Nessuna registrazione vocale viene conservata.
+### Flow 1: Mike cattura la pizza o il latte a voce con le mani impegnate (UJ-1)
+1. **Contesto:** Mike è in cucina e vuole aggiungere un prodotto senza digitare.
+2. **Azione:** Tocca il pulsante Microfono (`{components.voice-fab}`), aprendo `VoiceAssistantSheet`.
+3. **Pronuncia:** *"Aggiungi la pizza"* (oppure un comando completo come *"Due litri di latte Buitoni"*).
+4. **Dialogo guidato:** TOGO verifica il catalogo; se il prodotto è presente (con eventuale disambiguazione se ambiguo) chiede a voce (TTS) i soli slot mancanti (quantità, unità con default `pezzi` se saltata, attributi opzionali). Se il prodotto non è in catalogo, TOGO lo comunica e passa al form manuale `NewProductForm`.
+5. **Climax:** Al riepilogo finale *"Confermi di aggiungere …?"*, Mike risponde *"Sì"* (o tocca `Conferma e aggiungi`).
+6. **Risoluzione:** TOGO pronuncia *"Aggiunto"*, emette haptic feedback, chiude il pannello e inserisce la voce ordinata nella categoria prevista. Nessuna registrazione vocale viene conservata.
 
 ### Flow 2: Mike fa la spesa al supermercato e conclude la spesa (UJ-2)
 1. **Contesto:** Mike è al supermercato con il carrello; consulta TOGO con una mano sola.
@@ -351,7 +353,7 @@ Questo flow descrive il comportamento storico di condivisione della sola spesa, 
 1. **Contesto:** Il partner ha aggiunto due cose da fare al testo condiviso e lo rimanda a Mike.
 2. **Azione:** Mike apre Impostazioni → Importa lista e incolla il testo.
 3. **Anteprima:** TOGO mostra *"Verranno importati 3 prodotti e 2 azioni. 1 duplicato sarà saltato. Nel catalogo verrà creata 1 categoria."*
-4. **Conferma:** Mike tocca `Accetta`.
+4. **Conferma:** Mike tocca `Importa 3 prodotti e 2 azioni`.
 5. **Climax:** I prodotti seguono l'import della spesa; le due azioni si aggiungono alla lista esistente senza duplicati e senza creare prodotti o categorie. `[DA FARE]` non compare nel catalogo.
 6. **Risoluzione:** Mike torna alla lista: le azioni nuove sono nei gruppi corretti, quelle già presenti non sono state duplicate.
 
