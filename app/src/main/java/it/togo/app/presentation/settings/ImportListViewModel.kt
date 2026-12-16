@@ -162,19 +162,25 @@ class ImportListViewModel(
 
 }
 
-internal fun buildImportSuccessMessage(result: ImportExecutionResult.Success): String =
-    listOf(
-        countMessage(result.imported, "Prodotto importato", "Prodotti importati"),
-        countMessage(result.importedActions, "Azione importata", "Azioni importate"),
-        countMessage(
+internal fun buildImportSuccessMessage(result: ImportExecutionResult.Success): String {
+    val parts = listOf(
+        result.imported to countMessage(result.imported, "Prodotto importato", "Prodotti importati"),
+        result.importedActions to countMessage(result.importedActions, "Azione importata", "Azioni importate"),
+        result.skippedDuplicateActions to countMessage(
             result.skippedDuplicateActions,
             "Azione duplicata saltata",
             "Azioni duplicate saltate",
         ),
-        countMessage(result.updatedExisting, "Voce aggiornata", "Voci aggiornate"),
-        countMessage(result.createdCategories, "Categoria creata", "Categorie create"),
-        countMessage(result.createdProducts, "Prodotto creato", "Prodotti creati"),
-    ).joinToString(separator = ". ", prefix = "Importazione completata. ", postfix = ".")
+        result.updatedExisting to countMessage(result.updatedExisting, "Voce aggiornata", "Voci aggiornate"),
+        result.createdCategories to countMessage(result.createdCategories, "Categoria creata", "Categorie create"),
+        result.createdProducts to countMessage(result.createdProducts, "Prodotto creato", "Prodotti creati"),
+    ).mapNotNull { (count, message) -> message.takeIf { count > 0 } }
+    return if (parts.isEmpty()) {
+        "Importazione completata. Nessun nuovo elemento."
+    } else {
+        parts.joinToString(separator = ". ", prefix = "Importazione completata. ", postfix = ".")
+    }
+}
 
 private fun countMessage(count: Int, singular: String, plural: String): String =
     "${if (count == 1) singular else plural}: $count"

@@ -44,6 +44,7 @@ import it.togo.app.ui.theme.togoTypography
 
 private const val SECTION_MENU = "menu"
 private const val SECTION_PRODUCTS = "products"
+private const val SECTION_CATEGORIES = "categories"
 private const val SECTION_BRANDS = "brands"
 private const val SECTION_VARIANTS = "variants"
 private const val SECTION_IMPORT = "import"
@@ -52,12 +53,12 @@ private const val SECTION_IMPORT = "import"
  * Menù Impostazioni.
  *
  * L'ingranaggio nella lista attiva apre questa schermata. Da qui si accede:
- * - ai dati creati dall'utente (prodotti, marche, varianti);
+ * - ai dati creati dall'utente (prodotti, categorie, marche, varianti);
  * - all'importazione di una lista esportata da TOGO;
  * - alle regole apprese;
  * - alle informazioni sull'app.
  *
- * Le tre sezioni "I miei dati" e l'importazione sono gestite internamente: il
+ * Le sezioni "I miei dati" e l'importazione sono gestite internamente: il
  * menù resta la schermata radice e il back da una sezione torna al menù, senza
  * introdurre nuove destinazioni nel navigatore principale.
  */
@@ -83,12 +84,17 @@ fun SettingsScreen(
     }
 
     if (userDataViewModel != null &&
-        section in setOf(SECTION_PRODUCTS, SECTION_BRANDS, SECTION_VARIANTS)
+        section in setOf(SECTION_PRODUCTS, SECTION_CATEGORIES, SECTION_BRANDS, SECTION_VARIANTS)
     ) {
         BackHandler { section = SECTION_MENU }
 
         when (section) {
             SECTION_PRODUCTS -> UserProductsScreen(
+                viewModel = userDataViewModel,
+                onBack = { section = SECTION_MENU },
+            )
+
+            SECTION_CATEGORIES -> UserCategoriesScreen(
                 viewModel = userDataViewModel,
                 onBack = { section = SECTION_MENU },
             )
@@ -153,6 +159,14 @@ fun SettingsScreen(
                     description = "Prodotti creati da te: modifica nome e categoria " +
                         "oppure eliminali.",
                     onClick = { section = SECTION_PRODUCTS },
+                )
+
+                SettingsMenuItem(
+                    icon = Icons.Filled.List,
+                    title = "Le mie categorie",
+                    description = "Categorie create da te: modifica il nome " +
+                        "oppure eliminale.",
+                    onClick = { section = SECTION_CATEGORIES },
                 )
 
                 SettingsMenuItem(

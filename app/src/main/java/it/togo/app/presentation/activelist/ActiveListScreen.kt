@@ -39,8 +39,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.semantics.heading
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -157,7 +159,7 @@ internal fun ShareSelectionDialog(
     onDismiss: () -> Unit,
     onShare: (ShareSelection) -> Unit,
 ) {
-    var selected by remember(page) {
+    var selected by androidx.compose.runtime.saveable.rememberSaveable(page) {
         mutableStateOf(
             if (page == ActiveListPage.SHOPPING) ShareSelection.SHOPPING else ShareSelection.ACTIONS,
         )
@@ -174,9 +176,9 @@ internal fun ShareSelectionDialog(
     }
 
     AlertDialog(
-        modifier = dialogAccessibilityModifier("Condividi"),
+        modifier = dialogAccessibilityModifier("Cosa vuoi condividere?"),
         onDismissRequest = onDismiss,
-        title = { Text("Condividi") },
+        title = { Text("Cosa vuoi condividere?") },
         text = {
             Column(Modifier.selectableGroup()) {
                 ShareSelectionOption(
@@ -225,6 +227,7 @@ private fun ShareSelectionOption(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .selectable(
                 selected = selected,
                 enabled = enabled,
@@ -549,6 +552,11 @@ fun ActiveListScreen(
     // riconosciuto solo dalle zone che possono cambiare pagina. Con due sole
     // pagine qualsiasi direzione porta all'altra pagina.
     val pagerSwipeModifier = rememberPagerSwipeModifier(
+        direction = if (page == ActiveListPage.SHOPPING) {
+            PagerSwipeDirection.LEFT
+        } else {
+            PagerSwipeDirection.RIGHT
+        },
         onSwipe = { onEvent(UiEvent.SelectPage(page.other())) },
     )
 
@@ -607,10 +615,15 @@ fun ActiveListScreen(
 
                         else -> {
                             TogoLog.d("Condividi: apertura chooser di sistema")
+                            val chooserTitle = when (selection) {
+                                ShareSelection.SHOPPING -> "Condividi lista spesa"
+                                ShareSelection.ACTIONS -> "Condividi cose da fare"
+                                ShareSelection.BOTH -> "Condividi lista e attività"
+                            }
                             activity.startActivity(
                                 Intent.createChooser(
                                     intent,
-                                    "Condividi lista spesa",
+                                    chooserTitle,
                                 )
                             )
                         }
@@ -772,7 +785,12 @@ internal fun rememberActiveListPagerState(currentPage: ActiveListPage): PagerSta
         pageCount = { ActiveListPage.pagerPages.size },
     )
     LaunchedEffect(currentPageIndex) {
-        pagerState.animateScrollToPage(currentPageIndex)
+        if (pagerState.currentPage != currentPageIndex) {
+            pagerState.animateScrollToPage(
+                page = currentPageIndex,
+                animationSpec = androidx.compose.animation.core.tween(durationMillis = 240),
+            )
+        }
     }
     return pagerState
 }
@@ -809,7 +827,7 @@ internal fun ActiveListHeader(
     val tokens = componentTokens()
     val count = if (page == ActiveListPage.SHOPPING) activeCount else activeActionsCount
 
-    Row(
+    androidx.compose.foundation.layout.BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .background(tokens.appBar.background)
@@ -832,92 +850,112 @@ internal fun ActiveListHeader(
             }
             .then(swipeModifier)
             .padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier.width(96.dp),
-            contentAlignment = Alignment.CenterStart,
+        val compact = maxWidth < 360.dp ||
+            androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = tokens.appBar.height),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (page == ActiveListPage.SHOPPING) {
-                IconButton(
-                    onClick = {
-                        TogoLog.d("TopBar: tap su Cronologia")
-                        onEvent(UiEvent.NavigateToHistory)
+            if (!compact || page == ActiveListPage.SHOPPING) {
+                Box(
+                    modifier = if (compact) {
+                        Modifier.widthIn(min = 48.dp)
+                    } else {
+                        Modifier.width(96.dp)
                     },
+                    contentAlignment = Alignment.CenterStart,
                 ) {
-                    Icon(Icons.Filled.History, contentDescription = "Storico")
+                    if (page == ActiveListPage.SHOPPING) {
+                        IconButton(
+                            onClick = {
+                                TogoLog.d("TopBar: tap su Cronologia")
+                                onEvent(UiEvent.NavigateToHistory)
+                            },
+                        ) {
+                            Icon(Icons.Filled.History, contentDescription = "Storico")
+                        }
+                    }
                 }
             }
-        }
 
-        Row(
-            modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(
-                onClick = {
-                    if (page == ActiveListPage.ACTIONS) {
-                        onEvent(UiEvent.SelectPage(ActiveListPage.SHOPPING))
-                    }
-                },
-                modifier = if (page == ActiveListPage.SHOPPING) {
-                    Modifier
-                        .alpha(0.38f)
-                        .semantics {
-                            disabled()
-                            stateDescription = "Non disponibile"
-                        }
-                } else {
-                    Modifier.semantics { stateDescription = "Disponibile" }
-                },
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Torna a Spesa",
-                )
-            }
-            Text(
-                text = "${page.label} ($count)",
-                style = togoTypography().pageTitle,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            IconButton(
-                onClick = {
-                    if (page == ActiveListPage.SHOPPING) {
-                        onEvent(UiEvent.SelectPage(ActiveListPage.ACTIONS))
-                    }
-                },
-                modifier = if (page == ActiveListPage.ACTIONS) {
-                    Modifier
-                        .alpha(0.38f)
-                        .semantics {
-                            disabled()
-                            stateDescription = "Non disponibile"
+                IconButton(
+                    onClick = {
+                        if (page == ActiveListPage.ACTIONS) {
+                            onEvent(UiEvent.SelectPage(ActiveListPage.SHOPPING))
                         }
-                } else {
-                    Modifier.semantics { stateDescription = "Disponibile" }
-                },
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = "Vai a Da fare",
+                    },
+                    modifier = if (page == ActiveListPage.SHOPPING) {
+                        Modifier
+                            .alpha(0.38f)
+                            .semantics {
+                                disabled()
+                                stateDescription = "Non disponibile"
+                            }
+                    } else {
+                        Modifier.semantics { stateDescription = "Disponibile" }
+                    },
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Torna a Spesa",
+                    )
+                }
+                Text(
+                    text = "${page.label} ($count)",
+                    style = togoTypography().pageTitle,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics {
+                            heading()
+                            liveRegion = LiveRegionMode.Polite
+                        },
                 )
+                IconButton(
+                    onClick = {
+                        if (page == ActiveListPage.SHOPPING) {
+                            onEvent(UiEvent.SelectPage(ActiveListPage.ACTIONS))
+                        }
+                    },
+                    modifier = if (page == ActiveListPage.ACTIONS) {
+                        Modifier
+                            .alpha(0.38f)
+                            .semantics {
+                                disabled()
+                                stateDescription = "Non disponibile"
+                            }
+                    } else {
+                        Modifier.semantics { stateDescription = "Disponibile" }
+                    },
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = "Vai a Da fare",
+                    )
+                }
             }
-        }
 
-        Row(
-            modifier = Modifier.width(96.dp),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onShare) {
-                Icon(Icons.Filled.Share, contentDescription = "Condividi lista")
-            }
-            IconButton(onClick = { onEvent(UiEvent.NavigateToSettings) }) {
-                Icon(Icons.Filled.Settings, contentDescription = "Impostazioni")
+            Row(
+                modifier = if (compact) Modifier else Modifier.width(96.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onShare) {
+                    Icon(Icons.Filled.Share, contentDescription = "Condividi lista")
+                }
+                IconButton(onClick = { onEvent(UiEvent.NavigateToSettings) }) {
+                    Icon(Icons.Filled.Settings, contentDescription = "Impostazioni")
+                }
             }
         }
     }
@@ -1187,18 +1225,37 @@ internal fun ActionsPage(
                     // L'ambito è un header; l'urgenza resta un criterio di
                     // ordinamento e vive nel badge della riga.
                     item(key = "action_scope_${group.scope.name}") {
-                        Text(
-                            text = "${group.scope.label} (${group.actions.size})",
-                            style = typography.sectionHeader,
-                            color = colors.inkPrimary,
+                        androidx.compose.material3.Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(
-                                    horizontal = spacing.space2,
-                                    vertical = spacing.space1,
-                                )
-                                .testTag("action_scope_header_${group.scope.name}"),
-                        )
+                                .padding(horizontal = spacing.space2),
+                            color = tokens.categoryHeader.background,
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
+                        ) {
+                            Text(
+                                text = "${group.scope.label} (${group.actions.size})",
+                                style = typography.sectionHeader,
+                                color = colors.inkPrimary,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .drawBehind {
+                                        val strokeWidth = tokens.categoryHeader.borderLeftWidth.toPx()
+                                        val x = strokeWidth / 2f
+                                        drawLine(
+                                            color = tokens.categoryHeader.borderLeftColor,
+                                            start = androidx.compose.ui.geometry.Offset(x, 0f),
+                                            end = androidx.compose.ui.geometry.Offset(x, size.height),
+                                            strokeWidth = strokeWidth,
+                                        )
+                                    }
+                                    .padding(
+                                        horizontal = tokens.categoryHeader.paddingHorizontal,
+                                        vertical = tokens.categoryHeader.paddingVertical,
+                                    )
+                                    .semantics { heading() }
+                                    .testTag("action_scope_header_${group.scope.name}"),
+                            )
+                        }
                     }
 
                     items(
@@ -1248,11 +1305,21 @@ internal fun ActionsPage(
  * righe). Le righe attive consumano il drag prima che arrivi qui, quindi il loro
  * swipe resta il gesto del cestino (AD-8).
  */
+internal enum class PagerSwipeDirection {
+    ANY,
+    LEFT,
+    RIGHT,
+}
+
 @Composable
-internal fun rememberPagerSwipeModifier(onSwipe: () -> Unit): Modifier {
+internal fun rememberPagerSwipeModifier(
+    direction: PagerSwipeDirection = PagerSwipeDirection.ANY,
+    onSwipe: () -> Unit,
+): Modifier {
     // La lambda viene aggiornata senza riavviare il gesto: una ricomposizione
     // durante il drag non deve cancellare lo swipe in corso.
     val currentOnSwipe by rememberUpdatedState(onSwipe)
+    val currentDirection by rememberUpdatedState(direction)
     return remember {
         Modifier.pointerInput(Unit) {
             val threshold = 48.dp.toPx()
@@ -1264,7 +1331,12 @@ internal fun rememberPagerSwipeModifier(onSwipe: () -> Unit): Modifier {
                     totalDrag += dragAmount
                 },
                 onDragEnd = {
-                    if (abs(totalDrag) >= threshold) currentOnSwipe()
+                    val shouldSwipe = when (currentDirection) {
+                        PagerSwipeDirection.ANY -> abs(totalDrag) >= threshold
+                        PagerSwipeDirection.LEFT -> totalDrag <= -threshold
+                        PagerSwipeDirection.RIGHT -> totalDrag >= threshold
+                    }
+                    if (shouldSwipe) currentOnSwipe()
                     totalDrag = 0f
                 },
                 onDragCancel = { totalDrag = 0f },

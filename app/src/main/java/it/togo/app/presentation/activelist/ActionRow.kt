@@ -34,6 +34,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
@@ -287,7 +289,16 @@ fun ActionRow(
                     }
                 )
                 .semantics(mergeDescendants = true) {
-                    contentDescription = rowDescription + (if (onDelete != null) ". Tocca due volte per modificare. Azione disponibile: Elimina." else ".")
+                    contentDescription = rowDescription +
+                        if (onClick != null) ". Doppio tocco per modificare." else "."
+                    if (!isChecked && onDelete != null) {
+                        customActions = listOf(
+                            CustomAccessibilityAction("Elimina") {
+                                onDelete()
+                                true
+                            },
+                        )
+                    }
                 }
                 .testTag("action_row_foreground"),
             verticalAlignment = Alignment.CenterVertically,

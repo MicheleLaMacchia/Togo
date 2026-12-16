@@ -1,5 +1,7 @@
 package it.togo.app.presentation.settings
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +26,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -35,12 +38,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import it.togo.app.domain.usecase.ImportPlan
 import it.togo.app.ui.theme.togoColors
+import it.togo.app.ui.theme.togoShapes
 import it.togo.app.ui.theme.togoSpacing
 import it.togo.app.ui.theme.togoTypography
 import it.togo.app.presentation.components.dialogAccessibilityModifier
@@ -48,14 +56,20 @@ import it.togo.app.presentation.components.dialogAccessibilityModifier
 private const val FORMAT_EXAMPLE = """[FRUTTA E VERDURA]
 + FRUTTA FRESCA
 - MELE
-  Golden Delicious 2 pz"""
+  Golden Delicious 2 pz
+
+[DA FARE]
++ CASA
+- URGENTE
+  Comprare batterie"""
 
 /**
  * Schermata "Importa lista".
  *
  * L'utente incolla il testo prodotto dall'export di TOGO. Il pulsante analizza
- * il testo: se il formato non è valido compare una modale con il motivo, se è
- * valido compare la conferma con il numero di prodotti e azioni da importare.
+ * il testo: se il formato non è valido compare un messaggio inline accessibile
+ * con il motivo, se è valido compare la conferma con il numero di prodotti e
+ * azioni da importare.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,6 +79,7 @@ fun ImportListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val errorFocusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
     val colors = togoColors()
     val typography = togoTypography()
     val spacing = togoSpacing()
@@ -75,18 +90,10 @@ fun ImportListScreen(
         viewModel.consumeSuccess()
     }
 
-    uiState.errorMessage?.let { message ->
-        AlertDialog(
-            modifier = dialogAccessibilityModifier("Impossibile importare"),
-            onDismissRequest = viewModel::dismissError,
-            title = { Text("Impossibile importare", style = typography.itemTitle) },
-            text = { Text(message, style = typography.itemMeta) },
-            confirmButton = {
-                TextButton(onClick = viewModel::dismissError) {
-                    Text("OK")
-                }
-            },
-        )
+    LaunchedEffect(uiState.errorMessage) {
+        if (uiState.errorMessage != null) {
+            errorFocusRequester.requestFocus()
+        }
     }
 
     uiState.confirmation?.let { plan ->
@@ -155,12 +162,15 @@ fun ImportListScreen(
                 placeholder = { Text("Incolla qui il testo esportato...") },
                 minLines = 8,
                 maxLines = 16,
+                isError = uiState.errorMessage != null,
                 enabled = !uiState.isAnalyzing && !uiState.isImporting,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = colors.accentHighlight,
                     unfocusedBorderColor = colors.borderCrisp,
+                    errorBorderColor = colors.warningInk,
                     focusedLabelColor = colors.accentHighlight,
                     unfocusedLabelColor = colors.inkSecondary,
+                    errorLabelColor = colors.warningInk,
                     focusedTextColor = colors.inkPrimary,
                     unfocusedTextColor = colors.inkPrimary,
                     cursorColor = colors.accentHighlight,
@@ -175,6 +185,37 @@ fun ImportListScreen(
                 modifier = Modifier.align(Alignment.End),
             ) {
                 Text("Svuota")
+            }
+
+            uiState.errorMessage?.let { message ->
+                Surface(
+                    color = colors.surfaceSubtle,
+                    shape = togoShapes().md,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, colors.warningInk, togoShapes().md)
+                        .focusRequester(errorFocusRequester)
+                        .focusable()
+                        .semantics(mergeDescendants = true) {
+                            liveRegion = LiveRegionMode.Assertive
+                        },
+                ) {
+                    Column(
+                        modifier = Modifier.padding(spacing.space3),
+                        verticalArrangement = Arrangement.spacedBy(spacing.space1),
+                    ) {
+                        Text(
+                            text = "Impossibile importare",
+                            style = typography.itemTitle,
+                            color = colors.warningInk,
+                        )
+                        Text(
+                            text = message,
+                            style = typography.itemMeta,
+                            color = colors.inkPrimary,
+                        )
+                    }
+                }
             }
 
             if (uiState.isAnalyzing) {
@@ -276,7 +317,7 @@ internal fun ImportPreviewDialog(
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
-                enabled = !isImporting,
+                enabled = !isImporting && (plan.productCount > 0 || plan.actionCount > 0),
             ) {
                 if (isImporting) {
                     CircularProgressIndicator(

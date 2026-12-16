@@ -26,12 +26,19 @@ data class UserCategoryOption(
     val label: String,
 )
 
-/** Stato delle tre sezioni "I miei dati" delle Impostazioni. */
+/** Categoria di Livello 3 creata dall'utente con percorso di appartenenza leggibile. */
+data class UserCategoryItem(
+    val level3: TaxonomyLevel.Level3,
+    val parentPath: String,
+)
+
+/** Stato delle sezioni "I miei dati" delle Impostazioni. */
 data class UserDataUiState(
     val products: List<CanonicalProduct> = emptyList(),
     val brands: List<UserAttribute> = emptyList(),
     val variants: List<UserAttribute> = emptyList(),
     val categories: List<UserCategoryOption> = emptyList(),
+    val userCategories: List<UserCategoryItem> = emptyList(),
 )
 
 /** Esiti delle operazioni, consumati dalle schermate per chiudere i dialog. */
@@ -40,6 +47,13 @@ sealed interface UserDataEvent {
     data object ProductDeleted : UserDataEvent
     data object AttributeUpdated : UserDataEvent
     data object AttributeDeleted : UserDataEvent
+    data object CategoryUpdated : UserDataEvent
+    data object CategoryDeleted : UserDataEvent
+    data class CategoryDeleteNeedsConfirm(
+        val id: Long,
+        val name: String,
+        val productCount: Int,
+    ) : UserDataEvent
     data class Error(val message: String) : UserDataEvent
 }
 
@@ -71,12 +85,14 @@ class UserDataViewModel(
             emptyList<UserAttribute>(),
         ),
         emptyOnError(catalogRepository.getTaxonomy(), emptyList<TaxonomyLevel>()),
-    ) { products, brands, variants, taxonomy ->
+        emptyOnError(catalogRepository.observeUserLevel3(), emptyList<TaxonomyLevel.Level3>()),
+    ) { products, brands, variants, taxonomy, userLevel3 ->
         UserDataUiState(
             products = products,
             brands = brands,
             variants = variants,
             categories = buildCategoryOptions(taxonomy),
+            userCategories = buildUserCategories(userLevel3, taxonomy),
         )
     }.stateIn(
         scope = viewModelScope,
@@ -145,6 +161,90 @@ class UserDataViewModel(
             } catch (_: Exception) {
                 _events.emit(UserDataEvent.Error("Errore durante l'eliminazione del prodotto"))
             }
+        }
+    }
+
+    fun renameCategory(id: Long, rawName: String) {
+        val name = ProductNameNormalizer.capitalizeFirstWord(rawName)
+        if (name.isBlank()) {
+            emitError("Inserisci un nome valido")
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                when (val result = catalogRepository.renameUserLevel3(id, name)) {
+                    is it.togo.app.domain.model.RenameUserLevel3Result.Renamed -> {
+                        _events.emit(UserDataEvent.CategoryUpdated)
+                    }
+
+                    is it.togo.app.domain.model.RenameUserLevel3Result.Duplicate -> {
+                        _events.emit(
+                            UserDataEvent.Error("«${result.existing.name}» esiste già")
+                        )
+                    }
+
+                    it.togo.app.domain.model.RenameUserLevel3Result.Invalid -> {
+                        _events.emit(UserDataEvent.Error("Inserisci un nome valido"))
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _events.emit(UserDataEvent.Error("Errore durante la modifica della categoria"))
+            }
+        }
+    }
+
+    fun deleteCategory(
+        id: Long,
+        name: String = "",
+        deleteProducts: Boolean = false,
+    ) {
+        viewModelScope.launch {
+            try {
+                when (val result = catalogRepository.deleteUserLevel3(id, deleteProducts)) {
+                    it.togo.app.domain.model.DeleteUserLevel3Result.Deleted -> {
+                        _events.emit(UserDataEvent.CategoryDeleted)
+                    }
+
+                    is it.togo.app.domain.model.DeleteUserLevel3Result.InUse -> {
+                        _events.emit(
+                            UserDataEvent.CategoryDeleteNeedsConfirm(
+                                id = id,
+                                name = name,
+                                productCount = result.productCount,
+                            )
+                        )
+                    }
+
+                    it.togo.app.domain.model.DeleteUserLevel3Result.NotDeletable -> {
+                        _events.emit(UserDataEvent.Error("Categoria non eliminabile"))
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _events.emit(UserDataEvent.Error("Errore durante l'eliminazione della categoria"))
+            }
+        }
+    }
+
+    private fun buildUserCategories(
+        userLevel3: List<TaxonomyLevel.Level3>,
+        taxonomy: List<TaxonomyLevel>,
+    ): List<UserCategoryItem> {
+        val level1ById = taxonomy.filterIsInstance<TaxonomyLevel.Level1>().associateBy { it.id }
+        val level2ById = taxonomy.filterIsInstance<TaxonomyLevel.Level2>().associateBy { it.id }
+        return userLevel3.map { level3 ->
+            val l2 = level2ById[level3.level2Id]
+            val l1 = l2?.let { level1ById[it.level1Id] }
+            val parentPath = when {
+                l1 != null && l2 != null -> "${l1.name} › ${l2.name}"
+                l2 != null -> l2.name
+                else -> "Categoria personale"
+            }
+            UserCategoryItem(level3 = level3, parentPath = parentPath)
         }
     }
 

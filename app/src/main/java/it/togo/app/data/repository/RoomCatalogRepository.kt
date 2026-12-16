@@ -143,14 +143,14 @@ class RoomCatalogRepository(
         withContext(Dispatchers.IO) {
             val product = catalogDao.getById(id)
             if (product != null && product.isUserDefined) {
-                catalogDao.snapshotShoppingItemsForProduct(id, product.name, product.level3Id)
-                catalogDao.snapshotHistoricalItemsForProduct(id, product.name)
+                catalogDao.deleteUserProductAtomic(
+                    productId = id,
+                    productName = product.name,
+                    level3Id = product.level3Id,
+                )
+            } else {
+                false
             }
-            val deleted = catalogDao.deleteUserProduct(id) > 0
-            if (deleted) {
-                catalogDao.deleteSynonymsForProduct(id)
-            }
-            deleted
         }
 
     override suspend fun getLevel3ByLevel2(level2Id: Long): List<TaxonomyLevel.Level3> =
@@ -173,6 +173,46 @@ class RoomCatalogRepository(
             val id = catalogDao.insertLevel3(entity)
             entity.copy(id = id).toDomain()
         }
+
+    override fun observeUserLevel3(): Flow<List<TaxonomyLevel.Level3>> =
+        catalogDao.observeUserLevel3().map { list ->
+            list.map { it.toDomain() }
+                .sortedWith(TaxonomyAlphabeticalOrder.comparator { it.name })
+        }
+
+    override suspend fun renameUserLevel3(
+        id: Long,
+        newName: String,
+    ): it.togo.app.domain.model.RenameUserLevel3Result = withContext(Dispatchers.IO) {
+        val trimmed = newName.trim().replace(Regex("\\s+"), " ")
+        if (trimmed.isEmpty()) {
+            return@withContext it.togo.app.domain.model.RenameUserLevel3Result.Invalid
+        }
+        val existing = catalogDao.getLevel3ById(id)
+            ?: return@withContext it.togo.app.domain.model.RenameUserLevel3Result.Invalid
+        if (!existing.isUserDefined) {
+            return@withContext it.togo.app.domain.model.RenameUserLevel3Result.Invalid
+        }
+        val duplicate = catalogDao.findDuplicateLevel3(existing.level2Id, trimmed, id)
+        if (duplicate != null) {
+            return@withContext it.togo.app.domain.model.RenameUserLevel3Result.Duplicate(duplicate.toDomain())
+        }
+        val updated = catalogDao.updateUserLevel3Name(id, trimmed)
+        if (updated > 0) {
+            it.togo.app.domain.model.RenameUserLevel3Result.Renamed(
+                existing.copy(name = trimmed).toDomain()
+            )
+        } else {
+            it.togo.app.domain.model.RenameUserLevel3Result.Invalid
+        }
+    }
+
+    override suspend fun deleteUserLevel3(
+        id: Long,
+        deleteProducts: Boolean,
+    ): it.togo.app.domain.model.DeleteUserLevel3Result = withContext(Dispatchers.IO) {
+        catalogDao.deleteUserLevel3WithCleanup(id, deleteProducts)
+    }
 
     /**
      * Tassonomia piatta con ogni livello ordinato alfabeticamente nel proprio gruppo.

@@ -169,6 +169,10 @@ interface CatalogDao {
     )
     suspend fun updateUserProduct(id: Long, name: String, level3Id: Long): Int
 
+    /** Elimina le regole apprese legate a un prodotto specifico. */
+    @Query("DELETE FROM LEARNED_RULE WHERE productId = :productId")
+    suspend fun deleteLearnedRulesForProduct(productId: Long): Int
+
     /** Elimina un prodotto SOLO se è user-defined. */
     @Query("DELETE FROM CANONICAL_PRODUCT WHERE id = :id AND is_user_defined = 1")
     suspend fun deleteUserProduct(id: Long): Int
@@ -193,6 +197,95 @@ interface CatalogDao {
     /** Rimuove i sinonimi di un prodotto (usato a rinomina/eliminazione). */
     @Query("DELETE FROM SYNONYM WHERE product_id = :productId")
     suspend fun deleteSynonymsForProduct(productId: Long)
+
+    /** Osserva le categorie di Livello 3 definite dall'utente in ordine alfabetico. */
+    @Query("SELECT * FROM TAXONOMY_LEVEL_3 WHERE is_user_defined = 1 ORDER BY name COLLATE NOCASE")
+    fun observeUserLevel3(): Flow<List<TaxonomyLevel3Entity>>
+
+    @Query("SELECT * FROM TAXONOMY_LEVEL_3 WHERE id = :id LIMIT 1")
+    suspend fun getLevel3ById(id: Long): TaxonomyLevel3Entity?
+
+    @Query(
+        "SELECT * FROM TAXONOMY_LEVEL_3 " +
+            "WHERE level2_id = :level2Id AND LOWER(name) = LOWER(:name) AND id != :excludeId LIMIT 1"
+    )
+    suspend fun findDuplicateLevel3(level2Id: Long, name: String, excludeId: Long): TaxonomyLevel3Entity?
+
+    @Query("UPDATE TAXONOMY_LEVEL_3 SET name = :name WHERE id = :id AND is_user_defined = 1")
+    suspend fun updateUserLevel3Name(id: Long, name: String): Int
+
+    @Query("SELECT * FROM CANONICAL_PRODUCT WHERE level3_id = :level3Id")
+    suspend fun getProductsInLevel3(level3Id: Long): List<CanonicalProductEntity>
+
+    @Query(
+        "UPDATE SHOPPING_ITEM SET level3Id = COALESCE(level3Id, :fallbackLevel3Id) " +
+            "WHERE level3Id = :oldLevel3Id"
+    )
+    suspend fun remapShoppingItemsLevel3(oldLevel3Id: Long, fallbackLevel3Id: Long)
+
+    @Query("UPDATE SHOPPING_ITEM SET level3Id = NULL WHERE level3Id = :oldLevel3Id")
+    suspend fun clearShoppingItemsLevel3(oldLevel3Id: Long)
+
+    @Query("DELETE FROM LEARNED_RULE WHERE level3Id = :level3Id")
+    suspend fun deleteLearnedRulesForLevel3(level3Id: Long): Int
+
+    @Query("DELETE FROM TAXONOMY_LEVEL_3 WHERE id = :id AND is_user_defined = 1")
+    suspend fun deleteUserLevel3ById(id: Long): Int
+
+    @Query("SELECT id FROM TAXONOMY_LEVEL_3 WHERE LOWER(name) = 'alimentari da classificare' LIMIT 1")
+    suspend fun getFallbackLevel3Id(): Long?
+
+    @androidx.room.Transaction
+    suspend fun deleteUserProductAtomic(
+        productId: Long,
+        productName: String,
+        level3Id: Long,
+    ): Boolean {
+        snapshotShoppingItemsForProduct(productId, productName, level3Id)
+        snapshotHistoricalItemsForProduct(productId, productName)
+        deleteLearnedRulesForProduct(productId)
+        deleteSynonymsForProduct(productId)
+        return deleteUserProduct(productId) > 0
+    }
+
+    @androidx.room.Transaction
+    suspend fun deleteUserLevel3WithCleanup(
+        level3Id: Long,
+        deleteProducts: Boolean,
+    ): it.togo.app.domain.model.DeleteUserLevel3Result {
+        val existing = getLevel3ById(level3Id) ?: return it.togo.app.domain.model.DeleteUserLevel3Result.NotDeletable
+        if (!existing.isUserDefined) return it.togo.app.domain.model.DeleteUserLevel3Result.NotDeletable
+        val products = getProductsInLevel3(level3Id)
+        if (products.any { !it.isUserDefined }) {
+            return it.togo.app.domain.model.DeleteUserLevel3Result.InUse(products.size)
+        }
+        if (products.isNotEmpty() && !deleteProducts) {
+            return it.togo.app.domain.model.DeleteUserLevel3Result.InUse(products.size)
+        }
+        val fallbackL3Id = getFallbackLevel3Id()
+        for (product in products) {
+            snapshotShoppingItemsForProduct(
+                productId = product.id,
+                name = product.name,
+                level3Id = fallbackL3Id ?: product.level3Id,
+            )
+            snapshotHistoricalItemsForProduct(product.id, product.name)
+            deleteLearnedRulesForProduct(product.id)
+            deleteSynonymsForProduct(product.id)
+            deleteUserProduct(product.id)
+        }
+        if (fallbackL3Id != null) {
+            remapShoppingItemsLevel3(level3Id, fallbackL3Id)
+        } else {
+            clearShoppingItemsLevel3(level3Id)
+        }
+        deleteLearnedRulesForLevel3(level3Id)
+        return if (deleteUserLevel3ById(level3Id) > 0) {
+            it.togo.app.domain.model.DeleteUserLevel3Result.Deleted
+        } else {
+            it.togo.app.domain.model.DeleteUserLevel3Result.NotDeletable
+        }
+    }
 
     /**
      * Inserisce un sinonimo (termine già normalizzato) per un prodotto.

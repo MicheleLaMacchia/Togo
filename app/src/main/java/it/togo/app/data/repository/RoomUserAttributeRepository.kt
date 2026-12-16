@@ -81,6 +81,16 @@ class RoomUserAttributeRepository(
         if (duplicate != null) {
             return@withContext RenameUserAttributeResult.Duplicate(duplicate.toDomain())
         }
+        if (type == UserAttributeType.BRAND) {
+            val defaultDuplicate = it.togo.app.domain.model.ProductAttribute.defaultBrands.firstOrNull {
+                ProductNameNormalizer.normalize(it) == normalized
+            }
+            if (defaultDuplicate != null) {
+                return@withContext RenameUserAttributeResult.Duplicate(
+                    UserAttribute(id = 0L, type = type, value = defaultDuplicate)
+                )
+            }
+        }
 
         val updated = userAttributeDao.updateValue(id, value, normalized)
         if (updated > 0) {

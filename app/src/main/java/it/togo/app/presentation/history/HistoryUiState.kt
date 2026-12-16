@@ -13,7 +13,8 @@ data class HistoryUiState(
     val searchQuery: String = "",
     val isSearching: Boolean = false,
     val isEmpty: Boolean = true,
-    val snackbarMessage: String? = null
+    val snackbarMessage: String? = null,
+    val snackbarId: Long = 0L,
 ) {
     /** True se la ricerca è attiva con query non vuota */
     val hasActiveSearch: Boolean get() = isSearchByQuery && searchQuery.isNotBlank()

@@ -36,6 +36,7 @@ data class PlannedImportItem(
     val unit: StandardUnit,
     val brand: String?,
     val variant: String?,
+    val condition: String? = null,
     val lineNumber: Int,
 )
 
@@ -121,10 +122,10 @@ class ImportShoppingListUseCase(
      * Legge il testo e prepara il piano senza modificare il database.
      * È il passo che alimenta la modale di conferma.
      */
-    suspend fun preview(rawText: String): ImportPreviewResult {
+    suspend fun preview(rawText: String): ImportPreviewResult = withContext(Dispatchers.IO) {
         val parsed = when (val result = ShoppingListImportParser.parse(rawText)) {
             is ImportParseResult.Success -> result.list
-            is ImportParseResult.Error -> return ImportPreviewResult.Error(result.message)
+            is ImportParseResult.Error -> return@withContext ImportPreviewResult.Error(result.message)
         }
 
         val actions = mutableListOf<ActionItem>()
@@ -134,6 +135,7 @@ class ImportShoppingListUseCase(
         var actionScope = ActionScope.ALTRO
         var actionUrgency: ActionUrgency? = null
         val actionLines = parsed.actionSection?.lines.orEmpty()
+        val resetIndices = parsed.actionSection?.resetIndices.orEmpty()
         if (parsed.actionSection != null &&
             actionLines.none { it.rawLine.startsWith("  ") && it.rawLine.trim().isNotEmpty() } &&
             actionLines.all {
@@ -147,9 +149,13 @@ class ImportShoppingListUseCase(
                     })
             }
         ) {
-            return ImportPreviewResult.Error("Il blocco [DA FARE] è vuoto.")
+            return@withContext ImportPreviewResult.Error("Il blocco [DA FARE] è vuoto.")
         }
-        actionLines.forEach { line ->
+        actionLines.forEachIndexed { idx, line ->
+            if (idx in resetIndices) {
+                actionScope = ActionScope.ALTRO
+                actionUrgency = null
+            }
             when {
                 line.rawLine.isBlank() -> Unit
                 line.rawLine.startsWith("+ ") -> {
@@ -160,13 +166,13 @@ class ImportShoppingListUseCase(
                     val label = line.rawLine.removePrefix("- ").trim()
                     actionUrgency = ActionUrgency.entries.firstOrNull {
                         it.label.equals(label, ignoreCase = true)
-                    } ?: return ImportPreviewResult.Error(
+                    } ?: return@withContext ImportPreviewResult.Error(
                         "Riga ${line.lineNumber}: $invalidUrgencyMessage"
                     )
                 }
                 line.rawLine.startsWith("  ") && line.rawLine.trim().isNotEmpty() -> {
                     val urgency = actionUrgency
-                        ?: return ImportPreviewResult.Error(
+                        ?: return@withContext ImportPreviewResult.Error(
                             "Riga ${line.lineNumber}: $invalidUrgencyMessage"
                         )
                     parsedActionCount++
@@ -189,7 +195,7 @@ class ImportShoppingListUseCase(
                         actions += action
                     }
                 }
-                else -> return ImportPreviewResult.Error(
+                else -> return@withContext ImportPreviewResult.Error(
                     "Riga ${line.lineNumber}: formato non valido nel blocco [DA FARE]. " +
                         "Attesi + AMBITO, - URGENZA o un'azione indentata con due spazi."
                 )
@@ -198,9 +204,9 @@ class ImportShoppingListUseCase(
 
         if (parsed.sections.isEmpty()) {
             if (parsedActionCount == 0) {
-                return ImportPreviewResult.Error("Il testo non contiene prodotti da importare.")
+                return@withContext ImportPreviewResult.Error("Il testo non contiene prodotti da importare.")
             }
-            return ImportPreviewResult.Ready(
+            return@withContext ImportPreviewResult.Ready(
                 ImportPlan(
                     items = emptyList(),
                     actions = actions,
@@ -227,7 +233,7 @@ class ImportShoppingListUseCase(
                     for (level3 in level2.level3s.sortedWith(TaxonomyAlphabeticalOrder.comparator { it.name })) {
                         for (item in level3.items) {
                             val legacyItem = resolveLegacyCategoryItem(item, knownBrands, knownVariants)
-                                ?: return ImportPreviewResult.Error(
+                                ?: return@withContext ImportPreviewResult.Error(
                                     "Riga ${item.lineNumber}: la categoria legacy \"${section.name}\" " +
                                         "non esiste e il prodotto \"${item.description}\" non è riconoscibile " +
                                         "nel catalogo aggiornato."
@@ -247,7 +253,7 @@ class ImportShoppingListUseCase(
                     for (level3 in level2.level3s.sortedWith(TaxonomyAlphabeticalOrder.comparator { it.name })) {
                         for (item in level3.items) {
                             val legacyItem = resolveLegacyCategoryItem(item, knownBrands, knownVariants)
-                                ?: return ImportPreviewResult.Error(
+                                ?: return@withContext ImportPreviewResult.Error(
                                     "Riga ${item.lineNumber}: la sottocategoria legacy \"${level2.name}\" " +
                                         "non esiste in \"${level1.name}\" e il prodotto " +
                                         "\"${item.description}\" non è riconoscibile nel catalogo aggiornato."
@@ -307,6 +313,7 @@ class ImportShoppingListUseCase(
                             unit = item.unit ?: StandardUnit.PIECE,
                             brand = resolved.brand,
                             variant = resolved.variant,
+                            condition = resolved.condition,
                             lineNumber = item.lineNumber,
                         )
                     }
@@ -315,9 +322,9 @@ class ImportShoppingListUseCase(
         }
 
         if (planned.isEmpty() && parsedActionCount == 0) {
-            return ImportPreviewResult.Error("Il testo non contiene prodotti da importare.")
+            return@withContext ImportPreviewResult.Error("Il testo non contiene prodotti da importare.")
         }
-        return ImportPreviewResult.Ready(
+        return@withContext ImportPreviewResult.Ready(
             ImportPlan(
                 items = planned,
                 actions = actions,
@@ -343,6 +350,9 @@ class ImportShoppingListUseCase(
 
         try {
             shoppingListRepository.withImportTransaction {
+                val activeItems = shoppingListRepository.getActiveItems().first().toMutableList()
+                fun normalizeAttr(value: String?): String =
+                    value?.trim()?.lowercase()?.ifEmpty { null } ?: ""
                 for (item in plan.items) {
                     val level3Id = resolveLevel3Id(
                         item = item,
@@ -360,35 +370,54 @@ class ImportShoppingListUseCase(
                             onCreated = { createdProducts++ },
                         )
 
-                    val existingItem = shoppingListRepository.getByProductId(product.id)
-                    if (existingItem != null) {
-                        shoppingListRepository.update(
-                            existingItem.copy(
-                                quantity = item.quantity,
-                                unit = item.unit,
-                                brand = item.brand ?: existingItem.brand,
-                                variant = item.variant ?: existingItem.variant,
-                                productName = existingItem.productName ?: product.name,
-                                updatedAt = System.currentTimeMillis(),
-                            )
+                    val matchIndex = activeItems.indexOfFirst { existing ->
+                        existing.productId == product.id &&
+                            normalizeAttr(existing.brand) == normalizeAttr(item.brand) &&
+                            normalizeAttr(existing.variant) == normalizeAttr(item.variant) &&
+                            normalizeAttr(existing.condition) == normalizeAttr(item.condition)
+                    }.let { exact ->
+                        if (exact >= 0) {
+                            exact
+                        } else {
+                            activeItems.indexOfFirst { existing ->
+                                existing.productId == product.id &&
+                                    normalizeAttr(existing.brand).isEmpty() &&
+                                    normalizeAttr(existing.variant).isEmpty() &&
+                                    normalizeAttr(existing.condition).isEmpty()
+                            }
+                        }
+                    }
+                    if (matchIndex >= 0) {
+                        val existingItem = activeItems[matchIndex]
+                        val updated = existingItem.copy(
+                            quantity = item.quantity,
+                            unit = item.unit,
+                            brand = item.brand ?: existingItem.brand,
+                            variant = item.variant ?: existingItem.variant,
+                            condition = item.condition ?: existingItem.condition,
+                            productName = existingItem.productName ?: product.name,
+                            updatedAt = System.currentTimeMillis(),
                         )
+                        shoppingListRepository.update(updated)
+                        activeItems[matchIndex] = updated
                         updatedExisting++
                     } else {
                         val now = System.currentTimeMillis()
-                        shoppingListRepository.insert(
-                            ShoppingItem(
-                                id = UUID.randomUUID().toString(),
-                                productId = product.id,
-                                quantity = item.quantity,
-                                unit = item.unit,
-                                brand = item.brand,
-                                variant = item.variant,
-                                isChecked = false,
-                                createdAt = now,
-                                updatedAt = now,
-                                productName = product.name,
-                            )
+                        val createdItem = ShoppingItem(
+                            id = UUID.randomUUID().toString(),
+                            productId = product.id,
+                            quantity = item.quantity,
+                            unit = item.unit,
+                            brand = item.brand,
+                            variant = item.variant,
+                            condition = item.condition,
+                            isChecked = false,
+                            createdAt = now,
+                            updatedAt = now,
+                            productName = product.name,
                         )
+                        shoppingListRepository.insert(createdItem)
+                        activeItems += createdItem
                     }
                 }
                 for (action in plan.actions) {
@@ -545,6 +574,7 @@ class ImportShoppingListUseCase(
                 brand = attributes.brand,
                 variant = listOfNotNull(attributes.variant, "Bio".takeIf { hasBio })
                     .joinToString(" ").ifBlank { null },
+                condition = attributes.condition,
             )
         }
 
@@ -615,43 +645,51 @@ class ImportShoppingListUseCase(
             unit = item.unit ?: StandardUnit.PIECE,
             brand = resolved.brand,
             variant = variant,
+            condition = resolved.condition,
             lineNumber = item.lineNumber,
         )
     }
 
     /**
-     * Divide ciò che segue il nome prodotto in marca e variante.
+     * Divide ciò che segue il nome prodotto in marca, variante e stato di conservazione.
      *
-     * L'export scrive `prodotto marca variante quantità`: se la marca è nota,
-     * viene riconosciuta anche se non è la prima parola. Tutto il resto diventa
-     * variante, così il testo resta fedele al round-trip.
+     * L'export scrive `prodotto marca variante stato quantità`: se la marca o uno
+     * stato noto compaiono dopo il nome prodotto vengono estratti nel rispettivo
+     * attributo; il resto diventa variante, così il testo resta fedele al round-trip.
      */
     private fun splitAttributes(
         remainder: List<String>,
         knownBrands: List<String>,
     ): LineAttributes {
-        if (remainder.isEmpty()) return LineAttributes(null, null)
+        if (remainder.isEmpty()) return LineAttributes(null, null, null)
 
-        val brandMatch = findHint(remainder, knownBrands)
-        if (brandMatch != null) {
-            val withoutBrand = remainder.toMutableList().apply {
-                repeat(brandMatch.wordCount) { removeAt(brandMatch.index) }
-            }
-            return LineAttributes(
-                brand = brandMatch.value,
-                variant = normalizeFreeText(withoutBrand.joinToString(" ")),
-            )
+        val remaining = remainder.toMutableList()
+        val brandMatch = findHint(remaining, knownBrands)
+        val brand = if (brandMatch != null) {
+            repeat(brandMatch.wordCount) { remaining.removeAt(brandMatch.index) }
+            brandMatch.value
+        } else {
+            null
+        }
+
+        val conditionMatch = findConditionHint(remaining)
+        val condition = if (conditionMatch != null) {
+            repeat(conditionMatch.wordCount) { remaining.removeAt(conditionMatch.index) }
+            conditionMatch.value
+        } else {
+            null
         }
 
         return LineAttributes(
-            brand = null,
-            variant = normalizeFreeText(remainder.joinToString(" ")),
+            brand = brand,
+            variant = normalizeFreeText(remaining.joinToString(" ")),
+            condition = condition,
         )
     }
 
     /**
-     * Per un prodotto non presente nel catalogo prova a usare marca/variante
-     * note per isolare il nome. Es. "Spaghetti Barilla integrale" diventa
+     * Per un prodotto non presente nel catalogo prova a usare marca/variante/stato
+     * noti per isolare il nome. Es. "Spaghetti Barilla integrale" diventa
      * prodotto "Spaghetti", marca "Barilla", variante "Integrale".
      */
     private fun splitUnknownProduct(
@@ -661,11 +699,11 @@ class ImportShoppingListUseCase(
     ): ResolvedLine {
         val brandMatch = findHint(words, knownBrands, minIndex = 1)
         val variantMatch = findHint(words, knownVariants, minIndex = 1)
+        val conditionMatch = findConditionHint(words, minIndex = 1)
 
         // Il primo marcatore noto delimita il nome del prodotto; tutto ciò che
-        // segue viene poi diviso in marca e variante. Se la variante precede la
-        // marca (es. "Penne integrale Barilla") il nome resta "Penne".
-        val firstMarker = listOfNotNull(brandMatch, variantMatch)
+        // segue viene poi diviso in marca, variante e stato di conservazione.
+        val firstMarker = listOfNotNull(brandMatch, variantMatch, conditionMatch)
             .minByOrNull { it.index }
 
         if (firstMarker != null) {
@@ -682,6 +720,7 @@ class ImportShoppingListUseCase(
                     productName = productName,
                     brand = attributes.brand,
                     variant = attributes.variant,
+                    condition = attributes.condition,
                 )
             }
         }
@@ -691,7 +730,21 @@ class ImportShoppingListUseCase(
             productName = normalizeFreeText(words.joinToString(" ")) ?: words.first(),
             brand = null,
             variant = null,
+            condition = null,
         )
+    }
+
+    private fun findConditionHint(
+        words: List<String>,
+        minIndex: Int = 0,
+    ): HintMatch? {
+        for (index in minIndex until words.size) {
+            val canonical = CONDITION_KEYWORDS[ProductNameNormalizer.normalize(words[index])]
+            if (canonical != null) {
+                return HintMatch(canonical, index, 1)
+            }
+        }
+        return null
     }
 
     /**
@@ -706,7 +759,6 @@ class ImportShoppingListUseCase(
         for (hint in hints) {
             val hintWords = splitWords(hint)
             if (hintWords.isEmpty() || hintWords.size > words.size) continue
-
             for (index in minIndex..words.size - hintWords.size) {
                 if (words.subList(index, index + hintWords.size)
                         .map { ProductNameNormalizer.normalize(it) } ==
@@ -745,11 +797,13 @@ class ImportShoppingListUseCase(
         val productName: String,
         val brand: String?,
         val variant: String?,
+        val condition: String? = null,
     )
 
     private data class LineAttributes(
         val brand: String?,
         val variant: String?,
+        val condition: String? = null,
     )
 
     private data class HintMatch(
@@ -757,4 +811,34 @@ class ImportShoppingListUseCase(
         val index: Int,
         val wordCount: Int,
     )
+
+    private companion object {
+        val CONDITION_KEYWORDS: Map<String, String> = mapOf(
+            "fresco" to "Fresco",
+            "fresca" to "Fresco",
+            "freschi" to "Fresco",
+            "fresche" to "Fresco",
+            "surgelato" to "Surgelato",
+            "surgelata" to "Surgelato",
+            "surgelati" to "Surgelato",
+            "surgelate" to "Surgelato",
+            "sottovuoto" to "Sottovuoto",
+            "sottolio" to "Sott'olio",
+            "sott'olio" to "Sott'olio",
+            "sottaceto" to "Sott'aceto",
+            "sott'aceto" to "Sott'aceto",
+            "affettato" to "Affettato",
+            "affettata" to "Affettato",
+            "affettati" to "Affettato",
+            "affettate" to "Affettato",
+            "macinato" to "Macinato",
+            "macinata" to "Macinato",
+            "grattugiato" to "Grattugiato",
+            "grattugiata" to "Grattugiato",
+            "pronto" to "Pronto",
+            "pronta" to "Pronto",
+            "confezionato" to "Confezionato",
+            "confezionata" to "Confezionato",
+        )
+    }
 }

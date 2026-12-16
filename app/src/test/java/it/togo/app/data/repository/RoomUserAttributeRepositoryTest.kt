@@ -129,4 +129,19 @@ class RoomUserAttributeRepositoryTest {
         assertFalse(repository.delete(stored.id))
         assertTrue(repository.observe(UserAttributeType.VARIANT).first().isEmpty())
     }
+
+    @Test
+    fun `rename rifiuta una marca utente rinominata in marca predefinita`() = runBlocking {
+        repository.remember(UserAttributeType.BRAND, "Marca locale")
+        val stored = repository.observe(UserAttributeType.BRAND).first().single()
+
+        val result = repository.rename(stored.id, UserAttributeType.BRAND, "barilla")
+
+        assertTrue(result is RenameUserAttributeResult.Duplicate)
+        assertEquals("Barilla", (result as RenameUserAttributeResult.Duplicate).existing.value)
+        assertEquals(
+            listOf("Marca locale"),
+            repository.observe(UserAttributeType.BRAND).first().map { it.value },
+        )
+    }
 }

@@ -186,4 +186,83 @@ class RoomCatalogRepositoryUserProductTest {
         assertTrue(repository.search("latte di avena").first().isEmpty())
         assertFalse(repository.deleteUserProduct(created.id))
     }
+
+    @Test
+    fun `deleteUserProduct rimuove anche eventuali LEARNED_RULE collegate`() = runBlocking {
+        val created = repository.insertProduct("Latte di avena bio", level3Bevande)
+        db.learnedRulesDao().insert(
+            it.togo.app.data.database.entity.LearnedRuleEntity(
+                id = "rule-1",
+                userExpression = "latte avena",
+                productId = created.id,
+                level3Id = level3Bevande,
+                lastAppliedAt = 1_000L,
+                isActive = true,
+            )
+        )
+
+        assertTrue(repository.deleteUserProduct(created.id))
+
+        assertNull(db.learnedRulesDao().getById("rule-1"))
+    }
+
+    @Test
+    fun `observeUserLevel3 renameUserLevel3 e deleteUserLevel3 gestiscono duplicati e cleanup sicuro`() = runBlocking {
+        val l3a = repository.insertLevel3("Latte fermentato", 21L)
+        val l3b = repository.insertLevel3("Bevande special", 21L)
+
+        val userCategories = repository.observeUserLevel3().first()
+        assertEquals(listOf("Bevande special", "Latte fermentato"), userCategories.map { it.name })
+
+        // Rinomina duplicata sotto lo stesso L2 -> Duplicate
+        val dupResult = repository.renameUserLevel3(l3a.id, "bevande special")
+        assertTrue(dupResult is it.togo.app.domain.model.RenameUserLevel3Result.Duplicate)
+
+        // Rinomina valida
+        val renamed = repository.renameUserLevel3(l3a.id, "  Kefir artigianale ")
+        assertTrue(renamed is it.togo.app.domain.model.RenameUserLevel3Result.Renamed)
+        assertEquals(
+            "Kefir artigianale",
+            (renamed as it.togo.app.domain.model.RenameUserLevel3Result.Renamed).level3.name,
+        )
+
+        // Categoria con prodotto collegato e voce in lista attiva: prima rifiuta senza conferma (InUse),
+        // poi con deleteProducts=true salva snapshot, pulisce regole e cancella categoria.
+        val linkedProduct = repository.insertProduct("Kefir biologico", l3a.id)
+        db.shoppingItemDao().insert(
+            it.togo.app.data.database.entity.ShoppingItemEntity(
+                id = "item-1",
+                productId = linkedProduct.id,
+                quantity = 1.0,
+                unit = StandardUnit.PIECE,
+                isChecked = false,
+                createdAt = 100L,
+                updatedAt = 100L,
+            )
+        )
+        db.learnedRulesDao().insert(
+            it.togo.app.data.database.entity.LearnedRuleEntity(
+                id = "rule-l3",
+                userExpression = "kefir",
+                productId = linkedProduct.id,
+                level3Id = l3a.id,
+                lastAppliedAt = 200L,
+                isActive = true,
+            )
+        )
+
+        val inUseResult = repository.deleteUserLevel3(l3a.id, deleteProducts = false)
+        assertTrue(inUseResult is it.togo.app.domain.model.DeleteUserLevel3Result.InUse)
+        assertEquals(1, (inUseResult as it.togo.app.domain.model.DeleteUserLevel3Result.InUse).productCount)
+
+        val deletedResult = repository.deleteUserLevel3(l3a.id, deleteProducts = true)
+        assertTrue(deletedResult is it.togo.app.domain.model.DeleteUserLevel3Result.Deleted)
+        assertNull(repository.getById(linkedProduct.id))
+        assertNull(db.learnedRulesDao().getById("rule-l3"))
+        assertTrue(repository.observeUserLevel3().first().none { it.id == l3a.id })
+        assertTrue(repository.observeUserLevel3().first().any { it.id == l3b.id })
+        val snapshotItem = db.shoppingItemDao().getById("item-1")
+        assertNotNull(snapshotItem)
+        assertEquals("Kefir biologico", snapshotItem!!.productName)
+    }
 }

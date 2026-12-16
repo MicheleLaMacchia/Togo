@@ -95,7 +95,7 @@ fun AboutScreen(onBack: () -> Unit) {
             )
 
             Text(
-                text = "La tua lista della spesa, semplice e locale.",
+                text = "Lista della spesa e cose da fare, semplici e locali.",
                 style = typography.itemMeta,
                 color = colors.inkSecondary,
                 textAlign = TextAlign.Center,
@@ -134,8 +134,9 @@ fun AboutScreen(onBack: () -> Unit) {
 
             InfoSection(
                 title = "Riconoscimento vocale",
-                body = "Il riconoscimento vocale usa il servizio vocale disponibile sul " +
-                    "dispositivo. TOGO non salva le registrazioni audio.",
+                body = "Il riconoscimento vocale utilizza il servizio di sistema Android, " +
+                    "che può trasmettere l'audio online al fornitore configurato sul " +
+                    "dispositivo per la trascrizione. TOGO non registra né invia dati a propri server.",
             )
         }
     }

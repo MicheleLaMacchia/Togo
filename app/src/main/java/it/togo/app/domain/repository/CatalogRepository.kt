@@ -98,4 +98,20 @@ interface CatalogRepository {
      */
     suspend fun insertLevel3(name: String, level2Id: Long): TaxonomyLevel.Level3 =
         throw UnsupportedOperationException("insertLevel3 non implementato dal repository")
+    /** Osserva le categorie di Livello 3 create dall'utente, ordinate alfabeticamente. */
+    fun observeUserLevel3(): Flow<List<TaxonomyLevel.Level3>> = kotlinx.coroutines.flow.flowOf(emptyList())
+
+    /** Rinomina una categoria di Livello 3 definita dall'utente, rifiutando i duplicati nello stesso L2. */
+    suspend fun renameUserLevel3(
+        id: Long,
+        newName: String,
+    ): it.togo.app.domain.model.RenameUserLevel3Result =
+        it.togo.app.domain.model.RenameUserLevel3Result.Invalid
+
+    /** Elimina una categoria di Livello 3 definita dall'utente solo se non contiene prodotti (o dopo conferma pulizia). */
+    suspend fun deleteUserLevel3(
+        id: Long,
+        deleteProducts: Boolean = false,
+    ): it.togo.app.domain.model.DeleteUserLevel3Result =
+        it.togo.app.domain.model.DeleteUserLevel3Result.NotDeletable
 }

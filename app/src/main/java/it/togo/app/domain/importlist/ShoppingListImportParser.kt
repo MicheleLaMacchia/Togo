@@ -32,6 +32,7 @@ data class ParsedShoppingList(
 data class ParsedActionSection(
     val lineNumber: Int,
     val lines: List<ParsedActionLine>,
+    val resetIndices: Set<Int> = emptySet(),
 )
 
 /** Riga grezza del blocco azioni; la linea sorgente serve alle fasi successive di validazione. */
@@ -99,6 +100,9 @@ object ShoppingListImportParser {
         val sections = mutableListOf<MutableSection>()
         var actionLines: MutableList<ParsedActionLine>? = null
         var actionSectionLineNumber: Int? = null
+        var actionResetIndices: MutableSet<Int>? = null
+        var currentActionBlockLineNumber: Int? = null
+        var currentActionBlockHasLines = false
         var readingActionSection = false
         var currentSection: MutableSection? = null
         var currentLevel2: MutableLevel2? = null
@@ -126,12 +130,29 @@ object ShoppingListImportParser {
                         if (actionLines == null) {
                             actionLines = mutableListOf()
                             actionSectionLineNumber = lineNumber
+                            actionResetIndices = mutableSetOf()
+                        } else {
+                            if (!currentActionBlockHasLines) {
+                                return error(
+                                    requireNotNull(currentActionBlockLineNumber),
+                                    "il blocco [DA FARE] non contiene azioni."
+                                )
+                            }
+                            actionResetIndices?.add(actionLines.size)
                         }
+                        currentActionBlockLineNumber = lineNumber
+                        currentActionBlockHasLines = false
                         readingActionSection = true
                         currentSection = null
                         currentLevel2 = null
                         currentLevel3 = null
                     } else {
+                        if (readingActionSection && !currentActionBlockHasLines && !actionResetIndices.isNullOrEmpty()) {
+                            return error(
+                                requireNotNull(currentActionBlockLineNumber),
+                                "il blocco [DA FARE] non contiene azioni."
+                            )
+                        }
                         readingActionSection = false
                         currentSection = MutableSection(name, lineNumber).also { sections += it }
                         currentLevel2 = null
@@ -140,6 +161,7 @@ object ShoppingListImportParser {
                 }
 
                 readingActionSection -> {
+                    currentActionBlockHasLines = true
                     actionLines?.add(ParsedActionLine(lineNumber, rawLine))
                 }
 
@@ -231,10 +253,18 @@ object ShoppingListImportParser {
             parsedSections += ParsedSection(section.name, parsedLevel2s)
         }
 
+        if (readingActionSection && !currentActionBlockHasLines && !actionResetIndices.isNullOrEmpty()) {
+            return error(
+                requireNotNull(currentActionBlockLineNumber),
+                "il blocco [DA FARE] non contiene azioni."
+            )
+        }
+
         val parsedActionSection = actionLines?.let { lines ->
             ParsedActionSection(
                 lineNumber = requireNotNull(actionSectionLineNumber),
                 lines = lines.toList(),
+                resetIndices = actionResetIndices?.toSet() ?: emptySet(),
             )
         }
         val list = ParsedShoppingList(parsedSections, parsedActionSection)

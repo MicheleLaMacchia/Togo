@@ -44,7 +44,8 @@ class HistoryViewModel(
     /** Query corrente aggiornata in modo sincrono per evitare salti del cursore in Compose. */
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
-    private val _snackbarMessage = MutableStateFlow<String?>(null)
+    private val _snackbarMessage = MutableStateFlow<Pair<Long, String>?>(null)
+    private var nextSnackbarId = 0L
 
     private val _uiState = MutableStateFlow(HistoryUiState())
     val uiState: StateFlow<HistoryUiState> = _uiState.asStateFlow()
@@ -70,7 +71,7 @@ class HistoryViewModel(
                 resolvedHistory,
                 _searchQuery,
                 _snackbarMessage
-            ) { (items, productNames), query, snackbarMsg ->
+            ) { (items, productNames), query, snackbar ->
                 val filtered = if (query.isBlank()) {
                     items
                 } else {
@@ -82,7 +83,8 @@ class HistoryViewModel(
                     productNames = productNames,
                     searchQuery = query,
                     isEmpty = filtered.isEmpty(),
-                    snackbarMessage = snackbarMsg
+                    snackbarMessage = snackbar?.second,
+                    snackbarId = snackbar?.first ?: 0L,
                 )
             }.distinctUntilChanged().collect { state ->
                 _uiState.update {
@@ -142,7 +144,7 @@ class HistoryViewModel(
             }
 
             if (alreadyExists) {
-                _snackbarMessage.value = "Già nella lista"
+                showSnackbar("Già nella lista")
                 return@launch
             }
 
@@ -160,7 +162,7 @@ class HistoryViewModel(
                     productName = productName,
                 )
             )
-            _snackbarMessage.value = "Aggiunto alla lista"
+            showSnackbar("Aggiunto alla lista")
         }
     }
 
@@ -168,7 +170,7 @@ class HistoryViewModel(
      * Mostra un messaggio snackbar.
      */
     fun showSnackbar(message: String) {
-        _snackbarMessage.value = message
+        _snackbarMessage.value = (++nextSnackbarId) to message
     }
 
     /**

@@ -50,12 +50,16 @@ class ShareListUseCase(
 
         val displayNamesByItemId = mutableMapOf<String, String>()
         val effectiveL3ByItemId = mutableMapOf<String, Long>()
+        val fallbackLevel3Id = level3Map.values
+            .firstOrNull { it.name.equals("Alimentari da classificare", ignoreCase = true) }
+            ?.id
         for (item in activeItems) {
             val product = catalogRepository.getById(item.productId)
             val displayName = product?.name ?: item.productName ?: continue
             val level3Id = item.level3Id?.takeIf { level3Map.containsKey(it) }
                 ?: activeRulesByProductId[item.productId]?.level3Id?.takeIf { level3Map.containsKey(it) }
                 ?: product?.level3Id?.takeIf { level3Map.containsKey(it) }
+                ?: fallbackLevel3Id
                 ?: continue
             displayNamesByItemId[item.id] = displayName
             effectiveL3ByItemId[item.id] = level3Id
@@ -134,6 +138,7 @@ class ShareListUseCase(
         val parts = mutableListOf(productName)
         item.brand?.takeIf { it.isNotBlank() }?.let { parts.add(it) }
         item.variant?.takeIf { it.isNotBlank() }?.let { parts.add(it) }
+        item.condition?.takeIf { it.isNotBlank() }?.let { parts.add(it) }
         if (item.hasQuantity) {
             parts.add(item.unit.format(item.quantity))
         }

@@ -53,6 +53,8 @@ fun ConcludeActionsDialog(
     val spacing = togoSpacing()
     val tokens = componentTokens()
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+
     // Contratto 9.2: il dialog si apre solo con N > 0 (la sezione Fatte
     // non emette pulsante con N = 0). Guardia difensiva.
     require(count > 0) { "ConcludeActionsDialog richiede count > 0" }
@@ -95,13 +97,16 @@ fun ConcludeActionsDialog(
         },
         confirmButton = {
             Button(
-                onClick = onConfirm,
+                onClick = {
+                    performShortHapticFeedback(context)
+                    onConfirm()
+                },
                 modifier = Modifier
                     .heightIn(min = spacing.touchTargetMin)
                     .testTag("conclude_actions_confirm_button"),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.accentAction,
-                    contentColor = colors.inkInverse,
+                    contentColor = it.togo.app.ui.theme.TogoColorTokens.OnAccent,
                 ),
                 shape = RoundedCornerShape(8.dp),
             ) {
@@ -111,7 +116,7 @@ fun ConcludeActionsDialog(
                         // Decorativa: il testo del corpo e l'etichetta del
                         // pulsante portano già il significato dell'azione.
                         contentDescription = null,
-                        tint = colors.accentWarning,
+                        tint = it.togo.app.ui.theme.TogoColorTokens.OnAccent,
                         modifier = Modifier
                             .size(18.dp)
                             .testTag("conclude_actions_warning_icon"),
