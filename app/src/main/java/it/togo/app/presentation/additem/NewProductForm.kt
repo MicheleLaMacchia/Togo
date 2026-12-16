@@ -1,5 +1,4 @@
 package it.togo.app.presentation.additem
-import it.togo.app.ui.theme.togoFocusRing
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +15,7 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -98,7 +98,17 @@ fun NewProductForm(
             // non marcare il nome come invalido se è già stato compilato.
             isError = error != null && name.isBlank(),
             enabled = !busy,
-            modifier = Modifier.fillMaxWidth().togoFocusRing(),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = colors.accentHighlight,
+                unfocusedBorderColor = colors.borderCrisp,
+                focusedLabelColor = colors.accentHighlight,
+                unfocusedLabelColor = colors.inkSecondary,
+                focusedTextColor = colors.inkPrimary,
+                unfocusedTextColor = colors.inkPrimary,
+                errorBorderColor = colors.accentWarning,
+                cursorColor = colors.accentHighlight,
+            ),
+            modifier = Modifier.fillMaxWidth(),
         )
 
         TaxonomyDropdown(
@@ -158,7 +168,17 @@ fun NewProductForm(
                         singleLine = true,
                         enabled = !busy,
                         isError = level3ProposalError != null && newLevel3Name.isBlank(),
-                        modifier = Modifier.fillMaxWidth().togoFocusRing(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = colors.accentHighlight,
+                            unfocusedBorderColor = colors.borderCrisp,
+                            focusedLabelColor = colors.accentHighlight,
+                            unfocusedLabelColor = colors.inkSecondary,
+                            focusedTextColor = colors.inkPrimary,
+                            unfocusedTextColor = colors.inkPrimary,
+                            errorBorderColor = colors.accentWarning,
+                            cursorColor = colors.accentHighlight,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
                     )
 
                     if (level3ProposalError != null) {
@@ -259,6 +279,7 @@ private fun TaxonomyDropdown(
         onExpandedChange = { if (enabled) expanded = it },
         modifier = Modifier.fillMaxWidth(),
     ) {
+        val colors = togoColors()
         OutlinedTextField(
             value = selectedName ?: "",
             onValueChange = {},
@@ -267,10 +288,18 @@ private fun TaxonomyDropdown(
             label = { Text(label, style = typography.caption) },
             placeholder = { Text(placeholder, style = typography.itemMeta) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded && enabled) },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = colors.accentHighlight,
+                unfocusedBorderColor = colors.borderCrisp,
+                focusedLabelColor = colors.accentHighlight,
+                unfocusedLabelColor = colors.inkSecondary,
+                focusedTextColor = colors.inkPrimary,
+                unfocusedTextColor = colors.inkPrimary,
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = spacing.touchTargetMin)
-                .menuAnchor().togoFocusRing(),
+                .menuAnchor(),
         )
 
         ExposedDropdownMenu(

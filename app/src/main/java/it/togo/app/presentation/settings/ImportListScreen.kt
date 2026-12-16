@@ -1,5 +1,4 @@
 package it.togo.app.presentation.settings
-import it.togo.app.ui.theme.togoFocusRing
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -150,12 +150,21 @@ fun ImportListScreen(
                 onValueChange = viewModel::onTextChange,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 220.dp).togoFocusRing(),
+                    .heightIn(min = 220.dp),
                 label = { Text("Testo della lista") },
                 placeholder = { Text("Incolla qui il testo esportato...") },
                 minLines = 8,
                 maxLines = 16,
                 enabled = !uiState.isAnalyzing && !uiState.isImporting,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = colors.accentHighlight,
+                    unfocusedBorderColor = colors.borderCrisp,
+                    focusedLabelColor = colors.accentHighlight,
+                    unfocusedLabelColor = colors.inkSecondary,
+                    focusedTextColor = colors.inkPrimary,
+                    unfocusedTextColor = colors.inkPrimary,
+                    cursorColor = colors.accentHighlight,
+                ),
             )
 
             TextButton(

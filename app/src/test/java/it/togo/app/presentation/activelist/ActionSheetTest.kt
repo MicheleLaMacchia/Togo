@@ -44,7 +44,7 @@ class ActionSheetTest {
             .assert(
                 SemanticsMatcher.expectValue(
                     SemanticsProperties.PaneTitle,
-                    "Nuova azione",
+                    "Aggiungi cosa da fare",
                 )
             )
 

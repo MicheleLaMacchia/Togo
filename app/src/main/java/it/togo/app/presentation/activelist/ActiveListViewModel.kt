@@ -204,7 +204,14 @@ class ActiveListViewModel(
             productNames.putIfAbsent(item.productId, displayName)
         }
 
-        itemsByL3.values.forEach { list -> list.sortBy { item -> item.productId } }
+        itemsByL3.values.forEach { list ->
+            list.sortWith(
+                compareBy(
+                    { item -> ProductNameNormalizer.normalize(productNames[item.productId] ?: item.productName.orEmpty()) },
+                    { item -> item.id },
+                ),
+            )
+        }
 
         val groups = groupItemsByTaxonomy(itemsByL3, l1List, l2List, l3List)
 
@@ -602,6 +609,7 @@ class ActiveListViewModel(
         item: ShoppingItem,
         level3Id: Long?,
         taxonomy: TaxonomyCache?,
+        productNames: Map<Long, String> = _uiState.value.productNames,
     ): List<CategoryGroup> {
         if (level3Id == null || taxonomy == null) return currentGroups
         val itemsByL3 = mutableMapOf<Long, MutableList<ShoppingItem>>()
@@ -616,7 +624,12 @@ class ActiveListViewModel(
         if (targetList.none { it.id == item.id }) {
             targetList.add(item)
         }
-        targetList.sortBy { it.productId }
+        targetList.sortWith(
+            compareBy(
+                { entry -> ProductNameNormalizer.normalize(productNames[entry.productId] ?: entry.productName.orEmpty()) },
+                { entry -> entry.id },
+            ),
+        )
         return groupItemsByTaxonomy(itemsByL3, taxonomy.l1, taxonomy.l2, taxonomy.l3)
     }
 

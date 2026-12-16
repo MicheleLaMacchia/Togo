@@ -1,5 +1,4 @@
 package it.togo.app.presentation.settings
-import it.togo.app.ui.theme.togoFocusRing
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +19,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -320,7 +320,17 @@ private fun EditProductDialog(
                     label = { Text("Nome", style = typography.caption) },
                     singleLine = true,
                     isError = errorMessage != null,
-                    modifier = Modifier.fillMaxWidth().togoFocusRing(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.accentHighlight,
+                        unfocusedBorderColor = colors.borderCrisp,
+                        focusedLabelColor = colors.accentHighlight,
+                        unfocusedLabelColor = colors.inkSecondary,
+                        focusedTextColor = colors.inkPrimary,
+                        unfocusedTextColor = colors.inkPrimary,
+                        errorBorderColor = colors.accentWarning,
+                        cursorColor = colors.accentHighlight,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
                 )
 
                 errorMessage?.let { error ->
@@ -344,7 +354,16 @@ private fun EditProductDialog(
                     onValueChange = { query = it },
                     label = { Text("Cerca categoria", style = typography.caption) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().togoFocusRing(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.accentHighlight,
+                        unfocusedBorderColor = colors.borderCrisp,
+                        focusedLabelColor = colors.accentHighlight,
+                        unfocusedLabelColor = colors.inkSecondary,
+                        focusedTextColor = colors.inkPrimary,
+                        unfocusedTextColor = colors.inkPrimary,
+                        cursorColor = colors.accentHighlight,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
                 )
 
                 LazyColumn(

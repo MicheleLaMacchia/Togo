@@ -44,7 +44,6 @@ import it.togo.app.ui.theme.componentTokens
 import it.togo.app.ui.theme.togoColors
 import it.togo.app.ui.theme.togoSpacing
 import it.togo.app.ui.theme.togoTypography
-import it.togo.app.ui.theme.togoFocusRing
 import java.util.Locale
 
 /**
@@ -115,8 +114,7 @@ fun ProductSearchField(
                         vertical = spacing.space2,
                     )
                     .focusRequester(textFieldFocusRequester)
-                    .onFocusChanged { isFocused = it.isFocused }
-                    .togoFocusRing(),
+                    .onFocusChanged { isFocused = it.isFocused },
                 placeholder = {
                     Text(
                         "Cerca prodotto...",
@@ -190,8 +188,14 @@ fun ProductSearchField(
                             )
                         }
                     }
+                    val distinctProducts = results.distinctBy { it.id }
+                    val displayedProducts = if (activeCategory != null) {
+                        distinctProducts
+                    } else {
+                        distinctProducts.take(8)
+                    }
                     items(
-                        items = results.take(8).distinctBy { it.id },
+                        items = displayedProducts,
                         key = { "product-${it.id}" },
                     ) { product ->
                         ProductSuggestionItem(
@@ -202,6 +206,16 @@ fun ProductSearchField(
                             spacing = spacing,
                             tokens = tokens,
                         )
+                    }
+                    if (activeCategory == null && distinctProducts.size > 8) {
+                        item(key = "products-truncated-footer") {
+                            Text(
+                                text = "Mostrati 8 di ${distinctProducts.size} risultati. Continua a scrivere per affinare.",
+                                style = typography.caption,
+                                color = colors.inkSecondary,
+                                modifier = Modifier.padding(horizontal = spacing.space2, vertical = spacing.space1),
+                            )
+                        }
                     }
                 }
                 if (shownCategories.isNotEmpty()) {

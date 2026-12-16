@@ -421,19 +421,19 @@ class EndToEndRegressionTest {
 
             // Aggiungi prima azione: "Chiamare idraulico", Urgente, Casa
             composeRule.onNodeWithContentDescription("Aggiungi azione").performClick()
-            composeRule.waitForText("Nuova azione")
+            composeRule.waitForText("Aggiungi cosa da fare")
             repeat(5) { pumpMainLooperAndClock() }
             composeRule.onNode(hasSetTextAction()).performTextInput("Chiamare idraulico")
             composeRule.onNodeWithText("Urgente").performSemanticsAction(SemanticsActions.OnClick)
             composeRule.onNodeWithText("Casa").performSemanticsAction(SemanticsActions.OnClick)
             composeRule.onNodeWithText("Aggiungi").performSemanticsAction(SemanticsActions.OnClick)
-            composeRule.waitUntilMissingText("Nuova azione")
+            composeRule.waitUntilMissingText("Aggiungi cosa da fare")
             composeRule.waitForText("Da fare (1)")
             composeRule.onNodeWithText("Chiamare idraulico").assertIsDisplayed()
 
             // Verifica duplicato inline (case-insensitive + spazi multipli)
             composeRule.onNodeWithContentDescription("Aggiungi azione").performClick()
-            composeRule.waitForText("Nuova azione")
+            composeRule.waitForText("Aggiungi cosa da fare")
             repeat(5) { pumpMainLooperAndClock() }
             composeRule.onNode(hasSetTextAction()).performTextInput("  chiamare   idraulico ")
             composeRule.onNodeWithText("Urgente").performSemanticsAction(SemanticsActions.OnClick)
@@ -441,7 +441,7 @@ class EndToEndRegressionTest {
             composeRule.onNodeWithText("Aggiungi").performSemanticsAction(SemanticsActions.OnClick)
             composeRule.waitForText("Azione già presente")
             composeRule.onNodeWithText("Annulla").performSemanticsAction(SemanticsActions.OnClick)
-            composeRule.waitUntilMissingText("Nuova azione")
+            composeRule.waitUntilMissingText("Aggiungi cosa da fare")
 
             // Aggiungi seconda azione e modifica la prima
             composeRule.onNodeWithText("Chiamare idraulico").performClick()
@@ -449,7 +449,7 @@ class EndToEndRegressionTest {
             repeat(5) { pumpMainLooperAndClock() }
             composeRule.onNode(hasSetTextAction()).performTextClearance()
             composeRule.onNode(hasSetTextAction()).performTextInput("Chiamare elettricista")
-            composeRule.onAllNodesWithText("Modifica cosa da fare")[1].performSemanticsAction(SemanticsActions.OnClick)
+            composeRule.onNodeWithText("Salva").performSemanticsAction(SemanticsActions.OnClick)
             composeRule.waitUntilMissingText("Modifica cosa da fare")
             composeRule.waitForText("Chiamare elettricista")
 
@@ -826,7 +826,7 @@ class EndToEndRegressionTest {
             )
             composeRule.onNodeWithContentDescription("Vai a Da fare").performClick()
             composeRule.onNodeWithContentDescription("Aggiungi azione").performClick()
-            composeRule.waitForText("Nuova azione")
+            composeRule.waitForText("Aggiungi cosa da fare")
             repeat(5) { pumpMainLooperAndClock() }
             composeRule.onNode(hasSetTextAction()).performTextInput("Comprare batterie")
             composeRule.onNodeWithText("Urgente").performSemanticsAction(SemanticsActions.OnClick)

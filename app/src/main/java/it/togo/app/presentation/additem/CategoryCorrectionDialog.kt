@@ -1,5 +1,4 @@
 package it.togo.app.presentation.additem
-import it.togo.app.ui.theme.togoFocusRing
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +13,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -118,13 +118,23 @@ fun CategoryCorrectionDialog(
                     onSelected = onLevel3Select,
                 )
 
+                val fieldColors = togoColors()
                 OutlinedTextField(
                     value = expression,
                     onValueChange = onExpressionChange,
                     label = { Text("Espressione da ricordare", style = typography.caption) },
                     singleLine = true,
                     enabled = !isSaving,
-                    modifier = Modifier.fillMaxWidth().togoFocusRing(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = fieldColors.accentHighlight,
+                        unfocusedBorderColor = fieldColors.borderCrisp,
+                        focusedLabelColor = fieldColors.accentHighlight,
+                        unfocusedLabelColor = fieldColors.inkSecondary,
+                        focusedTextColor = fieldColors.inkPrimary,
+                        unfocusedTextColor = fieldColors.inkPrimary,
+                        cursorColor = fieldColors.accentHighlight,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
                     text = "La regola userà questa espressione per applicare la categoria scelta.",

@@ -491,6 +491,7 @@ fun ActiveListScreen(
             editingAction = editingAction,
             errorMessage = sheetError,
             isSaving = isActionSaving,
+            onClearError = { sheetError = null },
             onConfirm = { text, actionScope, urgency ->
                 if (isActionSaving) return@ActionSheet
                 isActionSaving = true
@@ -667,7 +668,7 @@ fun ActiveListScreen(
                             // l'utente, viene letto al prossimo passaggio.
                             liveRegion = LiveRegionMode.Polite
                         }
-                        .onFocusChanged { snackbarFocused = it.isFocused },
+                        .onFocusChanged { snackbarFocused = it.hasFocus },
                 ) {
                     Snackbar(
                         modifier = Modifier.border(1.dp, colors.borderCrisp, shapes.lg),

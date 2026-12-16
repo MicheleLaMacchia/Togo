@@ -107,7 +107,11 @@ class ShareListUseCase(
                     .sortedWith(TaxonomyAlphabeticalOrder.comparator { it.name }).forEach { l3 ->
                     val l3Items = itemsByL3[l3] ?: return@forEach
                     sb.appendLine("- ${l3.name.uppercase()}")
-                    l3Items.forEach { item ->
+                    l3Items.sortedWith(
+                        TaxonomyAlphabeticalOrder.comparator { item ->
+                            displayNamesByItemId[item.id].orEmpty()
+                        },
+                    ).forEach { item ->
                         val name = displayNamesByItemId[item.id] ?: return@forEach
                         sb.appendLine("  ${formatItem(item, name)}")
                     }

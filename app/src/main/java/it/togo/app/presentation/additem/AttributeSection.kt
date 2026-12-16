@@ -1,5 +1,4 @@
 package it.togo.app.presentation.additem
-import it.togo.app.ui.theme.togoFocusRing
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +9,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -131,6 +131,7 @@ private fun SuggestionTextField(
         expanded = expanded && hasSuggestions,
         onExpandedChange = { if (hasSuggestions) expanded = it },
     ) {
+        val colors = togoColors()
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
@@ -142,9 +143,18 @@ private fun SuggestionTextField(
             } else {
                 null
             },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = colors.accentHighlight,
+                unfocusedBorderColor = colors.borderCrisp,
+                focusedLabelColor = colors.accentHighlight,
+                unfocusedLabelColor = colors.inkSecondary,
+                focusedTextColor = colors.inkPrimary,
+                unfocusedTextColor = colors.inkPrimary,
+                cursorColor = colors.accentHighlight,
+            ),
             modifier = Modifier
                 .fillMaxWidth()
-                .menuAnchor().togoFocusRing(),
+                .menuAnchor(),
         )
 
         if (hasSuggestions) {
@@ -181,6 +191,7 @@ private fun ConditionDropdown(
         expanded = expanded,
         onExpandedChange = { expanded = it },
     ) {
+        val colors = togoColors()
         OutlinedTextField(
             value = value,
             onValueChange = {},
@@ -188,15 +199,38 @@ private fun ConditionDropdown(
             label = { Text("Conservazione", style = typography.caption) },
             placeholder = { Text("Seleziona…", style = typography.itemMeta) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = colors.accentHighlight,
+                unfocusedBorderColor = colors.borderCrisp,
+                focusedLabelColor = colors.accentHighlight,
+                unfocusedLabelColor = colors.inkSecondary,
+                focusedTextColor = colors.inkPrimary,
+                unfocusedTextColor = colors.inkPrimary,
+            ),
             modifier = Modifier
                 .fillMaxWidth()
-                .menuAnchor().togoFocusRing(),
+                .menuAnchor(),
         )
 
         ExposedDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
+            if (value.isNotBlank()) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = "Nessuna",
+                            style = typography.itemMeta,
+                            color = colors.inkSecondary,
+                        )
+                    },
+                    onClick = {
+                        onValueChange("")
+                        expanded = false
+                    },
+                )
+            }
             options.forEach { condition ->
                 DropdownMenuItem(
                     text = { Text(condition, style = typography.itemMeta) },

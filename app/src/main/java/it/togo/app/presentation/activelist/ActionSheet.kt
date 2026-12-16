@@ -1,5 +1,4 @@
 package it.togo.app.presentation.activelist
-import it.togo.app.ui.theme.togoFocusRing
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,10 +8,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -22,6 +24,7 @@ import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +68,7 @@ fun ActionSheet(
     /** Errore inline mostrato sotto il campo testo (es. "Azione già presente"). */
     errorMessage: String? = null,
     isSaving: Boolean = false,
+    onClearError: () -> Unit = {},
     onConfirm: (text: String, scope: ActionScope, urgency: ActionUrgency) -> Unit = { _, _, _ -> },
 ) {
     val colors = togoColors()
@@ -85,7 +89,7 @@ fun ActionSheet(
     // la selezione aggiornata viene così ripassata al contenuto della sheet.
     val selectedScope = scope
     val selectedUrgency = urgency
-    val primaryLabel = if (isEditMode) "Modifica cosa da fare" else "Aggiungi"
+    val primaryLabel = if (isEditMode) "Salva" else "Aggiungi"
 
     ModalBottomSheet(
         onDismissRequest = { if (!isSaving) onDismiss() },
@@ -100,17 +104,19 @@ fun ActionSheet(
             modifier = Modifier
                 .then(
                     dialogAccessibilityModifier(
-                        if (isEditMode) "Modifica cosa da fare" else "Nuova azione"
+                        if (isEditMode) "Modifica cosa da fare" else "Aggiungi cosa da fare"
                     )
                 )
                 .testTag("action_sheet_pane")
+                .verticalScroll(rememberScrollState())
+                .imePadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // Titolo
             Text(
-                text = if (isEditMode) "Modifica cosa da fare" else "Nuova azione",
+                text = if (isEditMode) "Modifica cosa da fare" else "Aggiungi cosa da fare",
                 style = typography.titleScreen,
                 color = colors.inkPrimary,
             )
@@ -120,12 +126,35 @@ fun ActionSheet(
             // scelti dall'utente restano conservati nello stato locale.
             TextField(
                 value = textState.value,
-                onValueChange = { newText: String -> textState.value = newText },
+                onValueChange = { newText: String ->
+                    textState.value = newText
+                    if (errorMessage != null) onClearError()
+                },
                 label = { Text("Testo") },
+                placeholder = {
+                    Text(
+                        text = "Es. Chiamare il dentista",
+                        style = typography.itemMeta,
+                        color = colors.inkSecondary,
+                    )
+                },
                 singleLine = true,
                 enabled = !isSaving,
                 isError = errorMessage != null,
-                modifier = Modifier.fillMaxWidth().togoFocusRing(),
+                colors = TextFieldDefaults.colors(
+                    focusedTextColor = colors.inkPrimary,
+                    unfocusedTextColor = colors.inkPrimary,
+                    focusedContainerColor = colors.surfaceVariant,
+                    unfocusedContainerColor = colors.surfaceVariant,
+                    focusedIndicatorColor = colors.accentHighlight,
+                    unfocusedIndicatorColor = colors.borderCrisp,
+                    errorIndicatorColor = colors.accentWarning,
+                    errorContainerColor = colors.surfaceVariant,
+                    focusedLabelColor = colors.accentHighlight,
+                    unfocusedLabelColor = colors.inkSecondary,
+                    cursorColor = colors.accentHighlight,
+                ),
+                modifier = Modifier.fillMaxWidth(),
             )
             if (errorMessage != null) {
                 Text(

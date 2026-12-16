@@ -53,6 +53,7 @@ import it.togo.app.domain.model.ActionItem
 import it.togo.app.domain.model.ActionUrgency
 import it.togo.app.ui.theme.ActionRowTokens
 import it.togo.app.ui.theme.TogoColorScheme
+import it.togo.app.ui.theme.TogoColorTokens
 import it.togo.app.ui.theme.checkedRowTextColor
 import it.togo.app.ui.theme.componentTokens
 import it.togo.app.ui.theme.togoColors
@@ -165,11 +166,11 @@ fun ActionRow(
     // Badge attenuati nella sezione Fatte: solo testo, colore neutro, senza
     // rilevare l'urgenza visivamente (l'azione è già conclusa).
     val badgeBackground = if (badgesMuted) colors.surfaceSubtle else urgencyColors.background
-    val badgeContent = if (badgesMuted) colors.inkMuted else urgencyColors.content
+    val badgeContent = if (badgesMuted) colors.inkSecondary else urgencyColors.content
     val badgeBorder = if (badgesMuted) colors.borderHairline else urgencyColors.border
 
     val scopeBadgeBackground = if (badgesMuted) colors.surfaceSubtle else actionTokens.areaBadgeBackground
-    val scopeBadgeContent = if (badgesMuted) colors.inkMuted else actionTokens.areaBadgeContent
+    val scopeBadgeContent = if (badgesMuted) colors.inkSecondary else actionTokens.areaBadgeContent
     val scopeBadgeBorder = if (badgesMuted) colors.borderHairline else actionTokens.areaBadgeBorder
 
     val canDelete = onDelete != null && !action.isChecked
@@ -207,7 +208,7 @@ fun ActionRow(
                     Icon(
                         imageVector = Icons.Filled.Delete,
                         contentDescription = "Elimina ${action.text}",
-                        tint = colors.inkInverse,
+                        tint = TogoColorTokens.OnAccent,
                     )
                 }
             }
