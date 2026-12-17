@@ -1,0 +1,88 @@
+- id: "1"
+  title: Motore offline CategorySuggestionEngine, lessico semantico ed esempi L3
+  description: >-
+    Implementare nel layer domain CategorySuggestionEngine (lessico semantico italiano,
+    modificatori di contesto, match catalogo/sinonimi/tassonomia/regole, soglie HIGH/MEDIUM/LOW
+    ed esempi prodotti per L3) e il relativo supporto di lettura indice su CatalogRepository
+    secondo CAP-1, CAP-2 e classification-rules.md. Coprire la matrice di regressione semantica
+    (fagiolini, fagiolini surgelati, fagiolini in scatola, pesto di pistacchio, burrata,
+    detersivo piatti al limone, stringa sconosciuta) con test unitari JVM.
+  spec_checkpoint: true
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Restare 100% offline senza dipendenze Android nel layer domain. Risolvere sempre gli L3
+    del lessico semantico e di Classifica dopo per nome normalizzato sulla tassonomia caricata
+    (mai ID numerici hardcoded). Mantenere compatibili tutti i fake di CatalogRepository nei test.
+- id: "2"
+  title: Flusso manuale compatto in NewProductForm con proposta pre-compilata e Simile a
+  description: >-
+    Aggiornare AddItemViewModel, AddItemUiState e NewProductForm alla vista compatta definita
+    in CAP-2, CAP-3 e brownfield.md: card categoria proposta con esempi di prodotti, fino a 2
+    chip alternative rapide, campo Simile a... per ereditare L1/L2/L3, sezione espandibile
+    Modifica categoria con i 3 dropdown pre-compilati (e proposta nuovo L3) e Classifica dopo.
+    Aggiungere test ViewModel e UI Compose verificando DarkModeTokenUsageTest e semantica TalkBack.
+  spec_checkpoint: true
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Usare debounce leggero (200-250ms) sul nome prodotto senza sovrascrivere una scelta manuale
+    o Simile a... gia effettuata dall'utente. Con confidenza LOW aprire subito i controlli
+    evidenziando Simile a... e Classifica dopo. Usare esclusivamente token TogoTheme e touch
+    target >= 48dp.
+- id: "3"
+  title: Step vocale CategorizingNewProduct e salvataggio immediato in catalogo nel dominio
+  description: >-
+    Estendere VoiceDialogModels, VoiceTurnParser, VoicePromptBuilder e VoiceDialogEngine con
+    lo stato CategorizingNewProduct secondo CAP-4, CAP-5 e state-machines.md, instradando sia
+    0 match sia il comando nuovo in Disambiguating e salvando subito il prodotto confermato via
+    CreateCanonicalProductUseCase prima di proseguire su quantita, attributi e conferma/duplicati.
+    Coprire tutte le transizioni (si, altra, indizio reparto, simile a X, da classificare,
+    a mano, retry <= 2, annulla) con test unitari JVM.
+  spec_checkpoint: true
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Nessuna creazione silenziosa in catalogo su errore audio o retry esauriti. Il comando a mano
+    e l'unico percorso che emette HandoffManualNewProduct (portando anche suggestedLevel3Id).
+    Se il prodotto confermato risulta gia presente in quel L3, riusare il prodotto esistente
+    evitando duplicati in catalogo.
+- id: "4"
+  title: UI vocale CategorizingNewProduct, controlli touch e cablaggio Koin
+  description: >-
+    Aggiornare VoiceAssistantViewModel, VoiceAssistantSheet, ActiveListScreen e DomainModule
+    per supportare lo step CategorizingNewProduct (card proposta con esempi, conferma, chip
+    alternative, Da classificare, Inserisci a mano pre-compilato) secondo CAP-4, CAP-5 e
+    brownfield.md. Registrare CategorySuggestionEngine e dipendenze in Koin verificando
+    KoinModuleTest, DarkModeTokenUsageTest e accessibilita TalkBack.
+  spec_checkpoint: true
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Preservare mutua esclusione TTS/STT con buffer anti-eco e modalita muto. In VoiceAssistantSheet
+    non aggiungere TextField obbligatori: il passaggio a digitazione manuale resta sul pulsante
+    Inserisci a mano che apre NewProductForm pre-compilato con nome e proposta corrente.
+- id: "5"
+  title: Correzione rapida in-place della categoria per prodotti creati dall'utente
+  description: >-
+    In modalita modifica di AddItemBottomSheet e AddItemViewModel, esporre per i prodotti
+    isUserDefined=true la categoria corrente con azione diretta Cambia categoria basata sul
+    selettore compatto (proposte, Simile a..., dropdown pre-compilati, Classifica dopo) come
+    definito in CAP-6 e brownfield.md. Confermando, aggiornare direttamente il prodotto in
+    catalogo via updateUserProduct e l'eventuale override sulla voce, riposizionandola subito
+    in lista attiva senza passare dalle Impostazioni.
+  spec_checkpoint: true
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Limitare l'aggiornamento diretto di CANONICAL_PRODUCT ai soli prodotti isUserDefined=true;
+    per i prodotti preinstallati mantenere invariato il flusso esistente con CorrectCategoryUseCase
+    e LearnedRule. Ricalcolare compatibleUnits e selectedCategoryPath subito dopo il cambio.
+- id: "6"
+  title: Test E2E Robolectric, regressione flusso completo e verifica build
+  description: >-
+    Aggiornare EndToEndRegressionTest e i test di integrazione su MainActivity per verificare
+    l'intero Success signal di SPEC.md: inserimento manuale compatto di fagiolini, flusso vocale
+    hands-free su prodotto nuovo con salvataggio in catalogo e riconoscimento diretto al secondo
+    inserimento, e correzione in-place della categoria di un prodotto custom. Verificare che
+    tutta la suite di test, DarkModeTokenUsageTest, KoinModuleTest e assembleDebug passino.
+  spec_checkpoint: true
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Verificare che AndroidManifest.xml non introduca permesso INTERNET e che tutti i test
+    esistenti (inclusi quelli su handoff vocale aggiornati al nuovo contratto) passino al 100%.
