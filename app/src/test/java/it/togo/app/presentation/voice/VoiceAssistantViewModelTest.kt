@@ -127,7 +127,7 @@ class VoiceAssistantViewModelTest {
         assertTrue(handoff.openNewProductForm)
         assertEquals("Burrata al tartufo", handoff.command.productName)
         assertEquals(2.0, handoff.command.quantity!!, 0.001)
-        assertEquals(StandardUnit.PACKAGE, handoff.command.unit)
+        assertEquals(StandardUnit.PACK, handoff.command.unit)
         waitUntil { !vm.uiState.value.isVisible }
     }
 

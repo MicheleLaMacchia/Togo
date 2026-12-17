@@ -7,6 +7,18 @@ import org.junit.Test
 
 class ShoppingListImportParserTest {
 
+    @org.junit.Test
+    fun `blocco azioni vuoto prima di un altro blocco viene rifiutato`() {
+        val text = "[DA FARE]\n+ CASA\n[DA FARE]\n- URGENTE\n  Telefonare"
+        org.junit.Assert.assertTrue(ShoppingListImportParser.parse(text) is ImportParseResult.Error)
+    }
+
+    @org.junit.Test
+    fun `una quantita zero viene rifiutata invece di diventare un attributo`() {
+        val text = "[DISPENSA]\n+ PASTA\n- SPAGHETTI\n  Spaghetti 0 kg"
+        org.junit.Assert.assertTrue(ShoppingListImportParser.parse(text) is ImportParseResult.Error)
+    }
+
     private val validText = """
         [FRUTTA E VERDURA]
         + FRUTTA FRESCA

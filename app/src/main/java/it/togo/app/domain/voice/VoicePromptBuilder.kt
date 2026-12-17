@@ -110,10 +110,11 @@ class VoicePromptBuilder {
         isRetry: Boolean = false,
     ): String {
         val brandSuffix = existingItem.brand?.trim()?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+        val location = if (existingItem.isChecked) "in Presi" else "in lista"
         val existingSummary = if (existingItem.hasQuantity) {
-            "$productName$brandSuffix è già in lista con ${quantityLabel(existingItem.quantity, existingItem.unit)}"
+            "$productName$brandSuffix è già $location con ${quantityLabel(existingItem.quantity, existingItem.unit)}"
         } else {
-            "$productName$brandSuffix è già in lista"
+            "$productName$brandSuffix è già $location"
         }
 
         if (isRetry) {

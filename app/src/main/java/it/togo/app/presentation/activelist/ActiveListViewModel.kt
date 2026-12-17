@@ -10,8 +10,6 @@ import it.togo.app.domain.model.ActionScope
 import it.togo.app.domain.model.ActionUrgency
 import it.togo.app.domain.model.ShoppingItem
 import it.togo.app.domain.model.TaxonomyLevel
-import it.togo.app.domain.catalog.TaxonomyAlphabeticalOrder
-import it.togo.app.domain.model.LearnedRule
 import it.togo.app.domain.repository.CatalogRepository
 import it.togo.app.domain.repository.LearnedRulesRepository
 import it.togo.app.domain.repository.ShoppingListRepository
@@ -29,7 +27,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -40,12 +37,13 @@ import java.util.concurrent.atomic.AtomicInteger
 class ActiveListViewModel(
     private val shoppingRepository: ShoppingListRepository,
     private val catalogRepository: CatalogRepository,
-    private val learnedRulesRepository: LearnedRulesRepository? = null,
+    @Suppress("UNUSED_PARAMETER")
+    learnedRulesRepository: LearnedRulesRepository? = null,
     @Suppress("UNUSED_PARAMETER")
     private val assignCategoryUseCase: AssignCanonicalCategoryUseCase? = null,
 ) : ViewModel() {
 
-    private val shareListUseCase = ShareListUseCase(shoppingRepository, catalogRepository, learnedRulesRepository)
+    private val shareListUseCase = ShareListUseCase(shoppingRepository, catalogRepository)
     private val getActionsUseCase = GetActionsUseCase(shoppingRepository)
 
     // Mutazioni azioni "Cose da fare" (Epic 8): coordinate via repository su
@@ -83,11 +81,11 @@ class ActiveListViewModel(
             catalogRepository.getTaxonomy()
                 .onEach { levels ->
                     val l1 = levels.filterIsInstance<TaxonomyLevel.Level1>()
-                        .sortedWith(TaxonomyAlphabeticalOrder.comparator { it.name })
+                        .sortedWith(compareBy({ it.sortOrder }, { it.name }))
                     val l2 = levels.filterIsInstance<TaxonomyLevel.Level2>()
-                        .sortedWith(TaxonomyAlphabeticalOrder.comparator { it.name })
+                        .sortedWith(compareBy({ it.sortOrder }, { it.name }))
                     val l3 = levels.filterIsInstance<TaxonomyLevel.Level3>()
-                        .sortedWith(TaxonomyAlphabeticalOrder.comparator { it.name })
+                        .sortedWith(compareBy({ it.sortOrder }, { it.name }))
                     taxonomyCache.value = TaxonomyCache(l1, l2, l3)
                 }
                 .launchIn(viewModelScope)
@@ -96,14 +94,12 @@ class ActiveListViewModel(
 
     private fun observeAllItems() {
         viewModelScope.launch {
-            val rulesFlow = learnedRulesRepository?.getAll() ?: flowOf(emptyList())
             combine(
                 shoppingRepository.getAllItems(),
                 getActionsUseCase(),
                 taxonomyCache.filterNotNull(),
-                rulesFlow,
-            ) { items, actions, taxonomy, rules ->
-                buildUiState(items, actions, taxonomy, rules)
+            ) { items, actions, taxonomy ->
+                buildUiState(items, actions, taxonomy)
             }
                 .onEach { newState ->
                     // I campi transitori (snackbar/undo) e la pagina corrente
@@ -130,18 +126,12 @@ class ActiveListViewModel(
         items: List<ShoppingItem>,
         actions: List<ActionItem>,
         taxonomy: TaxonomyCache,
-        learnedRules: List<LearnedRule> = emptyList(),
     ): ActiveListUiState {
         val (l1List, l2List, l3List) = taxonomy
 
         val l1ById = l1List.associateBy { it.id }
         val l2ById = l2List.associateBy { it.id }
         val l3ById = l3List.associateBy { it.id }
-
-        val activeRuleByProductId = learnedRules
-            .filter { it.isActive }
-            .groupBy { it.productId }
-            .mapValues { (_, list) -> list.maxByOrNull { it.lastAppliedAt } }
 
         // Una sola emissione: ogni voce è in esattamente una delle due liste.
         val activeOnly = items.filterNot { it.isChecked }
@@ -159,7 +149,6 @@ class ActiveListViewModel(
             val product = catalogRepository.getById(item.productId)
             val displayName = product?.name ?: item.productName ?: continue
             val candidateL3Id = item.level3Id?.takeIf { l3ById.containsKey(it) }
-                ?: activeRuleByProductId[item.productId]?.level3Id?.takeIf { l3ById.containsKey(it) }
                 ?: product?.level3Id?.takeIf { l3ById.containsKey(it) }
                 ?: fallbackL3Id
                 ?: continue
@@ -177,7 +166,6 @@ class ActiveListViewModel(
             val product = catalogRepository.getById(item.productId)
             val displayName = product?.name ?: item.productName ?: continue
             val candidateL3Id = item.level3Id?.takeIf { l3ById.containsKey(it) }
-                ?: activeRuleByProductId[item.productId]?.level3Id?.takeIf { l3ById.containsKey(it) }
                 ?: product?.level3Id?.takeIf { l3ById.containsKey(it) }
                 ?: fallbackL3Id
             if (candidateL3Id != null) {
@@ -730,7 +718,11 @@ class ActiveListViewModel(
         _deletedActionForUndo.value?.let { action ->
             viewModelScope.launch {
                 withContext(Dispatchers.IO) {
-                    shoppingRepository.addAction(action)
+                    shoppingRepository.withImportTransaction {
+                        if (!shoppingRepository.checkDuplicateAction(action.normalizedText, action.scope, action.urgency)) {
+                            shoppingRepository.addAction(action)
+                        }
+                    }
                 }
             }
         }

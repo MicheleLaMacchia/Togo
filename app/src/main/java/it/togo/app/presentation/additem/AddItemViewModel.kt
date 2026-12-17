@@ -695,6 +695,10 @@ class AddItemViewModel(
         return normalizedValue.isNotEmpty() && normalizedName.contains(normalizedValue)
     }
 
+    private fun duplicateAttributeCompatible(existing: String?, incoming: String?): Boolean =
+        existing.isNullOrBlank() || incoming.isNullOrBlank() ||
+            ProductNameNormalizer.normalize(existing) == ProductNameNormalizer.normalize(incoming)
+
     private fun compatibleUnitsFor(product: CanonicalProduct): List<StandardUnit> {
         val resolved = product.compatibleUnits
             .ifEmpty { ProductUnitResolver.forProduct(product) }
@@ -1485,11 +1489,18 @@ class AddItemViewModel(
         viewModelScope.launch {
             try {
                 val existing = withContext(ioDispatcher) {
-                    shoppingRepository.getAnyByProductId(product.id)
-                        ?.takeIf { it.id.isNotBlank() && it.productId == product.id }
+                    val matchingItems = shoppingRepository.getAllItems().first().filter {
+                        it.id.isNotBlank() && it.productId == product.id &&
+                            (it.level3Id ?: product.level3Id) == (resolvedLevel3Id ?: product.level3Id) &&
+                            duplicateAttributeCompatible(it.brand, draft.brand) &&
+                            duplicateAttributeCompatible(it.variant, draft.variant) &&
+                            duplicateAttributeCompatible(it.condition, draft.condition)
+                    }
+                    // Più righe possibili non autorizzano a modificarne una arbitrariamente.
+                    matchingItems.singleOrNull()
                 }
                 if (existing != null) {
-                    val canSum = resolveDuplicateUseCase.canSum(existing, draft.quantity, draft.unit)
+                    val canSum = resolveDuplicateUseCase.canSum(existing, draft.quantity, draft.unit, draft.brand, draft.variant, draft.condition)
                     _uiState.update {
                         it.copy(
                             isSaving = false,

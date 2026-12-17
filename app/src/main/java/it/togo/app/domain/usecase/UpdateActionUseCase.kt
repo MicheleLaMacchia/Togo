@@ -32,18 +32,18 @@ class UpdateActionUseCase(
             return ActionMutationResult.Invalid(message)
         }
 
-        if (checkDuplicateAction(text, scope, urgency, excludeActionId = action.id)) {
-            return ActionMutationResult.Duplicate
+        return repository.withImportTransaction {
+            if (checkDuplicateAction(text, scope, urgency, excludeActionId = action.id)) {
+                return@withImportTransaction ActionMutationResult.Duplicate
+            }
+            val updated = action.copy(
+                text = ActionTextValidator.prepare(text),
+                scope = scope,
+                urgency = urgency,
+                updatedAt = System.currentTimeMillis(),
+            )
+            repository.updateAction(updated)
+            ActionMutationResult.Success(updated)
         }
-
-        val updated = action.copy(
-            text = ActionTextValidator.prepare(text),
-            scope = scope,
-            urgency = urgency,
-            updatedAt = System.currentTimeMillis(),
-        )
-
-        repository.updateAction(updated)
-        return ActionMutationResult.Success(updated)
     }
 }

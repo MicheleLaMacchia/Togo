@@ -29,21 +29,21 @@ class AddActionUseCase(
             return ActionMutationResult.Invalid(message)
         }
 
-        if (checkDuplicateAction(text, scope, urgency)) {
-            return ActionMutationResult.Duplicate
+        return repository.withImportTransaction {
+            if (checkDuplicateAction(text, scope, urgency)) {
+                return@withImportTransaction ActionMutationResult.Duplicate
+            }
+            val now = System.currentTimeMillis()
+            val action = ActionItem(
+                text = ActionTextValidator.prepare(text),
+                scope = scope,
+                urgency = urgency,
+                isChecked = false,
+                createdAt = now,
+                updatedAt = now,
+            )
+            repository.addAction(action)
+            ActionMutationResult.Success(action)
         }
-
-        val now = System.currentTimeMillis()
-        val action = ActionItem(
-            text = ActionTextValidator.prepare(text),
-            scope = scope,
-            urgency = urgency,
-            isChecked = false,
-            createdAt = now,
-            updatedAt = now,
-        )
-
-        repository.addAction(action)
-        return ActionMutationResult.Success(action)
     }
 }

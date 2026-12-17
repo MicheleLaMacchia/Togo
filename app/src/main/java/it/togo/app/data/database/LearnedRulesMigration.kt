@@ -4,6 +4,15 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import it.togo.app.domain.text.normalizeExpression
 
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("DROP INDEX IF EXISTS idx_learned_rule_expression")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS idx_learned_rule_expression_product ON LEARNED_RULE(userExpression, productId)")
+        db.execSQL("ALTER TABLE HISTORICAL_ITEM ADD COLUMN level3Id INTEGER")
+        db.execSQL("UPDATE HISTORICAL_ITEM SET level3Id = (SELECT level3_id FROM CANONICAL_PRODUCT WHERE id = HISTORICAL_ITEM.productId)")
+    }
+}
+
 /** Riga minimale necessaria alla migrazione delle espressioni apprese. */
 data class LearnedRuleMigrationRow(
     val id: String,

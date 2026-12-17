@@ -72,10 +72,12 @@ class AddItemViewModelCategoryCorrectionTest {
     ): AddItemViewModel {
         val catalogRepository = mockk<CatalogRepository>(relaxed = true)
         every { catalogRepository.getTaxonomy() } returns flowOf(taxonomy)
+        val shoppingRepository = mockk<ShoppingListRepository>(relaxed = true)
+        every { shoppingRepository.getAllItems() } returns flowOf(emptyList())
 
         return AddItemViewModel(
             catalogRepository = catalogRepository,
-            shoppingRepository = mockk<ShoppingListRepository>(relaxed = true),
+            shoppingRepository = shoppingRepository,
             createProductUseCase = CreateCanonicalProductUseCase(catalogRepository),
             createLevel3UseCase = CreateUserLevel3UseCase(catalogRepository),
             correctCategoryUseCase = useCase,
@@ -193,6 +195,7 @@ class AddItemViewModelCategoryCorrectionTest {
             val catalogRepository = mockk<CatalogRepository>(relaxed = true)
             every { catalogRepository.getTaxonomy() } returns flowOf(taxonomy)
             val shoppingRepository = mockk<ShoppingListRepository>(relaxed = true)
+            every { shoppingRepository.getAllItems() } returns flowOf(emptyList())
             val inserted = mutableListOf<it.togo.app.domain.model.ShoppingItem>()
             coEvery { shoppingRepository.insert(capture(inserted)) } returns Unit
 
@@ -234,6 +237,7 @@ class AddItemViewModelCategoryCorrectionTest {
         every { catalogRepository.getTaxonomy() } returns flowOf(taxonomy)
         val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
         val shoppingRepository = mockk<ShoppingListRepository>(relaxed = true)
+        every { shoppingRepository.getAllItems() } returns flowOf(emptyList())
         coEvery { shoppingRepository.insert(any()) } coAnswers { gate.await() }
 
         val viewModel = AddItemViewModel(

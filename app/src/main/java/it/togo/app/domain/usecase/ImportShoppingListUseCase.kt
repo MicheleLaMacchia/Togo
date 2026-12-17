@@ -351,6 +351,8 @@ class ImportShoppingListUseCase(
         try {
             shoppingListRepository.withImportTransaction {
                 val activeItems = shoppingListRepository.getActiveItems().first().toMutableList()
+                val originalIds = activeItems.map { it.id }.toSet()
+                val matchedIds = mutableSetOf<String>()
                 fun normalizeAttr(value: String?): String =
                     value?.trim()?.lowercase()?.ifEmpty { null } ?: ""
                 for (item in plan.items) {
@@ -371,7 +373,8 @@ class ImportShoppingListUseCase(
                         )
 
                     val matchIndex = activeItems.indexOfFirst { existing ->
-                        existing.productId == product.id &&
+                        existing.id in originalIds && existing.id !in matchedIds && existing.productId == product.id &&
+                            (existing.level3Id ?: product.level3Id) == level3Id &&
                             normalizeAttr(existing.brand) == normalizeAttr(item.brand) &&
                             normalizeAttr(existing.variant) == normalizeAttr(item.variant) &&
                             normalizeAttr(existing.condition) == normalizeAttr(item.condition)
@@ -380,7 +383,8 @@ class ImportShoppingListUseCase(
                             exact
                         } else {
                             activeItems.indexOfFirst { existing ->
-                                existing.productId == product.id &&
+                                existing.id in originalIds && existing.id !in matchedIds && existing.productId == product.id &&
+                                    (existing.level3Id ?: product.level3Id) == level3Id &&
                                     normalizeAttr(existing.brand).isEmpty() &&
                                     normalizeAttr(existing.variant).isEmpty() &&
                                     normalizeAttr(existing.condition).isEmpty()
@@ -389,6 +393,7 @@ class ImportShoppingListUseCase(
                     }
                     if (matchIndex >= 0) {
                         val existingItem = activeItems[matchIndex]
+                        matchedIds.add(existingItem.id)
                         val updated = existingItem.copy(
                             quantity = item.quantity,
                             unit = item.unit,
@@ -396,6 +401,7 @@ class ImportShoppingListUseCase(
                             variant = item.variant ?: existingItem.variant,
                             condition = item.condition ?: existingItem.condition,
                             productName = existingItem.productName ?: product.name,
+                            level3Id = level3Id,
                             updatedAt = System.currentTimeMillis(),
                         )
                         shoppingListRepository.update(updated)
@@ -415,6 +421,7 @@ class ImportShoppingListUseCase(
                             createdAt = now,
                             updatedAt = now,
                             productName = product.name,
+                            level3Id = level3Id,
                         )
                         shoppingListRepository.insert(createdItem)
                         activeItems += createdItem

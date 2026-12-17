@@ -276,7 +276,7 @@ class EndToEndRegressionTest {
             composeRule.onNodeWithTag("add_manual_button").assertIsDisplayed()
             composeRule.onNodeWithContentDescription("Aggiungi a voce").assertIsDisplayed()
 
-            // Verifica che catalog.db (user_version=1 -> migrato a v7) non sia stato svuotato
+            // Verifica che catalog.db (user_version=1 -> migrato a v8) non sia stato svuotato
             val catalogRepo = GlobalContext.get().get<CatalogRepository>()
             val taxonomy = runBlocking { catalogRepo.getTaxonomy().first() }
             val l1Count = taxonomy.filterIsInstance<TaxonomyLevel.Level1>().size
@@ -287,7 +287,7 @@ class EndToEndRegressionTest {
             assertEquals("455 categorie L3 dopo migrazione 1->7", 455, l3Count)
 
             val dbVersion = GlobalContext.get().get<TogoDatabase>().openHelper.readableDatabase.version
-            assertEquals("Database migrato a user_version = 7", 7, dbVersion)
+            assertEquals("Database migrato a user_version = 8", 8, dbVersion)
 
             val caffeResults = runBlocking { catalogRepo.search("caffe").first() }
             assertTrue("Ricerca accent-fold 'caffe' deve trovare prodotti", caffeResults.isNotEmpty())
@@ -327,12 +327,12 @@ class EndToEndRegressionTest {
             )
             composeRule.waitForText("Spesa (3)")
 
-            // Verifica ordine alfabetico L1: BEVANDE < DISPENSA < ORTOFRUTTA
+            // Verifica ordine di visita L1 definito dalla tassonomia.
             val bevandeTop = composeRule.onNodeWithText("BEVANDE").fetchSemanticsNode().boundsInRoot.top
             val dispensaTop = composeRule.onNodeWithText("DISPENSA").fetchSemanticsNode().boundsInRoot.top
             val ortofruttaTop = composeRule.onNodeWithText("ORTOFRUTTA").fetchSemanticsNode().boundsInRoot.top
-            assertTrue("BEVANDE deve precedere DISPENSA ($bevandeTop < $dispensaTop)", bevandeTop < dispensaTop)
-            assertTrue("DISPENSA deve precedere ORTOFRUTTA ($dispensaTop < $ortofruttaTop)", dispensaTop < ortofruttaTop)
+            assertTrue("ORTOFRUTTA deve precedere DISPENSA ($ortofruttaTop < $dispensaTop)", ortofruttaTop < dispensaTop)
+            assertTrue("DISPENSA deve precedere BEVANDE ($dispensaTop < $bevandeTop)", dispensaTop < bevandeTop)
 
             // 3. Modifica voce esistente ("Mela Golden") -> parte dallo step 2 ("Quantità e unità"), cambia quantità in 3
             composeRule.onNodeWithText("Mela Golden").performClick()
@@ -368,12 +368,12 @@ class EndToEndRegressionTest {
             composeRule.waitUntilMissingText("Presi (1)")
             composeRule.waitForContentDescription("Spunta Caffè.", timeoutMillis = 5_000)
 
-            // 6. Ri-spunta "Caffè" -> Concludi spesa -> Snackbar singolare + Annulla
+            // 6. Ri-spunta "Caffè" -> Concludi spesa -> Snackbar singolare + rimessa in lista
             composeRule.onNodeWithContentDescription("Spunta Caffè.").performClick()
             composeRule.waitForText("Presi (1)", timeoutMillis = 5_000)
             composeRule.onNodeWithTag("checkout_button").performScrollTo().performClick()
             composeRule.waitForText("Spesa conclusa (1 voce)")
-            composeRule.onNodeWithText("Annulla").performClick()
+            composeRule.onNodeWithText("Rimetti in lista").performClick()
 
             // Dopo undo checkout: tornano 3 voci attive e Caffè non è più spuntato
             composeRule.waitForText("Spesa (3)", timeoutMillis = 5_000)
@@ -902,7 +902,7 @@ class EndToEndRegressionTest {
             .first { it.level3Name?.contains("Yogurt", ignoreCase = true) == true }
         assertEquals(
             "Yogurt deve risolvere g/kg/conf/pz",
-            listOf(StandardUnit.GRAM, StandardUnit.KILOGRAM, StandardUnit.PACKAGE, StandardUnit.PIECE),
+            listOf(StandardUnit.GRAM, StandardUnit.KILOGRAM, StandardUnit.PACKAGE, StandardUnit.PIECE, StandardUnit.PACK),
             ProductUnitResolver.forProduct(yogurt),
         )
 
@@ -910,7 +910,7 @@ class EndToEndRegressionTest {
             .first { it.level1Name == "Carne e salumi" }
         assertEquals(
             "Bistecca deve risolvere kg/g/conf/pz",
-            listOf(StandardUnit.KILOGRAM, StandardUnit.GRAM, StandardUnit.PACKAGE, StandardUnit.PIECE),
+            listOf(StandardUnit.KILOGRAM, StandardUnit.GRAM, StandardUnit.PACKAGE, StandardUnit.PIECE, StandardUnit.PACK),
             ProductUnitResolver.forProduct(bistecca),
         )
 
@@ -918,7 +918,7 @@ class EndToEndRegressionTest {
             .first { it.name == "Caffè" }
         assertEquals(
             "Caffè deve risolvere g/kg/conf/pz nonostante L1=Bevande",
-            listOf(StandardUnit.GRAM, StandardUnit.KILOGRAM, StandardUnit.PACKAGE, StandardUnit.PIECE),
+            listOf(StandardUnit.GRAM, StandardUnit.KILOGRAM, StandardUnit.PACKAGE, StandardUnit.PIECE, StandardUnit.PACK),
             ProductUnitResolver.forProduct(caffeSample),
         )
 
@@ -1106,7 +1106,7 @@ class EndToEndRegressionTest {
             assertTrue("Regola salvata in DB", runBlocking { rulesRepo.getAll().first() }.isNotEmpty())
 
             val shareIntent = runBlocking {
-                ShareListUseCase(shoppingRepo, catalogRepo, rulesRepo).invoke(ShareListUseCase.Part.SHOPPING)
+                ShareListUseCase(shoppingRepo, catalogRepo).invoke(ShareListUseCase.Part.SHOPPING)
             }
             val sharedText = shareIntent?.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
             assertTrue("ShareListUseCase deve esportare Mela Golden sotto [BEVANDE]: $sharedText", sharedText.contains("[BEVANDE]"))

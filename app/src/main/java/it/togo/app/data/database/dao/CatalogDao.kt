@@ -135,6 +135,13 @@ interface CatalogDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertProduct(entity: CanonicalProductEntity): Long
 
+    @Query("SELECT MAX(value) FROM (SELECT COALESCE(MAX(id), 0) AS value FROM CANONICAL_PRODUCT UNION ALL SELECT COALESCE(MAX(productId), 0) FROM SHOPPING_ITEM UNION ALL SELECT COALESCE(MAX(productId), 0) FROM HISTORICAL_ITEM UNION ALL SELECT COALESCE(MAX(productId), 0) FROM LEARNED_RULE)")
+    suspend fun maxReferencedProductId(): Long
+
+    @androidx.room.Transaction
+    suspend fun insertProductWithStableId(entity: CanonicalProductEntity): Long =
+        insertProduct(entity.copy(id = maxReferencedProductId() + 1))
+
     /**
      * Prodotti canonici creati dall'utente (`is_user_defined = 1`), con il
      * percorso tassonomico. Alimenta la sezione "I miei prodotti" delle
@@ -186,13 +193,14 @@ interface CatalogDao {
     )
     suspend fun snapshotShoppingItemsForProduct(productId: Long, name: String, level3Id: Long)
 
-    /** Salva lo snapshot del nome nello storico prima di eliminare il prodotto. */
+    /** Salva nome e categoria nello storico prima di eliminare il prodotto. */
     @Query(
         "UPDATE HISTORICAL_ITEM SET " +
-            "productName = COALESCE(productName, :name) " +
+            "productName = COALESCE(productName, :name), " +
+            "level3Id = COALESCE(level3Id, :level3Id) " +
             "WHERE productId = :productId"
     )
-    suspend fun snapshotHistoricalItemsForProduct(productId: Long, name: String)
+    suspend fun snapshotHistoricalItemsForProduct(productId: Long, name: String, level3Id: Long)
 
     /** Rimuove i sinonimi di un prodotto (usato a rinomina/eliminazione). */
     @Query("DELETE FROM SYNONYM WHERE product_id = :productId")
@@ -218,13 +226,19 @@ interface CatalogDao {
     suspend fun getProductsInLevel3(level3Id: Long): List<CanonicalProductEntity>
 
     @Query(
-        "UPDATE SHOPPING_ITEM SET level3Id = COALESCE(level3Id, :fallbackLevel3Id) " +
+        "UPDATE SHOPPING_ITEM SET level3Id = :fallbackLevel3Id " +
             "WHERE level3Id = :oldLevel3Id"
     )
     suspend fun remapShoppingItemsLevel3(oldLevel3Id: Long, fallbackLevel3Id: Long)
 
+    @Query("UPDATE HISTORICAL_ITEM SET level3Id = :fallbackLevel3Id WHERE level3Id = :oldLevel3Id")
+    suspend fun remapHistoricalItemsLevel3(oldLevel3Id: Long, fallbackLevel3Id: Long)
+
     @Query("UPDATE SHOPPING_ITEM SET level3Id = NULL WHERE level3Id = :oldLevel3Id")
     suspend fun clearShoppingItemsLevel3(oldLevel3Id: Long)
+
+    @Query("UPDATE HISTORICAL_ITEM SET level3Id = NULL WHERE level3Id = :oldLevel3Id")
+    suspend fun clearHistoricalItemsLevel3(oldLevel3Id: Long)
 
     @Query("DELETE FROM LEARNED_RULE WHERE level3Id = :level3Id")
     suspend fun deleteLearnedRulesForLevel3(level3Id: Long): Int
@@ -242,7 +256,7 @@ interface CatalogDao {
         level3Id: Long,
     ): Boolean {
         snapshotShoppingItemsForProduct(productId, productName, level3Id)
-        snapshotHistoricalItemsForProduct(productId, productName)
+        snapshotHistoricalItemsForProduct(productId, productName, level3Id)
         deleteLearnedRulesForProduct(productId)
         deleteSynonymsForProduct(productId)
         return deleteUserProduct(productId) > 0
@@ -269,15 +283,17 @@ interface CatalogDao {
                 name = product.name,
                 level3Id = fallbackL3Id ?: product.level3Id,
             )
-            snapshotHistoricalItemsForProduct(product.id, product.name)
+            snapshotHistoricalItemsForProduct(product.id, product.name, fallbackL3Id ?: product.level3Id)
             deleteLearnedRulesForProduct(product.id)
             deleteSynonymsForProduct(product.id)
             deleteUserProduct(product.id)
         }
         if (fallbackL3Id != null) {
             remapShoppingItemsLevel3(level3Id, fallbackL3Id)
+            remapHistoricalItemsLevel3(level3Id, fallbackL3Id)
         } else {
             clearShoppingItemsLevel3(level3Id)
+            clearHistoricalItemsLevel3(level3Id)
         }
         deleteLearnedRulesForLevel3(level3Id)
         return if (deleteUserLevel3ById(level3Id) > 0) {

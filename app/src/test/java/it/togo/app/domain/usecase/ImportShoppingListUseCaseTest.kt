@@ -480,6 +480,23 @@ class ImportShoppingListUseCaseTest {
     }
 
     @Test
+    fun `righe ripetute importate nella lista vuota restano distinte`() = runTest {
+        val catalog = FakeCatalogRepository(initialProducts = listOf(spaghetti))
+        val shopping = FakeShoppingListRepository()
+        val useCase = createUseCase(catalog = catalog, shopping = shopping)
+        val input = """
+            [PASTA, RISO E CEREALI]
+            + PASTA SECCA
+            - SPAGHETTI
+              Spaghetti 1 kg
+              Spaghetti 2 kg
+        """.trimIndent()
+        val plan = (useCase.preview(input) as ImportPreviewResult.Ready).plan
+        assertTrue(useCase.execute(plan) is ImportExecutionResult.Success)
+        assertEquals(listOf(1.0, 2.0), shopping.items.map { it.quantity })
+    }
+
+    @Test
     fun `execute conserva la marca e la variante della riga esportata`() = runTest {
         val catalog = FakeCatalogRepository(initialProducts = listOf(spaghetti))
         val shopping = FakeShoppingListRepository()

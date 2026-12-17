@@ -109,6 +109,7 @@ object ProductUnitResolver {
         StandardUnit.KILOGRAM,
         StandardUnit.PIECE,
         StandardUnit.PACKAGE,
+        StandardUnit.FLACON,
     )
 
     private val dental = listOf(
@@ -123,6 +124,7 @@ object ProductUnitResolver {
         StandardUnit.GRAM,
         StandardUnit.PIECE,
         StandardUnit.PACKAGE,
+        StandardUnit.FLACON,
     )
 
     private val hairCare = listOf(
@@ -130,6 +132,7 @@ object ProductUnitResolver {
         StandardUnit.LITER,
         StandardUnit.PIECE,
         StandardUnit.PACKAGE,
+        StandardUnit.FLACON,
     )
 
     private val shaving = listOf(
@@ -142,12 +145,18 @@ object ProductUnitResolver {
      * Unità compatibili per [product], con l'unità consigliata in prima posizione.
      * La lista non è mai vuota.
      */
-    fun forProduct(product: CanonicalProduct): List<StandardUnit> = resolve(
-        level1Name = product.level1Name,
-        level2Name = product.level2Name,
-        level3Name = product.level3Name,
-        productName = product.name,
-    )
+    fun forProduct(product: CanonicalProduct): List<StandardUnit> {
+        val units = resolve(
+            level1Name = product.level1Name,
+            level2Name = product.level2Name,
+            level3Name = product.level3Name,
+            productName = product.name,
+        )
+        return units + buildList {
+            if (StandardUnit.PACKAGE in units) add(StandardUnit.PACK)
+            if (StandardUnit.JAR in units) add(StandardUnit.BARATTOLO)
+        }
+    }
 
     internal fun resolve(
         level1Name: String?,

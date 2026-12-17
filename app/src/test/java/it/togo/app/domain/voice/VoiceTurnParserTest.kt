@@ -121,6 +121,14 @@ class VoiceTurnParserTest {
     }
 
     @Test
+    fun `risposte ambigue non autorizzano modifiche`() {
+        listOf("non sostituire", "non sommare", "somma o sostituisci", "non aggiungere a parte")
+            .forEach { assertEquals(DuplicateTurnResult.Unrecognized, parser.parseDuplicateChoice(it)) }
+        assertEquals(ConfirmationTurnResult.Unrecognized, parser.parseConfirmationChoice("sì ma cambia la quantità"))
+        assertEquals(ConfirmationTurnResult.Confirmed, parser.parseConfirmationChoice("conferma"))
+    }
+
+    @Test
     fun `ripeti viene riconosciuto su disambiguazione duplicato e conferma`() {
         val candidates = listOf(
             it.togo.app.domain.model.CanonicalProduct(1L, "Mele", 10L),

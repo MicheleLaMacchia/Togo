@@ -24,11 +24,11 @@ class ProductUnitResolverTest {
         )
 
         assertEquals(
-            listOf(StandardUnit.KILOGRAM, StandardUnit.GRAM, StandardUnit.PACKAGE, StandardUnit.PIECE),
+            listOf(StandardUnit.KILOGRAM, StandardUnit.GRAM, StandardUnit.PACKAGE, StandardUnit.PIECE, StandardUnit.PACK),
             pasta,
         )
         assertEquals(
-            listOf(StandardUnit.KILOGRAM, StandardUnit.GRAM, StandardUnit.PACKAGE, StandardUnit.PIECE),
+            listOf(StandardUnit.KILOGRAM, StandardUnit.GRAM, StandardUnit.PACKAGE, StandardUnit.PIECE, StandardUnit.PACK),
             carne,
         )
     }
@@ -62,7 +62,7 @@ class ProductUnitResolverTest {
     fun `uova usano pezzi e confezione`() {
         val uova = product("Uova fresche", "Banco Frigo", "Uova", "Uova fresche")
 
-        assertEquals(listOf(StandardUnit.PIECE, StandardUnit.PACKAGE), uova)
+        assertEquals(listOf(StandardUnit.PIECE, StandardUnit.PACKAGE, StandardUnit.PACK), uova)
     }
 
     @Test
@@ -91,6 +91,7 @@ class ProductUnitResolverTest {
 
         assertTrue(conserve.contains(StandardUnit.CAN))
         assertTrue(conserve.contains(StandardUnit.JAR))
+        assertTrue(conserve.contains(StandardUnit.BARATTOLO))
         assertTrue(salse.contains(StandardUnit.JAR))
     }
 
@@ -128,6 +129,7 @@ class ProductUnitResolverTest {
         )
 
         assertTrue(barattolo.contains(StandardUnit.JAR))
+        assertTrue(barattolo.contains(StandardUnit.BARATTOLO))
         assertEquals(StandardUnit.JAR, barattolo.first())
     }
 
@@ -197,8 +199,8 @@ class ProductUnitResolverTest {
             "Caffettiere e macchine da caffè",
         )
 
-        assertEquals(listOf(StandardUnit.PIECE, StandardUnit.PACKAGE), macchinaCaffe)
-        assertEquals(listOf(StandardUnit.PIECE, StandardUnit.PACKAGE), macchinaConParolaCaffe)
+        assertEquals(listOf(StandardUnit.PIECE, StandardUnit.PACKAGE, StandardUnit.PACK), macchinaCaffe)
+        assertEquals(listOf(StandardUnit.PIECE, StandardUnit.PACKAGE, StandardUnit.PACK), macchinaConParolaCaffe)
     }
 
     @Test
@@ -233,7 +235,7 @@ class ProductUnitResolverTest {
             "Pizze e focacce",
         )
         assertEquals(
-            listOf(StandardUnit.PIECE, StandardUnit.PACKAGE, StandardUnit.GRAM),
+            listOf(StandardUnit.PIECE, StandardUnit.PACKAGE, StandardUnit.GRAM, StandardUnit.PACK),
             units,
         )
 
@@ -255,10 +257,14 @@ class ProductUnitResolverTest {
         level1: String?,
         level2: String?,
         level3: String?,
-    ): List<StandardUnit> = ProductUnitResolver.resolve(
-        level1Name = level1,
-        level2Name = level2,
-        level3Name = level3,
-        productName = name,
+    ): List<StandardUnit> = ProductUnitResolver.forProduct(
+        it.togo.app.domain.model.CanonicalProduct(
+            id = 1L,
+            name = name,
+            level3Id = 1L,
+            level1Name = level1,
+            level2Name = level2,
+            level3Name = level3,
+        ),
     )
 }

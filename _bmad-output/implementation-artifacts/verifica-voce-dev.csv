@@ -1,0 +1,893 @@
+﻿ID atteso;Prodotto atteso;Frase in ingresso;Esito primo turno;Prodotto selezionato;Ricerca eseguita;Candidati mostrabili (max 5)
+1;Mela Golden;aggiungi Mela Golden;Corretto diretto;Mela Golden;Mela Golden;
+2;Mela Renetta;aggiungi Mela Renetta;Corretto diretto;Mela Renetta;Mela Renetta;
+3;Mela Fuji;aggiungi Mela Fuji;Corretto diretto;Mela Fuji;Mela Fuji;
+4;Pera Williams;aggiungi Pera Williams;Corretto diretto;Pera Williams;Pera Williams;
+5;Pera Conference;aggiungi Pera Conference;Corretto diretto;Pera Conference;Pera Conference;
+6;Banana;aggiungi Banana;Corretto diretto;Banana;banana;
+7;Arancia;aggiungi Arancia;Presente tra le scelte;;arancia;Arancia | Succo di Arancia | Spremuta d'Arancia | Aranciata
+8;Mandarina;aggiungi Mandarina;Corretto diretto;Mandarina;mandarina;
+9;Limone;aggiungi Limone;Presente tra le scelte;;limone;Limone | Sorbetto al Limone | Tè Freddo Limone
+10;Kiwi;aggiungi Kiwi;Presente tra le scelte;;kiwi;Kiwi | Succo di Kiwi
+11;Fragola;aggiungi Fragola;Presente tra le scelte;;fragola;Fragola | Succo di Fragola
+12;Lampone;aggiungi Lampone;Corretto diretto;Lampone;lampone;
+13;Mirtillo;aggiungi Mirtillo;Corretto diretto;Mirtillo;mirtillo;
+14;Anguria;aggiungi Anguria;Corretto diretto;Anguria;anguria;
+15;Melone Cantalupo;aggiungi Melone Cantalupo;Corretto diretto;Melone Cantalupo;Melone Cantalupo;
+16;Melone Retato;aggiungi Melone Retato;Corretto diretto;Melone Retato;Melone Retato;
+17;Albicocca;aggiungi Albicocca;Corretto diretto;Albicocca;albicocca;
+18;Pesca;aggiungi Pesca;Presente tra le scelte;;pesca;Pesca | Pesca Nettarina | Nettaro di Pesca | Tè Freddo Pesca
+19;Pesca Nettarina;aggiungi Pesca Nettarina;Corretto diretto;Pesca Nettarina;Pesca Nettarina;
+20;Prugna;aggiungi Prugna;Corretto diretto;Prugna;prugna;
+21;Ciliegia;aggiungi Ciliegia;Corretto diretto;Ciliegia;ciliegia;
+22;Uva Bianca;aggiungi Uva Bianca;Corretto diretto;Uva Bianca;Uva Bianca;
+23;Uva Nera;aggiungi Uva Nera;Corretto diretto;Uva Nera;Uva Nera;
+24;Ananas;aggiungi Ananas;Presente tra le scelte;;ananas;Ananas | Succo di Ananas
+25;Mango;aggiungi Mango;Corretto diretto;Mango;mango;
+26;Melagrana;aggiungi Melagrana;Presente tra le scelte;;melagrana;Melagrana | Succo di Melagrana
+27;Fico;aggiungi Fico;Corretto diretto;Fico;fico;
+28;Castagna;aggiungi Castagna;Corretto diretto;Castagna;castagna;
+29;Nocciola;aggiungi Nocciola;Corretto diretto;Nocciola;nocciola;
+30;Cocco;aggiungi Cocco;Presente tra le scelte;;cocco;Cocco | Latte di Cocco
+41;Pomodoro Rametto;aggiungi Pomodoro Rametto;Corretto diretto;Pomodoro Rametto;Pomodoro Rametto;
+42;Pomodoro Datterino;aggiungi Pomodoro Datterino;Corretto diretto;Pomodoro Datterino;Pomodoro Datterino;
+43;Pomodoro Cuore di Bue;aggiungi Pomodoro Cuore di Bue;Corretto diretto;Pomodoro Cuore di Bue;Pomodoro Cuore di Bue;
+44;Lattuga;aggiungi Lattuga;Corretto diretto;Lattuga;lattuga;
+45;Rucola;aggiungi Rucola;Corretto diretto;Rucola;rucola;
+46;Iceberg;aggiungi Iceberg;Corretto diretto;Iceberg;iceberg;
+47;Radicchio;aggiungi Radicchio;Corretto diretto;Radicchio;radicchio;
+48;Carota;aggiungi Carota;Presente tra le scelte;;carota;Carota | Succo di Carota
+49;Patata;aggiungi Patata;Presente tra le scelte;;patata;Patata | Patata Dolce
+50;Patata Dolce;aggiungi Patata Dolce;Corretto diretto;Patata Dolce;Patata Dolce;
+51;Cipolla Rossa;aggiungi Cipolla Rossa;Corretto diretto;Cipolla Rossa;Cipolla Rossa;
+52;Cipolla Bianca;aggiungi Cipolla Bianca;Corretto diretto;Cipolla Bianca;Cipolla Bianca;
+53;Aglio;aggiungi Aglio;Presente tra le scelte;;aglio;Aglio | Guinzaglio | Guinzaglio Eco
+54;Zucchina;aggiungi Zucchina;Corretto diretto;Zucchina;zucchina;
+55;Melanzana;aggiungi Melanzana;Corretto diretto;Melanzana;melanzana;
+56;Peperone Rosso;aggiungi Peperone Rosso;Corretto diretto;Peperone Rosso;Peperone Rosso;
+57;Peperone Verde;aggiungi Peperone Verde;Corretto diretto;Peperone Verde;Peperone Verde;
+58;Peperoncino;aggiungi Peperoncino;Corretto diretto;Peperoncino;peperoncino;
+59;Sedano;aggiungi Sedano;Corretto diretto;Sedano;sedano;
+60;Finocchio;aggiungi Finocchio;Corretto diretto;Finocchio;finocchio;
+61;Broccoli;aggiungi Broccoli;Corretto diretto;Broccoli;broccoli;
+62;Cavolfiore;aggiungi Cavolfiore;Corretto diretto;Cavolfiore;cavolfiore;
+63;Cavolo Nero;aggiungi Cavolo Nero;Corretto diretto;Cavolo Nero;Cavolo Nero;
+64;Cicoria;aggiungi Cicoria;Corretto diretto;Cicoria;cicoria;
+65;Barbabietola;aggiungi Barbabietola;Corretto diretto;Barbabietola;barbabietola;
+66;Rapa;aggiungi Rapa;Presente tra le scelte;;rapa;Rapa | Trapano
+67;Porro;aggiungi Porro;Corretto diretto;Porro;porro;
+68;Spinaci;aggiungi Spinaci;Corretto diretto;Spinaci;spinaci;
+69;Cetriolo;aggiungi Cetriolo;Corretto diretto;Cetriolo;cetriolo;
+70;Zucca;aggiungi Zucca;Presente tra le scelte;;zucca;Zucca | Fiori di zucca in pastella surgelati
+81;Basilico;aggiungi Basilico;Presente tra le scelte;;basilico;Basilico | Basilico in bustina | Basilico in vaso
+82;Prezzemolo;aggiungi Prezzemolo;Presente tra le scelte;;prezzemolo;Prezzemolo | Prezzemolo in bustina | Prezzemolo in vaso
+83;Rosmarino;aggiungi Rosmarino;Presente tra le scelte;;rosmarino;Rosmarino | Rosmarino in bustina | Rosmarino in vaso
+84;Salvia;aggiungi Salvia;Presente tra le scelte;;salvia;Salvia | Salvia in bustina | Salvia in vaso
+85;Origano;aggiungi Origano;Presente tra le scelte;;origano;Origano | Origano in bustina | Origano in vaso
+86;Menta;aggiungi Menta;Presente tra le scelte;;menta;Menta | Emmental | Menta in bustina | Tè alla Menta | Sciroppo di menta
+87;Coriandolo;aggiungi Coriandolo;Presente tra le scelte;;coriandolo;Coriandolo | Coriandolo in bustina | Coriandolo in vaso
+88;Insalata Mista;aggiungi Insalata Mista;Corretto diretto;Insalata Mista;Insalata Mista;
+89;Mix per Wok;aggiungi Mix per Wok;Corretto diretto;Mix per Wok;Mix per Wok;
+90;Olive Verdi;aggiungi Olive Verdi;Corretto diretto;Olive Verdi;Olive Verdi;
+101;Rosmarino in vaso;aggiungi Rosmarino in vaso;Corretto diretto;Rosmarino in vaso;Rosmarino in vaso;
+102;Origano in vaso;aggiungi Origano in vaso;Corretto diretto;Origano in vaso;Origano in vaso;
+104;Prezzemolo in vaso;aggiungi Prezzemolo in vaso;Corretto diretto;Prezzemolo in vaso;Prezzemolo in vaso;
+105;Coriandolo in vaso;aggiungi Coriandolo in vaso;Corretto diretto;Coriandolo in vaso;Coriandolo in vaso;
+106;Basilico in vaso;aggiungi Basilico in vaso;Corretto diretto;Basilico in vaso;Basilico in vaso;
+108;Salvia in vaso;aggiungi Salvia in vaso;Corretto diretto;Salvia in vaso;Salvia in vaso;
+109;Menta in vaso;aggiungi Menta in vaso;Corretto diretto;Menta in vaso;Menta in vaso;
+110;Olive Verdi in vaso;aggiungi Olive Verdi in vaso;Corretto diretto;Olive Verdi in vaso;Olive Verdi in vaso;
+111;Rosmarino in bustina;aggiungi Rosmarino in bustina;Corretto diretto;Rosmarino in bustina;Rosmarino in bustina;
+112;Origano in bustina;aggiungi Origano in bustina;Corretto diretto;Origano in bustina;Origano in bustina;
+114;Prezzemolo in bustina;aggiungi Prezzemolo in bustina;Corretto diretto;Prezzemolo in bustina;Prezzemolo in bustina;
+115;Coriandolo in bustina;aggiungi Coriandolo in bustina;Corretto diretto;Coriandolo in bustina;Coriandolo in bustina;
+116;Basilico in bustina;aggiungi Basilico in bustina;Corretto diretto;Basilico in bustina;Basilico in bustina;
+118;Salvia in bustina;aggiungi Salvia in bustina;Corretto diretto;Salvia in bustina;Salvia in bustina;
+119;Menta in bustina;aggiungi Menta in bustina;Corretto diretto;Menta in bustina;Menta in bustina;
+120;Olive Verdi in bustina;aggiungi Olive Verdi in bustina;Corretto diretto;Olive Verdi in bustina;Olive Verdi in bustina;
+121;Pane Casereccio;aggiungi Pane Casereccio;Corretto diretto;Pane Casereccio;Pane Casereccio;
+122;Pane Toscano;aggiungi Pane Toscano;Corretto diretto;Pane Toscano;Pane Toscano;
+123;Pane Pugliese;aggiungi Pane Pugliese;Corretto diretto;Pane Pugliese;Pane Pugliese;
+124;Pane di Segale;aggiungi Pane di Segale;Corretto diretto;Pane di Segale;Pane di Segale;
+125;Pane Integrale;aggiungi Pane Integrale;Corretto diretto;Pane Integrale;Pane Integrale;
+126;Pane Francese;aggiungi Pane Francese;Corretto diretto;Pane Francese;Pane Francese;
+127;Focaccia Genovese;aggiungi Focaccia Genovese;Corretto diretto;Focaccia Genovese;Focaccia Genovese;
+128;Focaccia Rossa;aggiungi Focaccia Rossa;Corretto diretto;Focaccia Rossa;Focaccia Rossa;
+129;Ciabatta;aggiungi Ciabatta;Corretto diretto;Ciabatta;ciabatta;
+130;Panino Integrale;aggiungi Panino Integrale;Corretto diretto;Panino Integrale;Panino Integrale;
+131;Grissini;aggiungi Grissini;Presente tra le scelte;;grissini;Grissini | Grissini Integrali
+132;Grissini Integrali;aggiungi Grissini Integrali;Corretto diretto;Grissini Integrali;Grissini Integrali;
+133;Pane Azzimo;aggiungi Pane Azzimo;Corretto diretto;Pane Azzimo;Pane Azzimo;
+134;Pane ai Cereali;aggiungi Pane ai Cereali;Corretto diretto;Pane ai Cereali;Pane ai Cereali;
+135;Panino al Sesamo;aggiungi Panino al Sesamo;Corretto diretto;Panino al Sesamo;Panino al Sesamo;
+136;Pane;aggiungi Pane;Presente tra le scelte;;pane;Pane | Pane Casereccio | Pane Francese | Pane Integrale | Pane Pugliese
+151;Croissant;aggiungi Croissant;Corretto diretto;Croissant;croissant;
+152;Cornetto;aggiungi Cornetto;Presente tra le scelte;;cornetto;Cornetto | Cornetto surgelato
+153;Pane al Latte;aggiungi Pane al Latte;Corretto diretto;Pane al Latte;Pane al Latte;
+154;Brioche;aggiungi Brioche;Presente tra le scelte;;brioche;Brioche | Brioche Farcita
+155;Krapfen;aggiungi Krapfen;Corretto diretto;Krapfen;krapfen;
+156;Muffin;aggiungi Muffin;Presente tra le scelte;;muffin;Muffin | Stampo per muffin
+157;Saccottino;aggiungi Saccottino;Corretto diretto;Saccottino;saccottino;
+158;Treccia;aggiungi Treccia;Corretto diretto;Treccia;treccia;
+159;Fagottino;aggiungi Fagottino;Corretto diretto;Fagottino;fagottino;
+160;Panzerotto;aggiungi Panzerotto;Corretto diretto;Panzerotto;panzerotto;
+161;Sfogliatina;aggiungi Sfogliatina;Corretto diretto;Sfogliatina;sfogliatina;
+162;Bombolone;aggiungi Bombolone;Corretto diretto;Bombolone;bombolone;
+181;Tortina;aggiungi Tortina;Presente tra le scelte;;tortina;Tortina | Tortina al Cioccolato
+182;Merenda Dolce;aggiungi Merenda Dolce;Corretto diretto;Merenda Dolce;Merenda Dolce;
+183;Frolla;aggiungi Frolla;Corretto diretto;Frolla;frolla;
+184;Ciambella;aggiungi Ciambella;Corretto diretto;Ciambella;ciambella;
+185;Pan di Spagna;aggiungi Pan di Spagna;Corretto diretto;Pan di Spagna;Pan di Spagna;
+186;Torta allo Yogurt;aggiungi Torta allo Yogurt;Corretto diretto;Torta allo Yogurt;Torta allo Yogurt;
+187;Crostatina;aggiungi Crostatina;Corretto diretto;Crostatina;crostatina;
+188;Eclair;aggiungi Eclair;Corretto diretto;Eclair;eclair;
+189;Tartufo Dolce;aggiungi Tartufo Dolce;Corretto diretto;Tartufo Dolce;Tartufo Dolce;
+190;Brioche Farcita;aggiungi Brioche Farcita;Corretto diretto;Brioche Farcita;Brioche Farcita;
+191;Frollino;aggiungi Frollino;Corretto diretto;Frollino;frollino;
+211;Tagliata di Manzo;aggiungi Tagliata di Manzo;Corretto diretto;Tagliata di Manzo;Tagliata di Manzo;
+212;Filetto di Manzo;aggiungi Filetto di Manzo;Corretto diretto;Filetto di Manzo;Filetto di Manzo;
+213;Carpaccio;aggiungi Carpaccio;Corretto diretto;Carpaccio;carpaccio;
+214;Hamburger di Manzo;aggiungi Hamburger di Manzo;Corretto diretto;Hamburger di Manzo;Hamburger di Manzo;
+215;Polpettone;aggiungi Polpettone;Corretto diretto;Polpettone;polpettone;
+216;Costine di Manzo;aggiungi Costine di Manzo;Corretto diretto;Costine di Manzo;Costine di Manzo;
+217;Stufato di Manzo;aggiungi Stufato di Manzo;Corretto diretto;Stufato di Manzo;Stufato di Manzo;
+218;Brasato;aggiungi Brasato;Corretto diretto;Brasato;brasato;
+219;Roastbeef;aggiungi Roastbeef;Corretto diretto;Roastbeef;roastbeef;
+220;Trancio di Manzo;aggiungi Trancio di Manzo;Corretto diretto;Trancio di Manzo;Trancio di Manzo;
+221;Sottofiletto;aggiungi Sottofiletto;Corretto diretto;Sottofiletto;sottofiletto;
+222;Involtino di Manzo;aggiungi Involtino di Manzo;Corretto diretto;Involtino di Manzo;Involtino di Manzo;
+223;Straccetti di Manzo;aggiungi Straccetti di Manzo;Corretto diretto;Straccetti di Manzo;Straccetti di Manzo;
+224;Goulash;aggiungi Goulash;Corretto diretto;Goulash;goulash;
+225;Bistecca;aggiungi Bistecca;Corretto diretto;Bistecca;bistecca;
+226;Manzo;aggiungi Manzo;Presente tra le scelte;;manzo;Costine di Manzo | Filetto di Manzo | Manzo | Straccetti di Manzo | Tagliata di Manzo
+241;Costine di Maiale;aggiungi Costine di Maiale;Corretto diretto;Costine di Maiale;Costine di Maiale;
+242;Pancetta;aggiungi Pancetta;Presente tra le scelte;;pancetta;Pancetta | Pancetta Arrotolata
+243;Guanciale;aggiungi Guanciale;Corretto diretto;Guanciale;guanciale;
+244;Lonza di Maiale;aggiungi Lonza di Maiale;Corretto diretto;Lonza di Maiale;Lonza di Maiale;
+245;Lombo di Maiale;aggiungi Lombo di Maiale;Corretto diretto;Lombo di Maiale;Lombo di Maiale;
+246;Salsiccia;aggiungi Salsiccia;Presente tra le scelte;;salsiccia;Salsiccia | Salsiccia Dolce | Salsiccia Fresca | Salsiccia Piccante | Salsiccia di Pollo
+248;Porchetta;aggiungi Porchetta;Corretto diretto;Porchetta;porchetta;
+249;Pancetta Arrotolata;aggiungi Pancetta Arrotolata;Corretto diretto;Pancetta Arrotolata;Pancetta Arrotolata;
+250;Filetto di Maiale;aggiungi Filetto di Maiale;Corretto diretto;Filetto di Maiale;Filetto di Maiale;
+251;Straccetti di Maiale;aggiungi Straccetti di Maiale;Corretto diretto;Straccetti di Maiale;Straccetti di Maiale;
+252;Tagliatelle di Maiale;aggiungi Tagliatelle di Maiale;Corretto diretto;Tagliatelle di Maiale;Tagliatelle di Maiale;
+253;Maiale;aggiungi Maiale;Presente tra le scelte;;maiale;Costine di Maiale | Filetto di Maiale | Lombo di Maiale | Lonza di Maiale | Maiale
+271;Petto di Pollo;aggiungi Petto di Pollo;Corretto diretto;Petto di Pollo;Petto di Pollo;
+272;Cosce di Pollo;aggiungi Cosce di Pollo;Corretto diretto;Cosce di Pollo;Cosce di Pollo;
+273;Sovracosce;aggiungi Sovracosce;Corretto diretto;Sovracosce;sovracosce;
+274;Ali di Pollo;aggiungi Ali di Pollo;Corretto diretto;Ali di Pollo;Ali di Pollo;
+275;Tacchino a Fette;aggiungi Tacchino a Fette;Corretto diretto;Tacchino a Fette;Tacchino a Fette;
+276;Faraona;aggiungi Faraona;Corretto diretto;Faraona;faraona;
+277;Coniglio;aggiungi Coniglio;Corretto diretto;Coniglio;coniglio;
+278;Salsiccia di Pollo;aggiungi Salsiccia di Pollo;Corretto diretto;Salsiccia di Pollo;Salsiccia di Pollo;
+279;Hamburger di Pollo;aggiungi Hamburger di Pollo;Corretto diretto;Hamburger di Pollo;Hamburger di Pollo;
+280;Straccetti di Pollo;aggiungi Straccetti di Pollo;Corretto diretto;Straccetti di Pollo;Straccetti di Pollo;
+281;Coscia di Tacchino;aggiungi Coscia di Tacchino;Corretto diretto;Coscia di Tacchino;Coscia di Tacchino;
+282;Petto di Tacchino;aggiungi Petto di Tacchino;Corretto diretto;Petto di Tacchino;Petto di Tacchino;
+283;Pollo;aggiungi Pollo;Presente tra le scelte;;pollo;Ali di Pollo | Cosce di Pollo | Petto di Pollo | Pollo | Straccetti di Pollo
+301;Salsiccia Fresca;aggiungi Salsiccia Fresca;Corretto diretto;Salsiccia Fresca;Salsiccia Fresca;
+302;Cotechino;aggiungi Cotechino;Corretto diretto;Cotechino;cotechino;
+303;Zampone;aggiungi Zampone;Corretto diretto;Zampone;zampone;
+304;Luganiga;aggiungi Luganiga;Corretto diretto;Luganiga;luganiga;
+305;Salsiccia di Suino;aggiungi Salsiccia di Suino;Corretto diretto;Salsiccia di Suino;Salsiccia di Suino;
+306;Bolognese Fresco;aggiungi Bolognese Fresco;Corretto diretto;Bolognese Fresco;Bolognese Fresco;
+307;Polpa di Suino;aggiungi Polpa di Suino;Corretto diretto;Polpa di Suino;Polpa di Suino;
+308;Coppa di Suino;aggiungi Coppa di Suino;Corretto diretto;Coppa di Suino;Coppa di Suino;
+310;Salsiccia Piccante;aggiungi Salsiccia Piccante;Corretto diretto;Salsiccia Piccante;Salsiccia Piccante;
+311;Salsiccia Dolce;aggiungi Salsiccia Dolce;Corretto diretto;Salsiccia Dolce;Salsiccia Dolce;
+312;Wurstel Fresco;aggiungi Wurstel Fresco;Corretto diretto;Wurstel Fresco;Wurstel Fresco;
+331;Salmone Fresco;aggiungi Salmone Fresco;Corretto diretto;Salmone Fresco;Salmone Fresco;
+332;Tonno Fresco;aggiungi Tonno Fresco;Corretto diretto;Tonno Fresco;Tonno Fresco;
+333;Branzino;aggiungi Branzino;Presente tra le scelte;;branzino;Branzino | Branzino di Allevamento
+334;Orata;aggiungi Orata;Corretto diretto;Orata;orata;
+335;Spigola;aggiungi Spigola;Corretto diretto;Spigola;spigola;
+336;Merluzzo;aggiungi Merluzzo;Presente tra le scelte;;merluzzo;Merluzzo | Merluzzo in Olio | Filetti di merluzzo in pastella surgelati
+337;Acciughe;aggiungi Acciughe;Corretto diretto;Acciughe;acciughe;
+338;Sardine;aggiungi Sardine;Presente tra le scelte;;sardine;Sardine | Sardine in Olio
+339;Triglia;aggiungi Triglia;Corretto diretto;Triglia;triglia;
+340;Cefalo;aggiungi Cefalo;Corretto diretto;Cefalo;cefalo;
+341;Pesce Spada;aggiungi Pesce Spada;Corretto diretto;Pesce Spada;Pesce Spada;
+342;Ricciola;aggiungi Ricciola;Corretto diretto;Ricciola;ricciola;
+343;Branzino di Allevamento;aggiungi Branzino di Allevamento;Corretto diretto;Branzino di Allevamento;Branzino di Allevamento;
+344;Trota;aggiungi Trota;Corretto diretto;Trota;trota;
+345;Sgombro;aggiungi Sgombro;Presente tra le scelte;;sgombro;Sgombro | Sgombro in Olio
+355;Tonno in Olio;aggiungi Tonno in Olio;Corretto diretto;Tonno in Olio;Tonno in Olio;
+356;Tonno al Naturale;aggiungi Tonno al Naturale;Corretto diretto;Tonno al Naturale;Tonno al Naturale;
+357;Salmone Affumicato;aggiungi Salmone Affumicato;Corretto diretto;Salmone Affumicato;Salmone Affumicato;
+358;Sgombro in Olio;aggiungi Sgombro in Olio;Corretto diretto;Sgombro in Olio;Sgombro in Olio;
+359;Sardine in Olio;aggiungi Sardine in Olio;Corretto diretto;Sardine in Olio;Sardine in Olio;
+360;Merluzzo in Olio;aggiungi Merluzzo in Olio;Corretto diretto;Merluzzo in Olio;Merluzzo in Olio;
+361;Tonno all'Acqua;aggiungi Tonno all'Acqua;Corretto diretto;Tonno all'Acqua;Tonno all'Acqua;
+362;Surimi;aggiungi Surimi;Corretto diretto;Surimi;surimi;
+363;Polpa di Granchio;aggiungi Polpa di Granchio;Corretto diretto;Polpa di Granchio;Polpa di Granchio;
+365;Tonno;aggiungi Tonno;Presente tra le scelte;;tonno;Tonno | Tonno Fresco | Tonno al Naturale | Tonno all'Acqua | Tonno in Olio
+378;Gamberi Rossi;aggiungi Gamberi Rossi;Corretto diretto;Gamberi Rossi;Gamberi Rossi;
+379;Gamberi Tigre;aggiungi Gamberi Tigre;Corretto diretto;Gamberi Tigre;Gamberi Tigre;
+380;Scampi;aggiungi Scampi;Presente tra le scelte;;scampi;Scampi | Scampi Surgelato
+381;Astici;aggiungi Astici;Presente tra le scelte;;astici;Astici | Astici Surgelato
+382;Mazzancolle;aggiungi Mazzancolle;Presente tra le scelte;;mazzancolle;Mazzancolle | Mazzancolle Surgelato
+383;Cozze;aggiungi Cozze;Presente tra le scelte;;cozze;Cozze | Cozze Surgelato
+384;Vongole Veraci;aggiungi Vongole Veraci;Corretto diretto;Vongole Veraci;Vongole Veraci;
+385;Seppie;aggiungi Seppie;Presente tra le scelte;;seppie;Seppie | Seppie Surgelato
+386;Calamari;aggiungi Calamari;Presente tra le scelte;;calamari;Calamari | Calamari Surgelato
+387;Polpo;aggiungi Polpo;Presente tra le scelte;;polpo;Polpo | Polpo Surgelato
+388;Gamberi Rossi Surgelato;aggiungi Gamberi Rossi Surgelato;Corretto diretto;Gamberi Rossi Surgelato;Gamberi Rossi Surgelato;
+389;Astici Surgelato;aggiungi Astici Surgelato;Corretto diretto;Astici Surgelato;Astici Surgelato;
+390;Scampi Surgelato;aggiungi Scampi Surgelato;Corretto diretto;Scampi Surgelato;Scampi Surgelato;
+391;Cozze Surgelato;aggiungi Cozze Surgelato;Corretto diretto;Cozze Surgelato;Cozze Surgelato;
+392;Calamari Surgelato;aggiungi Calamari Surgelato;Corretto diretto;Calamari Surgelato;Calamari Surgelato;
+393;Mazzancolle Surgelato;aggiungi Mazzancolle Surgelato;Corretto diretto;Mazzancolle Surgelato;Mazzancolle Surgelato;
+394;Vongole Veraci Surgelato;aggiungi Vongole Veraci Surgelato;Corretto diretto;Vongole Veraci Surgelato;Vongole Veraci Surgelato;
+395;Polpo Surgelato;aggiungi Polpo Surgelato;Corretto diretto;Polpo Surgelato;Polpo Surgelato;
+396;Seppie Surgelato;aggiungi Seppie Surgelato;Corretto diretto;Seppie Surgelato;Seppie Surgelato;
+397;Gamberi Tigre Surgelato;aggiungi Gamberi Tigre Surgelato;Corretto diretto;Gamberi Tigre Surgelato;Gamberi Tigre Surgelato;
+401;Acqua Naturale;aggiungi Acqua Naturale;Corretto diretto;Acqua Naturale;Acqua Naturale;
+402;Acqua Frizzante;aggiungi Acqua Frizzante;Corretto diretto;Acqua Frizzante;Acqua Frizzante;
+403;Acqua Leggermente Frizzante;aggiungi Acqua Leggermente Frizzante;Corretto diretto;Acqua Leggermente Frizzante;Acqua Leggermente Frizzante;
+404;Acqua Termale;aggiungi Acqua Termale;Corretto diretto;Acqua Termale;Acqua Termale;
+405;Acqua Leggera;aggiungi Acqua Leggera;Corretto diretto;Acqua Leggera;Acqua Leggera;
+406;Acqua con Ginseng;aggiungi Acqua con Ginseng;Corretto diretto;Acqua con Ginseng;Acqua con Ginseng;
+408;Acqua Plateale;aggiungi Acqua Plateale;Corretto diretto;Acqua Plateale;Acqua Plateale;
+409;Acqua Pétillante;aggiungi Acqua Pétillante;Corretto diretto;Acqua Pétillante;Acqua Pétillante;
+410;Acqua Alpina;aggiungi Acqua Alpina;Corretto diretto;Acqua Alpina;Acqua Alpina;
+411;Acqua;aggiungi Acqua;Presente tra le scelte;;acqua;Tonno all'Acqua | Acqua | Acqua Alpina | Acqua Leggera | Acqua Naturale
+427;Succo di Arancia;aggiungi Succo di Arancia;Corretto diretto;Succo di Arancia;Succo di Arancia;
+428;Succo di Mela;aggiungi Succo di Mela;Corretto diretto;Succo di Mela;Succo di Mela;
+429;Succo di Pera;aggiungi Succo di Pera;Corretto diretto;Succo di Pera;Succo di Pera;
+430;Succo di Ananas;aggiungi Succo di Ananas;Corretto diretto;Succo di Ananas;Succo di Ananas;
+431;Succo di Carota;aggiungi Succo di Carota;Corretto diretto;Succo di Carota;Succo di Carota;
+432;Spremuta d'Arancia;aggiungi Spremuta d'Arancia;Corretto diretto;Spremuta d'Arancia;Spremuta d'Arancia;
+433;Succo di Melagrana;aggiungi Succo di Melagrana;Corretto diretto;Succo di Melagrana;Succo di Melagrana;
+434;Succo di Kiwi;aggiungi Succo di Kiwi;Corretto diretto;Succo di Kiwi;Succo di Kiwi;
+435;Succo di Fragola;aggiungi Succo di Fragola;Corretto diretto;Succo di Fragola;Succo di Fragola;
+436;Nettaro di Pesca;aggiungi Nettaro di Pesca;Corretto diretto;Nettaro di Pesca;Nettaro di Pesca;
+437;Succo di Pompelmo;aggiungi Succo di Pompelmo;Corretto diretto;Succo di Pompelmo;Succo di Pompelmo;
+438;Succo Multifrutta;aggiungi Succo Multifrutta;Corretto diretto;Succo Multifrutta;Succo Multifrutta;
+453;Cola;aggiungi Cola;Assente dalle scelte;;cola;Rucola | Tortina al Cioccolato | Budino al cioccolato | Olive ascolane surgelate | Cioccolato
+454;Cola Zero;aggiungi Cola Zero;Corretto diretto;Cola Zero;Cola Zero;
+455;Cola Light;aggiungi Cola Light;Corretto diretto;Cola Light;Cola Light;
+456;Limonata;aggiungi Limonata;Corretto diretto;Limonata;limonata;
+457;Aranciata;aggiungi Aranciata;Corretto diretto;Aranciata;aranciata;
+458;Chinotto;aggiungi Chinotto;Corretto diretto;Chinotto;chinotto;
+459;Tè Freddo Pesca;aggiungi Tè Freddo Pesca;Corretto diretto;Tè Freddo Pesca;Tè Freddo Pesca;
+460;Energy Drink;aggiungi Energy Drink;Corretto diretto;Energy Drink;Energy Drink;
+461;Ginger Ale;aggiungi Ginger Ale;Corretto diretto;Ginger Ale;Ginger Ale;
+462;Soda;aggiungi Soda;Corretto diretto;Soda;soda;
+463;Tè Freddo Limone;aggiungi Tè Freddo Limone;Corretto diretto;Tè Freddo Limone;Tè Freddo Limone;
+464;Bibita al Malto;aggiungi Bibita al Malto;Corretto diretto;Bibita al Malto;Bibita al Malto;
+479;Birra Chiara;aggiungi Birra Chiara;Corretto diretto;Birra Chiara;Birra Chiara;
+480;Birra Bionda;aggiungi Birra Bionda;Corretto diretto;Birra Bionda;Birra Bionda;
+481;Birra Rossa;aggiungi Birra Rossa;Corretto diretto;Birra Rossa;Birra Rossa;
+482;Birra IPA;aggiungi Birra IPA;Corretto diretto;Birra IPA;Birra IPA;
+483;Birra Weizen;aggiungi Birra Weizen;Corretto diretto;Birra Weizen;Birra Weizen;
+484;Birra Zero;aggiungi Birra Zero;Corretto diretto;Birra Zero;Birra Zero;
+485;Birra Senza Alcol;aggiungi Birra Senza Alcol;Corretto diretto;Birra Senza Alcol;Birra Senza Alcol;
+486;Birra Ambrata;aggiungi Birra Ambrata;Corretto diretto;Birra Ambrata;Birra Ambrata;
+487;Birra Artigianale;aggiungi Birra Artigianale;Corretto diretto;Birra Artigianale;Birra Artigianale;
+488;Birra Lager;aggiungi Birra Lager;Corretto diretto;Birra Lager;Birra Lager;
+489;Birra;aggiungi Birra;Assente dalle scelte;;birra;Birra Lager | Birra IPA | Birra Weizen | Birra porter | Birra stout
+505;Vino Rosso;aggiungi Vino Rosso;Corretto diretto;Vino Rosso;Vino Rosso;
+506;Vino Bianco;aggiungi Vino Bianco;Corretto diretto;Vino Bianco;Vino Bianco;
+507;Vino Rosé;aggiungi Vino Rosé;Corretto diretto;Vino Rosé;Vino Rosé;
+508;Prosecco;aggiungi Prosecco;Corretto diretto;Prosecco;prosecco;
+509;Chianti;aggiungi Chianti;Corretto diretto;Chianti;chianti;
+510;Merlot;aggiungi Merlot;Corretto diretto;Merlot;merlot;
+511;Cabernet;aggiungi Cabernet;Corretto diretto;Cabernet;cabernet;
+512;Pinot Grigio;aggiungi Pinot Grigio;Corretto diretto;Pinot Grigio;Pinot Grigio;
+513;Montepulciano;aggiungi Montepulciano;Corretto diretto;Montepulciano;montepulciano;
+514;Lambrusco;aggiungi Lambrusco;Corretto diretto;Lambrusco;lambrusco;
+515;Vino;aggiungi Vino;Assente dalle scelte;;vino;Fegato bovino | Aceto di Vino | Vino Rosso | Vino Bianco | Vino Rosé
+531;Latte Intero;aggiungi Latte Intero;Corretto diretto;Latte Intero;Latte Intero;
+532;Latte Parz. Scremato;aggiungi Latte Parz. Scremato;Corretto diretto;Latte Parz. Scremato;Latte Parz. Scremato;
+533;Latte Scremato;aggiungi Latte Scremato;Corretto diretto;Latte Scremato;Latte Scremato;
+534;Latte di Soia;aggiungi Latte di Soia;Corretto diretto;Latte di Soia;Latte di Soia;
+535;Latte di Avena;aggiungi Latte di Avena;Corretto diretto;Latte di Avena;Latte di Avena;
+536;Latte di Mandorla;aggiungi Latte di Mandorla;Corretto diretto;Latte di Mandorla;Latte di Mandorla;
+537;Latte di Cocco;aggiungi Latte di Cocco;Corretto diretto;Latte di Cocco;Latte di Cocco;
+538;Yogurt Bianco;aggiungi Yogurt Bianco;Corretto diretto;Yogurt Bianco;Yogurt Bianco;
+539;Yogurt Greco;aggiungi Yogurt Greco;Corretto diretto;Yogurt Greco;Yogurt Greco;
+540;Yogurt alla Frutta;aggiungi Yogurt alla Frutta;Corretto diretto;Yogurt alla Frutta;Yogurt alla Frutta;
+541;Kefir;aggiungi Kefir;Corretto diretto;Kefir;kefir;
+542;Yogurt da Bere;aggiungi Yogurt da Bere;Corretto diretto;Yogurt da Bere;Yogurt da Bere;
+543;Yogurt alla Vaniglia;aggiungi Yogurt alla Vaniglia;Corretto diretto;Yogurt alla Vaniglia;Yogurt alla Vaniglia;
+544;Yogurt ai Frutti Rossi;aggiungi Yogurt ai Frutti Rossi;Corretto diretto;Yogurt ai Frutti Rossi;Yogurt ai Frutti Rossi;
+545;Fiordilatte Fresco;aggiungi Fiordilatte Fresco;Corretto diretto;Fiordilatte Fresco;Fiordilatte Fresco;
+546;Latte UHT Intero;aggiungi Latte UHT Intero;Corretto diretto;Latte UHT Intero;Latte UHT Intero;
+547;Latte Fresco;aggiungi Latte Fresco;Corretto diretto;Latte Fresco;Latte Fresco;
+548;Yogurt Skyr;aggiungi Yogurt Skyr;Corretto diretto;Yogurt Skyr;Yogurt Skyr;
+549;Crema di Yogurt;aggiungi Crema di Yogurt;Corretto diretto;Crema di Yogurt;Crema di Yogurt;
+550;Formaggio Spalmabile;aggiungi Formaggio Spalmabile;Corretto diretto;Formaggio Spalmabile;Formaggio Spalmabile;
+551;Latte;aggiungi Latte;Presente tra le scelte;;latte;Pane al Latte | Latte | Latte Fresco | Latte Intero | Latte Parz. Scremato
+552;Yogurt;aggiungi Yogurt;Presente tra le scelte;;yogurt;Torta allo Yogurt | Crema di Yogurt | Yogurt | Yogurt Bianco | Yogurt Greco
+571;Mozzarella;aggiungi Mozzarella;Corretto diretto;Mozzarella;mozzarella;
+572;Fiordilatte;aggiungi Fiordilatte;Presente tra le scelte;;fiordilatte;Fiordilatte | Fiordilatte Fresco
+573;Grana Padano;aggiungi Grana Padano;Corretto diretto;Grana Padano;Grana Padano;
+574;Parmigiano Reggiano;aggiungi Parmigiano Reggiano;Corretto diretto;Parmigiano Reggiano;Parmigiano Reggiano;
+575;Pecorino Romano;aggiungi Pecorino Romano;Corretto diretto;Pecorino Romano;Pecorino Romano;
+576;Gorgonzola;aggiungi Gorgonzola;Corretto diretto;Gorgonzola;gorgonzola;
+577;Taleggio;aggiungi Taleggio;Corretto diretto;Taleggio;taleggio;
+578;Robiola;aggiungi Robiola;Corretto diretto;Robiola;robiola;
+579;Brie;aggiungi Brie;Corretto diretto;Brie;brie;
+580;Camembert;aggiungi Camembert;Corretto diretto;Camembert;camembert;
+581;Emmental;aggiungi Emmental;Corretto diretto;Emmental;emmental;
+582;Edamer;aggiungi Edamer;Corretto diretto;Edamer;edamer;
+583;Fontina;aggiungi Fontina;Corretto diretto;Fontina;fontina;
+584;Provolone;aggiungi Provolone;Corretto diretto;Provolone;provolone;
+585;Ricotta;aggiungi Ricotta;Corretto diretto;Ricotta;ricotta;
+586;Stracchino;aggiungi Stracchino;Corretto diretto;Stracchino;stracchino;
+587;Mascarpone;aggiungi Mascarpone;Corretto diretto;Mascarpone;mascarpone;
+588;Caprino;aggiungi Caprino;Corretto diretto;Caprino;caprino;
+589;Casatella;aggiungi Casatella;Corretto diretto;Casatella;casatella;
+590;Toma;aggiungi Toma;Corretto diretto;Toma;toma;
+611;Burro Dolce;aggiungi Burro Dolce;Corretto diretto;Burro Dolce;Burro Dolce;
+612;Burro Intero;aggiungi Burro Intero;Corretto diretto;Burro Intero;Burro Intero;
+613;Burro di Centrifuga;aggiungi Burro di Centrifuga;Corretto diretto;Burro di Centrifuga;Burro di Centrifuga;
+614;Burro Affumicato;aggiungi Burro Affumicato;Corretto diretto;Burro Affumicato;Burro Affumicato;
+615;Burro Salato;aggiungi Burro Salato;Corretto diretto;Burro Salato;Burro Salato;
+616;Panna da Cucina;aggiungi Panna da Cucina;Corretto diretto;Panna da Cucina;Panna da Cucina;
+617;Panna Montabile;aggiungi Panna Montabile;Corretto diretto;Panna Montabile;Panna Montabile;
+618;Panna Addensante;aggiungi Panna Addensante;Corretto diretto;Panna Addensante;Panna Addensante;
+619;Panna da Montare;aggiungi Panna da Montare;Corretto diretto;Panna da Montare;Panna da Montare;
+620;Crema di Burro;aggiungi Crema di Burro;Corretto diretto;Crema di Burro;Crema di Burro;
+621;Burro;aggiungi Burro;Presente tra le scelte;;burro;Burro | Burro Affumicato | Burro Dolce | Burro Intero | Burro Salato
+622;Panna;aggiungi Panna;Presente tra le scelte;;panna;Panna | Panna Addensante | Panna Montabile | Panna da Cucina | Panna da Montare
+651;Verdure Miste Surgelate;aggiungi Verdure Miste Surgelate;Corretto diretto;Verdure Miste Surgelate;Verdure Miste Surgelate;
+652;Piselli Surgelati;aggiungi Piselli Surgelati;Corretto diretto;Piselli Surgelati;Piselli Surgelati;
+653;Mais Surgelato;aggiungi Mais Surgelato;Corretto diretto;Mais Surgelato;Mais Surgelato;
+654;Patatine Fritte Surgelate;aggiungi Patatine Fritte Surgelate;Corretto diretto;Patatine Fritte Surgelate;Patatine Fritte Surgelate;
+655;Pizza Surgelata;aggiungi Pizza Surgelata;Corretto diretto;Pizza Surgelata;Pizza Surgelata;
+656;Lasagne Surgelate;aggiungi Lasagne Surgelate;Corretto diretto;Lasagne Surgelate;Lasagne Surgelate;
+657;Ghiaccioli;aggiungi Ghiaccioli;Corretto diretto;Ghiaccioli;ghiaccioli;
+658;Sorbetto al Limone;aggiungi Sorbetto al Limone;Corretto diretto;Sorbetto al Limone;Sorbetto al Limone;
+659;Tortellini Surgelati;aggiungi Tortellini Surgelati;Corretto diretto;Tortellini Surgelati;Tortellini Surgelati;
+660;Hamburger Surgelato;aggiungi Hamburger Surgelato;Corretto diretto;Hamburger Surgelato;Hamburger Surgelato;
+661;Filetti di Pesce Surgelati;aggiungi Filetti di Pesce Surgelati;Corretto diretto;Filetti di Pesce Surgelati;Filetti di Pesce Surgelati;
+662;Frutti di Bosco Surgelati;aggiungi Frutti di Bosco Surgelati;Corretto diretto;Frutti di Bosco Surgelati;Frutti di Bosco Surgelati;
+663;Polenta Surgelata;aggiungi Polenta Surgelata;Corretto diretto;Polenta Surgelata;Polenta Surgelata;
+691;Uova Fresche;aggiungi Uova Fresche;Corretto diretto;Uova Fresche;Uova Fresche;
+693;Uova da Galline all'Aperto;aggiungi Uova da Galline all'Aperto;Corretto diretto;Uova da Galline all'Aperto;Uova da Galline all'Aperto;
+694;Uova di Codornice;aggiungi Uova di Codornice;Corretto diretto;Uova di Codornice;Uova di Codornice;
+695;Tuorlo d'Uovo;aggiungi Tuorlo d'Uovo;Corretto diretto;Tuorlo d'Uovo;Tuorlo d'Uovo;
+696;Uova;aggiungi Uova;Presente tra le scelte;;uova;Uova di lompo | Uova | Uova Fresche | Uova da Galline all'Aperto | Uova di Codornice
+731;Spaghetti;aggiungi Spaghetti;Presente tra le scelte;;spaghetti;Spaghetti | Spaghettini
+732;Penne;aggiungi Penne;Presente tra le scelte;;penne;Mezze Penne | Penne | Penne da Evidenziatore
+733;Fusilli;aggiungi Fusilli;Corretto diretto;Fusilli;fusilli;
+734;Rigatoni;aggiungi Rigatoni;Corretto diretto;Rigatoni;rigatoni;
+735;Farfalle;aggiungi Farfalle;Corretto diretto;Farfalle;farfalle;
+736;Orecchiette;aggiungi Orecchiette;Corretto diretto;Orecchiette;orecchiette;
+737;Tagliatelle;aggiungi Tagliatelle;Presente tra le scelte;;tagliatelle;Tagliatelle di Maiale | Tagliatelle fresche | Tagliatelle
+738;Pappardelle;aggiungi Pappardelle;Corretto diretto;Pappardelle;pappardelle;
+739;Lasagne;aggiungi Lasagne;Presente tra le scelte;;lasagne;Lasagne Surgelate | Lasagne
+740;Gnocchi;aggiungi Gnocchi;Corretto diretto;Gnocchi;gnocchi;
+741;Riso Carnaroli;aggiungi Riso Carnaroli;Corretto diretto;Riso Carnaroli;Riso Carnaroli;
+742;Riso Basmati;aggiungi Riso Basmati;Corretto diretto;Riso Basmati;Riso Basmati;
+743;Riso Arborio;aggiungi Riso Arborio;Corretto diretto;Riso Arborio;Riso Arborio;
+744;Riso Integrale;aggiungi Riso Integrale;Corretto diretto;Riso Integrale;Riso Integrale;
+745;Quinoa;aggiungi Quinoa;Corretto diretto;Quinoa;quinoa;
+746;Couscous;aggiungi Couscous;Corretto diretto;Couscous;couscous;
+747;Polenta;aggiungi Polenta;Presente tra le scelte;;polenta;Polenta Surgelata | Polenta
+748;Spaghettini;aggiungi Spaghettini;Corretto diretto;Spaghettini;spaghettini;
+749;Mezze Penne;aggiungi Mezze Penne;Corretto diretto;Mezze Penne;Mezze Penne;
+750;Stelline;aggiungi Stelline;Corretto diretto;Stelline;stelline;
+751;Pasta;aggiungi Pasta;Presente tra le scelte;;pasta;Pasta | Scolapasta | Pasta modellabile
+752;Riso;aggiungi Riso;Presente tra le scelte;;riso;Riso | Riso Arborio | Riso Basmati | Riso Carnaroli | Riso Integrale
+771;Olio Extra Vergine di Oliva;aggiungi Olio Extra Vergine di Oliva;Corretto diretto;Olio Extra Vergine di Oliva;Olio Extra Vergine di Oliva;
+772;Olio di Semi;aggiungi Olio di Semi;Corretto diretto;Olio di Semi;Olio di Semi;
+773;Olio di Colza;aggiungi Olio di Colza;Corretto diretto;Olio di Colza;Olio di Colza;
+774;Aceto Balsamico;aggiungi Aceto Balsamico;Corretto diretto;Aceto Balsamico;Aceto Balsamico;
+775;Aceto di Vino;aggiungi Aceto di Vino;Corretto diretto;Aceto di Vino;Aceto di Vino;
+776;Aceto di Mele;aggiungi Aceto di Mele;Corretto diretto;Aceto di Mele;Aceto di Mele;
+777;Sale Marino;aggiungi Sale Marino;Corretto diretto;Sale Marino;Sale Marino;
+778;Sale Iodato;aggiungi Sale Iodato;Corretto diretto;Sale Iodato;Sale Iodato;
+779;Pepe Nero;aggiungi Pepe Nero;Corretto diretto;Pepe Nero;Pepe Nero;
+780;Paprika;aggiungi Paprika;Corretto diretto;Paprika;paprika;
+781;Curcuma;aggiungi Curcuma;Corretto diretto;Curcuma;curcuma;
+782;Zenzero in Polvere;aggiungi Zenzero in Polvere;Corretto diretto;Zenzero in Polvere;Zenzero in Polvere;
+783;Olio;aggiungi Olio;Assente dalle scelte;;olio;Merluzzo in Olio | Sardine in Olio | Sgombro in Olio | Tonno in Olio | Melanzane Sott'olio
+784;Aceto;aggiungi Aceto;Presente tra le scelte;;aceto;Aceto | Aceto Balsamico | Aceto di Mele | Aceto di Vino
+785;Sale;aggiungi Sale;Presente tra le scelte;;sale;Sale | Sale Iodato | Sale Marino | Sale lavastoviglie | Terriccio universale
+811;Pomodori Pelati;aggiungi Pomodori Pelati;Corretto diretto;Pomodori Pelati;Pomodori Pelati;
+812;Passata di Pomodoro;aggiungi Passata di Pomodoro;Corretto diretto;Passata di Pomodoro;Passata di Pomodoro;
+813;Salsa di Pomodoro;aggiungi Salsa di Pomodoro;Corretto diretto;Salsa di Pomodoro;Salsa di Pomodoro;
+814;Mais in Lattina;aggiungi Mais in Lattina;Corretto diretto;Mais in Lattina;Mais in Lattina;
+815;Fagioli in Lattina;aggiungi Fagioli in Lattina;Corretto diretto;Fagioli in Lattina;Fagioli in Lattina;
+816;Ceci in Lattina;aggiungi Ceci in Lattina;Corretto diretto;Ceci in Lattina;Ceci in Lattina;
+817;Olive in Vaso;aggiungi Olive in Vaso;Corretto diretto;Olive in Vaso;Olive in Vaso;
+818;Cetriolini;aggiungi Cetriolini;Corretto diretto;Cetriolini;cetriolini;
+819;Peperoni Arrostiti;aggiungi Peperoni Arrostiti;Corretto diretto;Peperoni Arrostiti;Peperoni Arrostiti;
+820;Melanzane Sott'olio;aggiungi Melanzane Sott'olio;Corretto diretto;Melanzane Sott'olio;Melanzane Sott'olio;
+821;Fagioli Borlotti;aggiungi Fagioli Borlotti;Corretto diretto;Fagioli Borlotti;Fagioli Borlotti;
+822;Lenticchie in Conserve;aggiungi Lenticchie in Conserve;Corretto diretto;Lenticchie in Conserve;Lenticchie in Conserve;
+823;Funghi in Vaso;aggiungi Funghi in Vaso;Corretto diretto;Funghi in Vaso;Funghi in Vaso;
+824;Sugo Pronto;aggiungi Sugo Pronto;Corretto diretto;Sugo Pronto;Sugo Pronto;
+825;Cruda di Pomodoro;aggiungi Cruda di Pomodoro;Corretto diretto;Cruda di Pomodoro;Cruda di Pomodoro;
+826;Pelati;aggiungi Pelati;Presente tra le scelte;;pelati;Pelati | Pomodori Pelati
+827;Sugo;aggiungi Sugo;Presente tra le scelte;;sugo;Sugo | Sugo Pronto
+851;Cracker;aggiungi Cracker;Presente tra le scelte;;cracker;Cracker | Cracker Integrali
+852;Gallette;aggiungi Gallette;Corretto diretto;Gallette;gallette;
+853;Patatine;aggiungi Patatine;Presente tra le scelte;;patatine;Patatine Fritte Surgelate | Patatine
+854;Chips di Patate;aggiungi Chips di Patate;Corretto diretto;Chips di Patate;Chips di Patate;
+855;Popcorn;aggiungi Popcorn;Corretto diretto;Popcorn;popcorn;
+856;Barretta ai Cereali;aggiungi Barretta ai Cereali;Corretto diretto;Barretta ai Cereali;Barretta ai Cereali;
+857;Noccioline;aggiungi Noccioline;Corretto diretto;Noccioline;noccioline;
+858;Mandorle da Snack;aggiungi Mandorle da Snack;Corretto diretto;Mandorle da Snack;Mandorle da Snack;
+859;Frutta Secca Mista;aggiungi Frutta Secca Mista;Corretto diretto;Frutta Secca Mista;Frutta Secca Mista;
+860;Taralli;aggiungi Taralli;Corretto diretto;Taralli;taralli;
+861;Stuzzichini;aggiungi Stuzzichini;Corretto diretto;Stuzzichini;stuzzichini;
+862;Cracker Integrali;aggiungi Cracker Integrali;Corretto diretto;Cracker Integrali;Cracker Integrali;
+891;Cioccolato Fondente;aggiungi Cioccolato Fondente;Corretto diretto;Cioccolato Fondente;Cioccolato Fondente;
+892;Cioccolato al Latte;aggiungi Cioccolato al Latte;Corretto diretto;Cioccolato al Latte;Cioccolato al Latte;
+893;Cioccolato Bianco;aggiungi Cioccolato Bianco;Corretto diretto;Cioccolato Bianco;Cioccolato Bianco;
+894;Tavoletta al Cereale;aggiungi Tavoletta al Cereale;Corretto diretto;Tavoletta al Cereale;Tavoletta al Cereale;
+895;Biscotti;aggiungi Biscotti;Presente tra le scelte;;biscotti;Biscotti | Biscotti per l'infanzia
+896;Merendine;aggiungi Merendine;Corretto diretto;Merendine;merendine;
+897;Wafer;aggiungi Wafer;Corretto diretto;Wafer;wafer;
+898;Tortina al Cioccolato;aggiungi Tortina al Cioccolato;Corretto diretto;Tortina al Cioccolato;Tortina al Cioccolato;
+899;Frollini;aggiungi Frollini;Corretto diretto;Frollini;frollini;
+900;Crema da Spalmare;aggiungi Crema da Spalmare;Corretto diretto;Crema da Spalmare;Crema da Spalmare;
+901;Caramelle;aggiungi Caramelle;Corretto diretto;Caramelle;caramelle;
+902;Marshmallow;aggiungi Marshmallow;Corretto diretto;Marshmallow;marshmallow;
+903;Zucchero;aggiungi Zucchero;Corretto diretto;Zucchero;zucchero;
+904;Miele;aggiungi Miele;Corretto diretto;Miele;miele;
+905;Marmellata;aggiungi Marmellata;Corretto diretto;Marmellata;marmellata;
+906;Cioccolato;aggiungi Cioccolato;Presente tra le scelte;;cioccolato;Tortina al Cioccolato | Budino al cioccolato | Cioccolato | Cioccolato Bianco | Cioccolato Fondente
+931;Caffè in Grani;aggiungi Caffè in Grani;Corretto diretto;Caffè in Grani;Caffè in Grani;
+932;Caffè Macinato;aggiungi Caffè Macinato;Corretto diretto;Caffè Macinato;Caffè Macinato;
+933;Caffè Decaffeinato;aggiungi Caffè Decaffeinato;Corretto diretto;Caffè Decaffeinato;Caffè Decaffeinato;
+934;Caffè in Cialde;aggiungi Caffè in Cialde;Corretto diretto;Caffè in Cialde;Caffè in Cialde;
+935;Caffè in Capsule;aggiungi Caffè in Capsule;Corretto diretto;Caffè in Capsule;Caffè in Capsule;
+936;Tè Nero;aggiungi Tè Nero;Corretto diretto;Tè Nero;Tè Nero;
+937;Tè Verde;aggiungi Tè Verde;Corretto diretto;Tè Verde;Tè Verde;
+938;Tè alla Menta;aggiungi Tè alla Menta;Corretto diretto;Tè alla Menta;Tè alla Menta;
+939;Camomilla;aggiungi Camomilla;Corretto diretto;Camomilla;camomilla;
+940;Infuso Rilassante;aggiungi Infuso Rilassante;Corretto diretto;Infuso Rilassante;Infuso Rilassante;
+941;Matcha;aggiungi Matcha;Corretto diretto;Matcha;matcha;
+942;Cacao in Polvere;aggiungi Cacao in Polvere;Corretto diretto;Cacao in Polvere;Cacao in Polvere;
+943;Caffè;aggiungi Caffè;Presente tra le scelte;;caffè;Semifreddo al caffè | Caffè | Caffè Decaffeinato | Caffè Macinato | Caffè in Grani
+944;Tè;aggiungi Tè;Assente dalle scelte;;tè;Pera Abate | Pomodoro Datterino | Pane Integrale | Pane al Latte | Panino Integrale
+971;Farina 00;aggiungi Farina 00;Corretto diretto;Farina 00;Farina 00;
+972;Farina Integrale;aggiungi Farina Integrale;Corretto diretto;Farina Integrale;Farina Integrale;
+973;Farina di Grano Tenero;aggiungi Farina di Grano Tenero;Corretto diretto;Farina di Grano Tenero;Farina di Grano Tenero;
+974;Lievito;aggiungi Lievito;Corretto diretto;Lievito;lievito;
+975;Fagioli Cannellini;aggiungi Fagioli Cannellini;Corretto diretto;Fagioli Cannellini;Fagioli Cannellini;
+976;Lenticchie Secche;aggiungi Lenticchie Secche;Corretto diretto;Lenticchie Secche;Lenticchie Secche;
+977;Cicerchie;aggiungi Cicerchie;Corretto diretto;Cicerchie;cicerchie;
+978;Farro;aggiungi Farro;Corretto diretto;Farro;farro;
+979;Orzo Perlato;aggiungi Orzo Perlato;Corretto diretto;Orzo Perlato;Orzo Perlato;
+980;Ceci Secchi;aggiungi Ceci Secchi;Corretto diretto;Ceci Secchi;Ceci Secchi;
+981;Amido di Mais;aggiungi Amido di Mais;Corretto diretto;Amido di Mais;Amido di Mais;
+982;Semola Rimacinata;aggiungi Semola Rimacinata;Corretto diretto;Semola Rimacinata;Semola Rimacinata;
+983;Farina;aggiungi Farina;Presente tra le scelte;;farina;Farina | Farina 00 | Farina Integrale | Farina di Grano Tenero | Farina di ceci
+984;Legumi;aggiungi Legumi;Corretto diretto;Legumi;legumi;
+1011;Pesto Genovese;aggiungi Pesto Genovese;Corretto diretto;Pesto Genovese;Pesto Genovese;
+1012;Salsa di Soia;aggiungi Salsa di Soia;Corretto diretto;Salsa di Soia;Salsa di Soia;
+1013;Salsa Barbecue;aggiungi Salsa Barbecue;Corretto diretto;Salsa Barbecue;Salsa Barbecue;
+1014;Salsa Piccante;aggiungi Salsa Piccante;Corretto diretto;Salsa Piccante;Salsa Piccante;
+1015;Ketchup;aggiungi Ketchup;Corretto diretto;Ketchup;ketchup;
+1016;Maionese;aggiungi Maionese;Corretto diretto;Maionese;maionese;
+1017;Senape;aggiungi Senape;Corretto diretto;Senape;senape;
+1018;Hummus;aggiungi Hummus;Corretto diretto;Hummus;hummus;
+1019;Guacamole;aggiungi Guacamole;Corretto diretto;Guacamole;guacamole;
+1020;Salsa Piccante Messicana;aggiungi Salsa Piccante Messicana;Corretto diretto;Salsa Piccante Messicana;Salsa Piccante Messicana;
+1021;Salsa Alfredo;aggiungi Salsa Alfredo;Corretto diretto;Salsa Alfredo;Salsa Alfredo;
+1022;Tahina;aggiungi Tahina;Corretto diretto;Tahina;tahina;
+1051;Sapone da Mani;aggiungi Sapone da Mani;Corretto diretto;Sapone da Mani;Sapone da Mani;
+1052;Gel Doccia;aggiungi Gel Doccia;Corretto diretto;Gel Doccia;Gel Doccia;
+1053;Shampoo;aggiungi Shampoo;Presente tra le scelte;;shampoo;Shampoo | Shampoo Bimbo | Shampoo Bimbo Extra Delicato | Shampoo per Animali | Shampoo per Animali Eco
+1054;Balsamo;aggiungi Balsamo;Presente tra le scelte;;balsamo;Balsamo | Balsamo Labbra
+1055;Dentifricio;aggiungi Dentifricio;Corretto diretto;Dentifricio;dentifricio;
+1056;Spazzolino da Denti;aggiungi Spazzolino da Denti;Corretto diretto;Spazzolino da Denti;Spazzolino da Denti;
+1057;Filo Interdentale;aggiungi Filo Interdentale;Corretto diretto;Filo Interdentale;Filo Interdentale;
+1058;Deodorante;aggiungi Deodorante;Presente tra le scelte;;deodorante;Deodorante per Ambienti | Deodorante
+1059;Rasoi;aggiungi Rasoi;Corretto diretto;Rasoi;rasoi;
+1060;Schiuma da Barba;aggiungi Schiuma da Barba;Corretto diretto;Schiuma da Barba;Schiuma da Barba;
+1061;Crema Idratante;aggiungi Crema Idratante;Corretto diretto;Crema Idratante;Crema Idratante;
+1062;Crema Solare;aggiungi Crema Solare;Corretto diretto;Crema Solare;Crema Solare;
+1063;Cotone Idrofilo;aggiungi Cotone Idrofilo;Corretto diretto;Cotone Idrofilo;Cotone Idrofilo;
+1064;Bagnoschiuma;aggiungi Bagnoschiuma;Corretto diretto;Bagnoschiuma;bagnoschiuma;
+1065;Liquido Lavapanni;aggiungi Liquido Lavapanni;Corretto diretto;Liquido Lavapanni;Liquido Lavapanni;
+1066;Collutorio;aggiungi Collutorio;Corretto diretto;Collutorio;collutorio;
+1067;Balsamo Labbra;aggiungi Balsamo Labbra;Corretto diretto;Balsamo Labbra;Balsamo Labbra;
+1068;Maschera Viso;aggiungi Maschera Viso;Corretto diretto;Maschera Viso;Maschera Viso;
+1069;Soluzione Contatti;aggiungi Soluzione Contatti;Corretto diretto;Soluzione Contatti;Soluzione Contatti;
+1070;Spazzolino Interdentale;aggiungi Spazzolino Interdentale;Corretto diretto;Spazzolino Interdentale;Spazzolino Interdentale;
+1071;Sapone;aggiungi Sapone;Presente tra le scelte;;sapone;Sapone di Marsiglia | Dispenser per sapone | Sapone | Sapone da Mani
+1121;Detersivo Piatti;aggiungi Detersivo Piatti;Corretto diretto;Detersivo Piatti;Detersivo Piatti;
+1122;Detersivo Biancheria;aggiungi Detersivo Biancheria;Corretto diretto;Detersivo Biancheria;Detersivo Biancheria;
+1123;Ammorbidente;aggiungi Ammorbidente;Corretto diretto;Ammorbidente;ammorbidente;
+1124;Disinfettante;aggiungi Disinfettante;Corretto diretto;Disinfettante;disinfettante;
+1125;Sgrassatore;aggiungi Sgrassatore;Presente tra le scelte;;sgrassatore;Sgrassatore | Sgrassatore Eco
+1126;Pulitore Multiuso;aggiungi Pulitore Multiuso;Corretto diretto;Pulitore Multiuso;Pulitore Multiuso;
+1127;Sacchi della Spazzatura;aggiungi Sacchi della Spazzatura;Corretto diretto;Sacchi della Spazzatura;Sacchi della Spazzatura;
+1128;Guanti Monouso;aggiungi Guanti Monouso;Corretto diretto;Guanti Monouso;Guanti Monouso;
+1129;Candeggina;aggiungi Candeggina;Corretto diretto;Candeggina;candeggina;
+1130;Deodorante per Ambienti;aggiungi Deodorante per Ambienti;Corretto diretto;Deodorante per Ambienti;Deodorante per Ambienti;
+1131;Detersivo Pavimenti;aggiungi Detersivo Pavimenti;Corretto diretto;Detersivo Pavimenti;Detersivo Pavimenti;
+1132;Detersivo in Polvere;aggiungi Detersivo in Polvere;Corretto diretto;Detersivo in Polvere;Detersivo in Polvere;
+1133;Liquido Lavastoviglie;aggiungi Liquido Lavastoviglie;Corretto diretto;Liquido Lavastoviglie;Liquido Lavastoviglie;
+1134;Tablet Lavastoviglie;aggiungi Tablet Lavastoviglie;Corretto diretto;Tablet Lavastoviglie;Tablet Lavastoviglie;
+1135;Sapone di Marsiglia;aggiungi Sapone di Marsiglia;Corretto diretto;Sapone di Marsiglia;Sapone di Marsiglia;
+1136;Panetto per Lavatrice;aggiungi Panetto per Lavatrice;Corretto diretto;Panetto per Lavatrice;Panetto per Lavatrice;
+1137;Spray Anticalcare;aggiungi Spray Anticalcare;Corretto diretto;Spray Anticalcare;Spray Anticalcare;
+1138;Acqua Ossigenata;aggiungi Acqua Ossigenata;Corretto diretto;Acqua Ossigenata;Acqua Ossigenata;
+1139;Detersivo Delicato;aggiungi Detersivo Delicato;Corretto diretto;Detersivo Delicato;Detersivo Delicato;
+1140;Sgrassatore Eco;aggiungi Sgrassatore Eco;Corretto diretto;Sgrassatore Eco;Sgrassatore Eco;
+1141;Detersivo;aggiungi Detersivo;Presente tra le scelte;;detersivo;Detersivo | Detersivo Biancheria | Detersivo Bimbo | Detersivo Bimbo Extra Delicato | Detersivo Delicato
+1191;Candele;aggiungi Candele;Corretto diretto;Candele;candele;
+1192;Fiammiferi;aggiungi Fiammiferi;Presente tra le scelte;;fiammiferi;Fiammiferi | Fiammiferi Ricaricabile
+1193;Batterie;aggiungi Batterie;Presente tra le scelte;;batterie;Batterie | Batterie Ricaricabile | Caricabatterie USB
+1194;Lampadine;aggiungi Lampadine;Corretto diretto;Lampadine;lampadine;
+1195;Pellicola Trasparente;aggiungi Pellicola Trasparente;Corretto diretto;Pellicola Trasparente;Pellicola Trasparente;
+1196;Carta Alluminio;aggiungi Carta Alluminio;Corretto diretto;Carta Alluminio;Carta Alluminio;
+1197;Carta Forno;aggiungi Carta Forno;Corretto diretto;Carta Forno;Carta Forno;
+1198;Carta Accappatoio;aggiungi Carta Accappatoio;Corretto diretto;Carta Accappatoio;Carta Accappatoio;
+1199;Spago da Cucina;aggiungi Spago da Cucina;Corretto diretto;Spago da Cucina;Spago da Cucina;
+1200;Stoviglie Monouso;aggiungi Stoviglie Monouso;Corretto diretto;Stoviglie Monouso;Stoviglie Monouso;
+1202;Filo da Stendere;aggiungi Filo da Stendere;Corretto diretto;Filo da Stendere;Filo da Stendere;
+1203;Spazzola da Bucato;aggiungi Spazzola da Bucato;Corretto diretto;Spazzola da Bucato;Spazzola da Bucato;
+1204;Ganci da Stendere;aggiungi Ganci da Stendere;Corretto diretto;Ganci da Stendere;Ganci da Stendere;
+1205;Fazzoletti da Tavolo;aggiungi Fazzoletti da Tavolo;Corretto diretto;Fazzoletti da Tavolo;Fazzoletti da Tavolo;
+1251;Filo da Stendere Ricaricabile;aggiungi Filo da Stendere Ricaricabile;Corretto diretto;Filo da Stendere Ricaricabile;Filo da Stendere Ricaricabile;
+1252;Fiammiferi Ricaricabile;aggiungi Fiammiferi Ricaricabile;Corretto diretto;Fiammiferi Ricaricabile;Fiammiferi Ricaricabile;
+1253;Carta Alluminio Ricaricabile;aggiungi Carta Alluminio Ricaricabile;Corretto diretto;Carta Alluminio Ricaricabile;Carta Alluminio Ricaricabile;
+1254;Ganci da Stendere Ricaricabile;aggiungi Ganci da Stendere Ricaricabile;Corretto diretto;Ganci da Stendere Ricaricabile;Ganci da Stendere Ricaricabile;
+1255;Spago da Cucina Ricaricabile;aggiungi Spago da Cucina Ricaricabile;Corretto diretto;Spago da Cucina Ricaricabile;Spago da Cucina Ricaricabile;
+1256;Carta Accappatoio Ricaricabile;aggiungi Carta Accappatoio Ricaricabile;Corretto diretto;Carta Accappatoio Ricaricabile;Carta Accappatoio Ricaricabile;
+1257;Batterie Ricaricabile;aggiungi Batterie Ricaricabile;Corretto diretto;Batterie Ricaricabile;Batterie Ricaricabile;
+1258;Spazzola da Bucato Ricaricabile;aggiungi Spazzola da Bucato Ricaricabile;Corretto diretto;Spazzola da Bucato Ricaricabile;Spazzola da Bucato Ricaricabile;
+1260;Fazzoletti da Tavolo Ricaricabile;aggiungi Fazzoletti da Tavolo Ricaricabile;Corretto diretto;Fazzoletti da Tavolo Ricaricabile;Fazzoletti da Tavolo Ricaricabile;
+1261;Penna Blu;aggiungi Penna Blu;Corretto diretto;Penna Blu;Penna Blu;
+1262;Penna Nera;aggiungi Penna Nera;Corretto diretto;Penna Nera;Penna Nera;
+1263;Matita;aggiungi Matita;Presente tra le scelte;;matita;Matita | Matita Extra
+1264;Gomma;aggiungi Gomma;Presente tra le scelte;;gomma;Gomma | Gomma Extra
+1265;Righello;aggiungi Righello;Corretto diretto;Righello;righello;
+1266;Quaderno;aggiungi Quaderno;Presente tra le scelte;;quaderno;Quaderno | Quaderno Extra
+1267;Blocco Note;aggiungi Blocco Note;Corretto diretto;Blocco Note;Blocco Note;
+1268;Colla;aggiungi Colla;Presente tra le scelte;;colla;Collare | Collare Eco | Colla | Colla Extra
+1269;Forbici;aggiungi Forbici;Presente tra le scelte;;forbici;Forbici | Forbici Extra
+1270;Segnalibri;aggiungi Segnalibri;Presente tra le scelte;;segnalibri;Segnalibri | Segnalibri Extra
+1271;Cartelline;aggiungi Cartelline;Corretto diretto;Cartelline;cartelline;
+1272;Penne da Evidenziatore;aggiungi Penne da Evidenziatore;Corretto diretto;Penne da Evidenziatore;Penne da Evidenziatore;
+1273;Agenda;aggiungi Agenda;Presente tra le scelte;;agenda;Agenda | Agenda Extra
+1274;Calcolatrice;aggiungi Calcolatrice;Corretto diretto;Calcolatrice;calcolatrice;
+1321;Segnalibri Extra;aggiungi Segnalibri Extra;Corretto diretto;Segnalibri Extra;Segnalibri Extra;
+1322;Quaderno Extra;aggiungi Quaderno Extra;Corretto diretto;Quaderno Extra;Quaderno Extra;
+1323;Penna Blu Extra;aggiungi Penna Blu Extra;Corretto diretto;Penna Blu Extra;Penna Blu Extra;
+1324;Agenda Extra;aggiungi Agenda Extra;Corretto diretto;Agenda Extra;Agenda Extra;
+1325;Colla Extra;aggiungi Colla Extra;Corretto diretto;Colla Extra;Colla Extra;
+1326;Gomma Extra;aggiungi Gomma Extra;Corretto diretto;Gomma Extra;Gomma Extra;
+1327;Matita Extra;aggiungi Matita Extra;Corretto diretto;Matita Extra;Matita Extra;
+1328;Blocco Note Extra;aggiungi Blocco Note Extra;Corretto diretto;Blocco Note Extra;Blocco Note Extra;
+1330;Forbici Extra;aggiungi Forbici Extra;Corretto diretto;Forbici Extra;Forbici Extra;
+1331;Croccantini Cane;aggiungi Croccantini Cane;Corretto diretto;Croccantini Cane;Croccantini Cane;
+1332;Croccantini Gatto;aggiungi Croccantini Gatto;Corretto diretto;Croccantini Gatto;Croccantini Gatto;
+1333;Sabbietta Gatto;aggiungi Sabbietta Gatto;Corretto diretto;Sabbietta Gatto;Sabbietta Gatto;
+1334;Giochi per Cane;aggiungi Giochi per Cane;Corretto diretto;Giochi per Cane;Giochi per Cane;
+1335;Collare;aggiungi Collare;Presente tra le scelte;;collare;Collare | Collare Eco
+1336;Guinzaglio;aggiungi Guinzaglio;Presente tra le scelte;;guinzaglio;Guinzaglio | Guinzaglio Eco
+1337;Ciotola;aggiungi Ciotola;Presente tra le scelte;;ciotola;Ciotola da tavola | Ciotola | Ciotola Eco
+1338;Lettiera;aggiungi Lettiera;Presente tra le scelte;;lettiera;Lettiera | Lettiera Eco
+1339;Snack per Cane;aggiungi Snack per Cane;Corretto diretto;Snack per Cane;Snack per Cane;
+1340;Shampoo per Animali;aggiungi Shampoo per Animali;Corretto diretto;Shampoo per Animali;Shampoo per Animali;
+1341;Spazzola per Animali;aggiungi Spazzola per Animali;Corretto diretto;Spazzola per Animali;Spazzola per Animali;
+1342;Bocconcini in Conserve;aggiungi Bocconcini in Conserve;Corretto diretto;Bocconcini in Conserve;Bocconcini in Conserve;
+1379;Giochi per Cane Eco;aggiungi Giochi per Cane Eco;Corretto diretto;Giochi per Cane Eco;Giochi per Cane Eco;
+1380;Croccantini Gatto Eco;aggiungi Croccantini Gatto Eco;Corretto diretto;Croccantini Gatto Eco;Croccantini Gatto Eco;
+1381;Guinzaglio Eco;aggiungi Guinzaglio Eco;Corretto diretto;Guinzaglio Eco;Guinzaglio Eco;
+1382;Lettiera Eco;aggiungi Lettiera Eco;Corretto diretto;Lettiera Eco;Lettiera Eco;
+1383;Shampoo per Animali Eco;aggiungi Shampoo per Animali Eco;Corretto diretto;Shampoo per Animali Eco;Shampoo per Animali Eco;
+1384;Croccantini Cane Eco;aggiungi Croccantini Cane Eco;Corretto diretto;Croccantini Cane Eco;Croccantini Cane Eco;
+1385;Snack per Cane Eco;aggiungi Snack per Cane Eco;Corretto diretto;Snack per Cane Eco;Snack per Cane Eco;
+1387;Collare Eco;aggiungi Collare Eco;Corretto diretto;Collare Eco;Collare Eco;
+1388;Sabbietta Gatto Eco;aggiungi Sabbietta Gatto Eco;Corretto diretto;Sabbietta Gatto Eco;Sabbietta Gatto Eco;
+1389;Ciotola Eco;aggiungi Ciotola Eco;Corretto diretto;Ciotola Eco;Ciotola Eco;
+1390;Spazzola per Animali Eco;aggiungi Spazzola per Animali Eco;Corretto diretto;Spazzola per Animali Eco;Spazzola per Animali Eco;
+1401;Pannolini;aggiungi Pannolini;Presente tra le scelte;;pannolini;Pannolini | Pannolini Extra Delicato
+1402;Salviette Bimbo;aggiungi Salviette Bimbo;Corretto diretto;Salviette Bimbo;Salviette Bimbo;
+1403;Schiuma Bagno Bimbo;aggiungi Schiuma Bagno Bimbo;Corretto diretto;Schiuma Bagno Bimbo;Schiuma Bagno Bimbo;
+1404;Shampoo Bimbo;aggiungi Shampoo Bimbo;Corretto diretto;Shampoo Bimbo;Shampoo Bimbo;
+1405;Crema Emolliente Bimbo;aggiungi Crema Emolliente Bimbo;Corretto diretto;Crema Emolliente Bimbo;Crema Emolliente Bimbo;
+1406;Latte in Polvere;aggiungi Latte in Polvere;Corretto diretto;Latte in Polvere;Latte in Polvere;
+1407;Biberon;aggiungi Biberon;Presente tra le scelte;;biberon;Biberon | Biberon Extra Delicato
+1408;Ciuccio;aggiungi Ciuccio;Presente tra le scelte;;ciuccio;Ciuccio | Ciuccio Extra Delicato
+1409;Poppatoio;aggiungi Poppatoio;Presente tra le scelte;;poppatoio;Poppatoio | Poppatoio Extra Delicato
+1410;Asciugamano Bimbo;aggiungi Asciugamano Bimbo;Corretto diretto;Asciugamano Bimbo;Asciugamano Bimbo;
+1411;Detersivo Bimbo;aggiungi Detersivo Bimbo;Corretto diretto;Detersivo Bimbo;Detersivo Bimbo;
+1412;Mascherina Bimbo;aggiungi Mascherina Bimbo;Corretto diretto;Mascherina Bimbo;Mascherina Bimbo;
+1449;Crema Emolliente Bimbo Extra Delicato;aggiungi Crema Emolliente Bimbo Extra Delicato;Corretto diretto;Crema Emolliente Bimbo Extra Delicato;Crema Emolliente Bimbo Extra Delicato;
+1450;Pannolini Extra Delicato;aggiungi Pannolini Extra Delicato;Corretto diretto;Pannolini Extra Delicato;Pannolini Extra Delicato;
+1451;Schiuma Bagno Bimbo Extra Delicato;aggiungi Schiuma Bagno Bimbo Extra Delicato;Corretto diretto;Schiuma Bagno Bimbo Extra Delicato;Schiuma Bagno Bimbo Extra Delicato;
+1452;Biberon Extra Delicato;aggiungi Biberon Extra Delicato;Corretto diretto;Biberon Extra Delicato;Biberon Extra Delicato;
+1453;Salviette Bimbo Extra Delicato;aggiungi Salviette Bimbo Extra Delicato;Corretto diretto;Salviette Bimbo Extra Delicato;Salviette Bimbo Extra Delicato;
+1454;Detersivo Bimbo Extra Delicato;aggiungi Detersivo Bimbo Extra Delicato;Corretto diretto;Detersivo Bimbo Extra Delicato;Detersivo Bimbo Extra Delicato;
+1455;Shampoo Bimbo Extra Delicato;aggiungi Shampoo Bimbo Extra Delicato;Corretto diretto;Shampoo Bimbo Extra Delicato;Shampoo Bimbo Extra Delicato;
+1456;Poppatoio Extra Delicato;aggiungi Poppatoio Extra Delicato;Corretto diretto;Poppatoio Extra Delicato;Poppatoio Extra Delicato;
+1457;Ciuccio Extra Delicato;aggiungi Ciuccio Extra Delicato;Corretto diretto;Ciuccio Extra Delicato;Ciuccio Extra Delicato;
+1458;Latte in Polvere Extra Delicato;aggiungi Latte in Polvere Extra Delicato;Corretto diretto;Latte in Polvere Extra Delicato;Latte in Polvere Extra Delicato;
+1459;Mascherina Bimbo Extra Delicato;aggiungi Mascherina Bimbo Extra Delicato;Corretto diretto;Mascherina Bimbo Extra Delicato;Mascherina Bimbo Extra Delicato;
+1460;Asciugamano Bimbo Extra Delicato;aggiungi Asciugamano Bimbo Extra Delicato;Corretto diretto;Asciugamano Bimbo Extra Delicato;Asciugamano Bimbo Extra Delicato;
+1461;Mela Granny Smith;aggiungi Mela Granny Smith;Corretto diretto;Mela Granny Smith;Mela Granny Smith;
+1462;Pera Abate;aggiungi Pera Abate;Corretto diretto;Pera Abate;Pera Abate;
+1463;Avocado;aggiungi Avocado;Corretto diretto;Avocado;avocado;
+1464;Papaya;aggiungi Papaya;Corretto diretto;Papaya;papaya;
+1465;Fave fresche;aggiungi Fave fresche;Corretto diretto;Fave fresche;Fave fresche;
+1466;Piselli freschi;aggiungi Piselli freschi;Corretto diretto;Piselli freschi;Piselli freschi;
+1467;Funghi champignon;aggiungi Funghi champignon;Corretto diretto;Funghi champignon;Funghi champignon;
+1468;Funghi porcini freschi;aggiungi Funghi porcini freschi;Corretto diretto;Funghi porcini freschi;Funghi porcini freschi;
+1469;Germogli di soia;aggiungi Germogli di soia;Corretto diretto;Germogli di soia;Germogli di soia;
+1470;Macedonia fresca;aggiungi Macedonia fresca;Corretto diretto;Macedonia fresca;Macedonia fresca;
+1471;Pan carré;aggiungi Pan carré;Corretto diretto;Pan carré;Pan carré;
+1472;Piadina;aggiungi Piadina;Corretto diretto;Piadina;piadina;
+1473;Tortilla di mais;aggiungi Tortilla di mais;Corretto diretto;Tortilla di mais;Tortilla di mais;
+1474;Base per pizza;aggiungi Base per pizza;Corretto diretto;Base per pizza;Base per pizza;
+1475;Fettine di vitello;aggiungi Fettine di vitello;Corretto diretto;Fettine di vitello;Fettine di vitello;
+1476;Fegato bovino;aggiungi Fegato bovino;Corretto diretto;Fegato bovino;Fegato bovino;
+1477;Fegato di maiale;aggiungi Fegato di maiale;Corretto diretto;Fegato di maiale;Fegato di maiale;
+1478;Costolette di agnello;aggiungi Costolette di agnello;Corretto diretto;Costolette di agnello;Costolette di agnello;
+1479;Capretto a pezzi;aggiungi Capretto a pezzi;Corretto diretto;Capretto a pezzi;Capretto a pezzi;
+1480;Cinghiale a spezzatino;aggiungi Cinghiale a spezzatino;Corretto diretto;Cinghiale a spezzatino;Cinghiale a spezzatino;
+1481;Fettine di cavallo;aggiungi Fettine di cavallo;Corretto diretto;Fettine di cavallo;Fettine di cavallo;
+1482;Macinato di manzo;aggiungi Macinato di manzo;Corretto diretto;Macinato di manzo;Macinato di manzo;
+1483;Macinato misto;aggiungi Macinato misto;Corretto diretto;Macinato misto;Macinato misto;
+1484;Prosciutto cotto;aggiungi Prosciutto cotto;Corretto diretto;Prosciutto cotto;Prosciutto cotto;
+1485;Prosciutto crudo;aggiungi Prosciutto crudo;Corretto diretto;Prosciutto crudo;Prosciutto crudo;
+1486;Bresaola;aggiungi Bresaola;Corretto diretto;Bresaola;bresaola;
+1487;Speck;aggiungi Speck;Corretto diretto;Speck;speck;
+1488;Carne bovina in gelatina;aggiungi Carne bovina in gelatina;Corretto diretto;Carne bovina in gelatina;Carne bovina in gelatina;
+1489;Paté di fegato;aggiungi Paté di fegato;Corretto diretto;Paté di fegato;Paté di fegato;
+1490;Baccalà;aggiungi Baccalà;Corretto diretto;Baccalà;baccalà;
+1491;Stoccafisso;aggiungi Stoccafisso;Corretto diretto;Stoccafisso;stoccafisso;
+1492;Uova di lompo;aggiungi Uova di lompo;Corretto diretto;Uova di lompo;Uova di lompo;
+1493;Latte condensato;aggiungi Latte condensato;Corretto diretto;Latte condensato;Latte condensato;
+1494;Budino al cioccolato;aggiungi Budino al cioccolato;Corretto diretto;Budino al cioccolato;Budino al cioccolato;
+1495;Margarina;aggiungi Margarina;Corretto diretto;Margarina;margarina;
+1496;Panna vegetale da cucina;aggiungi Panna vegetale da cucina;Corretto diretto;Panna vegetale da cucina;Panna vegetale da cucina;
+1497;Yogurt di soia;aggiungi Yogurt di soia;Corretto diretto;Yogurt di soia;Yogurt di soia;
+1498;Tagliatelle fresche;aggiungi Tagliatelle fresche;Corretto diretto;Tagliatelle fresche;Tagliatelle fresche;
+1499;Ravioli freschi;aggiungi Ravioli freschi;Corretto diretto;Ravioli freschi;Ravioli freschi;
+1500;Tortellini freschi;aggiungi Tortellini freschi;Corretto diretto;Tortellini freschi;Tortellini freschi;
+1501;Vellutata fresca;aggiungi Vellutata fresca;Corretto diretto;Vellutata fresca;Vellutata fresca;
+1502;Insalata russa;aggiungi Insalata russa;Corretto diretto;Insalata russa;Insalata russa;
+1503;Tramezzino;aggiungi Tramezzino;Corretto diretto;Tramezzino;tramezzino;
+1504;Tofu;aggiungi Tofu;Corretto diretto;Tofu;tofu;
+1505;Tempeh;aggiungi Tempeh;Corretto diretto;Tempeh;tempeh;
+1506;Seitan;aggiungi Seitan;Corretto diretto;Seitan;seitan;
+1507;Burger vegetale;aggiungi Burger vegetale;Corretto diretto;Burger vegetale;Burger vegetale;
+1508;Petto di pollo surgelato;aggiungi Petto di pollo surgelato;Corretto diretto;Petto di pollo surgelato;Petto di pollo surgelato;
+1509;Filetti di merluzzo in pastella surgelati;aggiungi Filetti di merluzzo in pastella surgelati;Corretto diretto;Filetti di merluzzo in pastella surgelati;Filetti di merluzzo in pastella surgelati;
+1510;Bastoncini di pesce panati surgelati;aggiungi Bastoncini di pesce panati surgelati;Corretto diretto;Bastoncini di pesce panati surgelati;Bastoncini di pesce panati surgelati;
+1511;Anelli di calamaro in pastella surgelati;aggiungi Anelli di calamaro in pastella surgelati;Corretto diretto;Anelli di calamaro in pastella surgelati;Anelli di calamaro in pastella surgelati;
+1512;Minestrone surgelato;aggiungi Minestrone surgelato;Corretto diretto;Minestrone surgelato;Minestrone surgelato;
+1513;Cornetto surgelato;aggiungi Cornetto surgelato;Corretto diretto;Cornetto surgelato;Cornetto surgelato;
+1514;Supplì surgelati;aggiungi Supplì surgelati;Corretto diretto;Supplì surgelati;Supplì surgelati;
+1515;Crocchette di patate surgelate;aggiungi Crocchette di patate surgelate;Corretto diretto;Crocchette di patate surgelate;Crocchette di patate surgelate;
+1516;Olive ascolane surgelate;aggiungi Olive ascolane surgelate;Corretto diretto;Olive ascolane surgelate;Olive ascolane surgelate;
+1517;Fiori di zucca in pastella surgelati;aggiungi Fiori di zucca in pastella surgelati;Corretto diretto;Fiori di zucca in pastella surgelati;Fiori di zucca in pastella surgelati;
+1518;Arancini surgelati;aggiungi Arancini surgelati;Corretto diretto;Arancini surgelati;Arancini surgelati;
+1519;Mozzarelline panate surgelate;aggiungi Mozzarelline panate surgelate;Corretto diretto;Mozzarelline panate surgelate;Mozzarelline panate surgelate;
+1520;Anelli di cipolla in pastella surgelati;aggiungi Anelli di cipolla in pastella surgelati;Corretto diretto;Anelli di cipolla in pastella surgelati;Anelli di cipolla in pastella surgelati;
+1521;Pizzelle fritte surgelate;aggiungi Pizzelle fritte surgelate;Corretto diretto;Pizzelle fritte surgelate;Pizzelle fritte surgelate;
+1522;Gelato alla vaniglia;aggiungi Gelato alla vaniglia;Corretto diretto;Gelato alla vaniglia;Gelato alla vaniglia;
+1523;Semifreddo al caffè;aggiungi Semifreddo al caffè;Corretto diretto;Semifreddo al caffè;Semifreddo al caffè;
+1524;Ghiaccio in cubetti;aggiungi Ghiaccio in cubetti;Corretto diretto;Ghiaccio in cubetti;Ghiaccio in cubetti;
+1525;Noodles di riso;aggiungi Noodles di riso;Corretto diretto;Noodles di riso;Noodles di riso;
+1526;Farina di ceci;aggiungi Farina di ceci;Corretto diretto;Farina di ceci;Farina di ceci;
+1527;Farina di mandorle;aggiungi Farina di mandorle;Corretto diretto;Farina di mandorle;Farina di mandorle;
+1528;Preparato per pancake;aggiungi Preparato per pancake;Corretto diretto;Preparato per pancake;Preparato per pancake;
+1529;Preparato per pizza;aggiungi Preparato per pizza;Corretto diretto;Preparato per pizza;Preparato per pizza;
+1530;Gelatina in fogli;aggiungi Gelatina in fogli;Corretto diretto;Gelatina in fogli;Gelatina in fogli;
+1531;Vaniglia in bacca;aggiungi Vaniglia in bacca;Corretto diretto;Vaniglia in bacca;Vaniglia in bacca;
+1532;Uvetta;aggiungi Uvetta;Corretto diretto;Uvetta;uvetta;
+1533;Albicocche secche;aggiungi Albicocche secche;Corretto diretto;Albicocche secche;Albicocche secche;
+1534;Semi di chia;aggiungi Semi di chia;Corretto diretto;Semi di chia;Semi di chia;
+1535;Semi di lino;aggiungi Semi di lino;Corretto diretto;Semi di lino;Semi di lino;
+1536;Pesche sciroppate;aggiungi Pesche sciroppate;Corretto diretto;Pesche sciroppate;Pesche sciroppate;
+1537;Purea di mela;aggiungi Purea di mela;Corretto diretto;Purea di mela;Purea di mela;
+1538;Zuppa pronta in barattolo;aggiungi Zuppa pronta in barattolo;Corretto diretto;Zuppa pronta in barattolo;Zuppa pronta in barattolo;
+1539;Brodo vegetale;aggiungi Brodo vegetale;Corretto diretto;Brodo vegetale;Brodo vegetale;
+1540;Dado da brodo;aggiungi Dado da brodo;Corretto diretto;Dado da brodo;Dado da brodo;
+1541;Fiocchi d'avena;aggiungi Fiocchi d'avena;Corretto diretto;Fiocchi d'avena;Fiocchi d'avena;
+1542;Muesli;aggiungi Muesli;Corretto diretto;Muesli;muesli;
+1543;Corn flakes;aggiungi Corn flakes;Corretto diretto;Corn flakes;Corn flakes;
+1544;Fette biscottate integrali;aggiungi Fette biscottate integrali;Corretto diretto;Fette biscottate integrali;Fette biscottate integrali;
+1545;Alga nori;aggiungi Alga nori;Corretto diretto;Alga nori;Alga nori;
+1546;Barretta sostitutiva del pasto;aggiungi Barretta sostitutiva del pasto;Corretto diretto;Barretta sostitutiva del pasto;Barretta sostitutiva del pasto;
+1547;Smoothie;aggiungi Smoothie;Corretto diretto;Smoothie;smoothie;
+1548;Kombucha;aggiungi Kombucha;Corretto diretto;Kombucha;kombucha;
+1549;Aperitivo analcolico;aggiungi Aperitivo analcolico;Corretto diretto;Aperitivo analcolico;Aperitivo analcolico;
+1550;Mocktail mojito;aggiungi Mocktail mojito;Corretto diretto;Mocktail mojito;Mocktail mojito;
+1551;Bevanda isotonica;aggiungi Bevanda isotonica;Corretto diretto;Bevanda isotonica;Bevanda isotonica;
+1552;Frullato proteico pronto;aggiungi Frullato proteico pronto;Corretto diretto;Frullato proteico pronto;Frullato proteico pronto;
+1553;Preparato isotonico in polvere;aggiungi Preparato isotonico in polvere;Corretto diretto;Preparato isotonico in polvere;Preparato isotonico in polvere;
+1554;Caffè solubile;aggiungi Caffè solubile;Corretto diretto;Caffè solubile;Caffè solubile;
+1555;Orzo solubile;aggiungi Orzo solubile;Corretto diretto;Orzo solubile;Orzo solubile;
+1556;Preparato solubile per tè freddo;aggiungi Preparato solubile per tè freddo;Corretto diretto;Preparato solubile per tè freddo;Preparato solubile per tè freddo;
+1557;Acqua tonica;aggiungi Acqua tonica;Corretto diretto;Acqua tonica;Acqua tonica;
+1558;Ginger beer analcolica;aggiungi Ginger beer analcolica;Corretto diretto;Ginger beer analcolica;Ginger beer analcolica;
+1559;Sciroppo di sambuco;aggiungi Sciroppo di sambuco;Corretto diretto;Sciroppo di sambuco;Sciroppo di sambuco;
+1560;Sciroppo di menta;aggiungi Sciroppo di menta;Corretto diretto;Sciroppo di menta;Sciroppo di menta;
+1561;Granatina;aggiungi Granatina;Corretto diretto;Granatina;granatina;
+1562;Premix analcolico per margarita;aggiungi Premix analcolico per margarita;Corretto diretto;Premix analcolico per margarita;Premix analcolico per margarita;
+1563;Birra stout;aggiungi Birra stout;Corretto diretto;Birra stout;Birra stout;
+1564;Birra porter;aggiungi Birra porter;Corretto diretto;Birra porter;Birra porter;
+1565;Passito;aggiungi Passito;Corretto diretto;Passito;passito;
+1566;Marsala;aggiungi Marsala;Corretto diretto;Marsala;marsala;
+1567;Porto;aggiungi Porto;Corretto diretto;Porto;porto;
+1568;Vino bianco dealcolato;aggiungi Vino bianco dealcolato;Corretto diretto;Vino bianco dealcolato;Vino bianco dealcolato;
+1569;Bitter da aperitivo;aggiungi Bitter da aperitivo;Corretto diretto;Bitter da aperitivo;Bitter da aperitivo;
+1570;Vermouth rosso;aggiungi Vermouth rosso;Corretto diretto;Vermouth rosso;Vermouth rosso;
+1571;Vermouth bianco;aggiungi Vermouth bianco;Corretto diretto;Vermouth bianco;Vermouth bianco;
+1572;Hugo pronto da bere;aggiungi Hugo pronto da bere;Corretto diretto;Hugo pronto da bere;Hugo pronto da bere;
+1573;Spritz pronto;aggiungi Spritz pronto;Corretto diretto;Spritz pronto;Spritz pronto;
+1574;Negroni pronto;aggiungi Negroni pronto;Corretto diretto;Negroni pronto;Negroni pronto;
+1575;Base alcolica per cocktail;aggiungi Base alcolica per cocktail;Corretto diretto;Base alcolica per cocktail;Base alcolica per cocktail;
+1576;Sidro di mele;aggiungi Sidro di mele;Corretto diretto;Sidro di mele;Sidro di mele;
+1577;Idromele;aggiungi Idromele;Corretto diretto;Idromele;idromele;
+1578;Grappa;aggiungi Grappa;Corretto diretto;Grappa;grappa;
+1579;Acquavite di pere;aggiungi Acquavite di pere;Corretto diretto;Acquavite di pere;Acquavite di pere;
+1580;Gin;aggiungi Gin;Presente tra le scelte;;gin;Olio Extra Vergine di Oliva | Acqua con Ginseng | Ginger Ale | Ginger beer analcolica | Gin
+1581;Vodka;aggiungi Vodka;Corretto diretto;Vodka;vodka;
+1582;Rum bianco;aggiungi Rum bianco;Corretto diretto;Rum bianco;Rum bianco;
+1583;Rum scuro;aggiungi Rum scuro;Corretto diretto;Rum scuro;Rum scuro;
+1584;Scotch whisky;aggiungi Scotch whisky;Corretto diretto;Scotch whisky;Scotch whisky;
+1585;Bourbon;aggiungi Bourbon;Corretto diretto;Bourbon;bourbon;
+1586;Brandy;aggiungi Brandy;Corretto diretto;Brandy;brandy;
+1587;Cognac;aggiungi Cognac;Corretto diretto;Cognac;cognac;
+1588;Tequila;aggiungi Tequila;Corretto diretto;Tequila;tequila;
+1589;Mezcal;aggiungi Mezcal;Corretto diretto;Mezcal;mezcal;
+1590;Amaro alle erbe;aggiungi Amaro alle erbe;Corretto diretto;Amaro alle erbe;Amaro alle erbe;
+1591;Fernet;aggiungi Fernet;Corretto diretto;Fernet;fernet;
+1592;Anisetta;aggiungi Anisetta;Corretto diretto;Anisetta;anisetta;
+1593;Sambuca;aggiungi Sambuca;Corretto diretto;Sambuca;sambuca;
+1594;Limoncello;aggiungi Limoncello;Presente tra le scelte;;limoncello;Limoncello | Crema di limoncello
+1595;Liquore al sambuco;aggiungi Liquore al sambuco;Corretto diretto;Liquore al sambuco;Liquore al sambuco;
+1596;Nocino;aggiungi Nocino;Corretto diretto;Nocino;nocino;
+1597;Crema di whisky;aggiungi Crema di whisky;Corretto diretto;Crema di whisky;Crema di whisky;
+1598;Crema di limoncello;aggiungi Crema di limoncello;Corretto diretto;Crema di limoncello;Crema di limoncello;
+1599;Liquore al caffè;aggiungi Liquore al caffè;Corretto diretto;Liquore al caffè;Liquore al caffè;
+1600;Smacchiatore bucato;aggiungi Smacchiatore bucato;Corretto diretto;Smacchiatore bucato;Smacchiatore bucato;
+1601;Percarbonato per bucato;aggiungi Percarbonato per bucato;Corretto diretto;Percarbonato per bucato;Percarbonato per bucato;
+1602;Pulitore lavatrice;aggiungi Pulitore lavatrice;Corretto diretto;Pulitore lavatrice;Pulitore lavatrice;
+1603;Brillantante lavastoviglie;aggiungi Brillantante lavastoviglie;Corretto diretto;Brillantante lavastoviglie;Brillantante lavastoviglie;
+1604;Sale lavastoviglie;aggiungi Sale lavastoviglie;Corretto diretto;Sale lavastoviglie;Sale lavastoviglie;
+1605;Detergente vetri;aggiungi Detergente vetri;Corretto diretto;Detergente vetri;Detergente vetri;
+1606;Detergente WC;aggiungi Detergente WC;Corretto diretto;Detergente WC;Detergente WC;
+1607;Pulitore forno;aggiungi Pulitore forno;Corretto diretto;Pulitore forno;Pulitore forno;
+1608;Spugna per piatti;aggiungi Spugna per piatti;Corretto diretto;Spugna per piatti;Spugna per piatti;
+1609;Panno in microfibra;aggiungi Panno in microfibra;Corretto diretto;Panno in microfibra;Panno in microfibra;
+1610;Mocio;aggiungi Mocio;Corretto diretto;Mocio;mocio;
+1611;Secchio per pavimenti;aggiungi Secchio per pavimenti;Corretto diretto;Secchio per pavimenti;Secchio per pavimenti;
+1612;Sacchetti aspirapolvere;aggiungi Sacchetti aspirapolvere;Corretto diretto;Sacchetti aspirapolvere;Sacchetti aspirapolvere;
+1613;Carta igienica;aggiungi Carta igienica;Corretto diretto;Carta igienica;Carta igienica;
+1614;Sacchetti profumati per armadio;aggiungi Sacchetti profumati per armadio;Corretto diretto;Sacchetti profumati per armadio;Sacchetti profumati per armadio;
+1615;Spray profumatore tessuti;aggiungi Spray profumatore tessuti;Corretto diretto;Spray profumatore tessuti;Spray profumatore tessuti;
+1616;Ricarica assorbiumidità;aggiungi Ricarica assorbiumidità;Corretto diretto;Ricarica assorbiumidità;Ricarica assorbiumidità;
+1617;Antitarme per armadio;aggiungi Antitarme per armadio;Corretto diretto;Antitarme per armadio;Antitarme per armadio;
+1618;Rullo levapelucchi;aggiungi Rullo levapelucchi;Corretto diretto;Rullo levapelucchi;Rullo levapelucchi;
+1619;Lucido per scarpe;aggiungi Lucido per scarpe;Corretto diretto;Lucido per scarpe;Lucido per scarpe;
+1620;Pentola a pressione;aggiungi Pentola a pressione;Corretto diretto;Pentola a pressione;Pentola a pressione;
+1621;Casseruola;aggiungi Casseruola;Corretto diretto;Casseruola;casseruola;
+1622;Padella antiaderente;aggiungi Padella antiaderente;Corretto diretto;Padella antiaderente;Padella antiaderente;
+1623;Bistecchiera;aggiungi Bistecchiera;Corretto diretto;Bistecchiera;bistecchiera;
+1624;Teglia da forno;aggiungi Teglia da forno;Corretto diretto;Teglia da forno;Teglia da forno;
+1625;Stampo per muffin;aggiungi Stampo per muffin;Corretto diretto;Stampo per muffin;Stampo per muffin;
+1626;Coperchio per padella;aggiungi Coperchio per padella;Corretto diretto;Coperchio per padella;Coperchio per padella;
+1627;Coltello da chef;aggiungi Coltello da chef;Corretto diretto;Coltello da chef;Coltello da chef;
+1628;Tagliere;aggiungi Tagliere;Corretto diretto;Tagliere;tagliere;
+1629;Mestolo;aggiungi Mestolo;Corretto diretto;Mestolo;mestolo;
+1630;Spatola da cucina;aggiungi Spatola da cucina;Corretto diretto;Spatola da cucina;Spatola da cucina;
+1631;Pelapatate;aggiungi Pelapatate;Corretto diretto;Pelapatate;pelapatate;
+1632;Apriscatole;aggiungi Apriscatole;Corretto diretto;Apriscatole;apriscatole;
+1633;Scolapasta;aggiungi Scolapasta;Corretto diretto;Scolapasta;scolapasta;
+1634;Colino;aggiungi Colino;Corretto diretto;Colino;colino;
+1635;Bilancia da cucina;aggiungi Bilancia da cucina;Corretto diretto;Bilancia da cucina;Bilancia da cucina;
+1636;Sac à poche;aggiungi Sac à poche;Corretto diretto;Sac à poche;Sac à poche;
+1637;Frusta da cucina;aggiungi Frusta da cucina;Corretto diretto;Frusta da cucina;Frusta da cucina;
+1638;Piatti piani;aggiungi Piatti piani;Corretto diretto;Piatti piani;Piatti piani;
+1639;Ciotola da tavola;aggiungi Ciotola da tavola;Corretto diretto;Ciotola da tavola;Ciotola da tavola;
+1640;Set di posate;aggiungi Set di posate;Corretto diretto;Set di posate;Set di posate;
+1641;Calici da vino;aggiungi Calici da vino;Corretto diretto;Calici da vino;Calici da vino;
+1642;Tazza da colazione;aggiungi Tazza da colazione;Corretto diretto;Tazza da colazione;Tazza da colazione;
+1643;Caraffa per acqua;aggiungi Caraffa per acqua;Corretto diretto;Caraffa per acqua;Caraffa per acqua;
+1644;Cavatappi;aggiungi Cavatappi;Corretto diretto;Cavatappi;cavatappi;
+1645;Shaker da cocktail;aggiungi Shaker da cocktail;Corretto diretto;Shaker da cocktail;Shaker da cocktail;
+1646;Contenitore ermetico per alimenti;aggiungi Contenitore ermetico per alimenti;Corretto diretto;Contenitore ermetico per alimenti;Contenitore ermetico per alimenti;
+1647;Barattolo da conserva;aggiungi Barattolo da conserva;Corretto diretto;Barattolo da conserva;Barattolo da conserva;
+1648;Borraccia;aggiungi Borraccia;Corretto diretto;Borraccia;borraccia;
+1649;Thermos;aggiungi Thermos;Corretto diretto;Thermos;thermos;
+1650;Borsa termica;aggiungi Borsa termica;Corretto diretto;Borsa termica;Borsa termica;
+1651;Portapranzo;aggiungi Portapranzo;Corretto diretto;Portapranzo;portapranzo;
+1652;Moka;aggiungi Moka;Corretto diretto;Moka;moka;
+1653;Macchina da caffè a capsule;aggiungi Macchina da caffè a capsule;Corretto diretto;Macchina da caffè a capsule;Macchina da caffè a capsule;
+1654;Bollitore elettrico;aggiungi Bollitore elettrico;Corretto diretto;Bollitore elettrico;Bollitore elettrico;
+1655;Tostapane;aggiungi Tostapane;Corretto diretto;Tostapane;tostapane;
+1656;Frullatore a immersione;aggiungi Frullatore a immersione;Corretto diretto;Frullatore a immersione;Frullatore a immersione;
+1657;Friggitrice ad aria;aggiungi Friggitrice ad aria;Corretto diretto;Friggitrice ad aria;Friggitrice ad aria;
+1658;Filtro per caraffa filtrante;aggiungi Filtro per caraffa filtrante;Corretto diretto;Filtro per caraffa filtrante;Filtro per caraffa filtrante;
+1659;Scatola portaoggetti;aggiungi Scatola portaoggetti;Corretto diretto;Scatola portaoggetti;Scatola portaoggetti;
+1660;Grucce per abiti;aggiungi Grucce per abiti;Corretto diretto;Grucce per abiti;Grucce per abiti;
+1661;Lenzuola;aggiungi Lenzuola;Corretto diretto;Lenzuola;lenzuola;
+1662;Federa;aggiungi Federa;Corretto diretto;Federa;federa;
+1663;Canovaccio;aggiungi Canovaccio;Corretto diretto;Canovaccio;canovaccio;
+1664;Tovaglia;aggiungi Tovaglia;Corretto diretto;Tovaglia;tovaglia;
+1665;Tenda oscurante;aggiungi Tenda oscurante;Corretto diretto;Tenda oscurante;Tenda oscurante;
+1666;Cornice portafoto;aggiungi Cornice portafoto;Corretto diretto;Cornice portafoto;Cornice portafoto;
+1667;Magnete decorativo da frigorifero;aggiungi Magnete decorativo da frigorifero;Corretto diretto;Magnete decorativo da frigorifero;Magnete decorativo da frigorifero;
+1668;Ghirlanda natalizia;aggiungi Ghirlanda natalizia;Corretto diretto;Ghirlanda natalizia;Ghirlanda natalizia;
+1669;Dispenser per sapone;aggiungi Dispenser per sapone;Corretto diretto;Dispenser per sapone;Dispenser per sapone;
+1670;Tappetino antiscivolo per doccia;aggiungi Tappetino antiscivolo per doccia;Corretto diretto;Tappetino antiscivolo per doccia;Tappetino antiscivolo per doccia;
+1671;Lavatrice;aggiungi Lavatrice;Presente tra le scelte;;lavatrice;Panetto per Lavatrice | Pulitore lavatrice | Lavatrice
+1672;Aspirapolvere;aggiungi Aspirapolvere;Presente tra le scelte;;aspirapolvere;Sacchetti aspirapolvere | Aspirapolvere
+1673;Ferro da stiro;aggiungi Ferro da stiro;Corretto diretto;Ferro da stiro;Ferro da stiro;
+1674;Detergente intimo;aggiungi Detergente intimo;Corretto diretto;Detergente intimo;Detergente intimo;
+1675;Assorbenti;aggiungi Assorbenti;Presente tra le scelte;;assorbenti;Assorbenti | Assorbenti per incontinenza
+1676;Coppetta mestruale;aggiungi Coppetta mestruale;Corretto diretto;Coppetta mestruale;Coppetta mestruale;
+1677;Gel per capelli;aggiungi Gel per capelli;Corretto diretto;Gel per capelli;Gel per capelli;
+1678;Mascara;aggiungi Mascara;Corretto diretto;Mascara;mascara;
+1679;Acqua micellare;aggiungi Acqua micellare;Corretto diretto;Acqua micellare;Acqua micellare;
+1680;Strisce depilatorie;aggiungi Strisce depilatorie;Corretto diretto;Strisce depilatorie;Strisce depilatorie;
+1681;Kit di primo soccorso domestico;aggiungi Kit di primo soccorso domestico;Corretto diretto;Kit di primo soccorso domestico;Kit di primo soccorso domestico;
+1682;Termometro digitale;aggiungi Termometro digitale;Corretto diretto;Termometro digitale;Termometro digitale;
+1683;Assorbenti per incontinenza;aggiungi Assorbenti per incontinenza;Corretto diretto;Assorbenti per incontinenza;Assorbenti per incontinenza;
+1684;Omogeneizzato di mela;aggiungi Omogeneizzato di mela;Corretto diretto;Omogeneizzato di mela;Omogeneizzato di mela;
+1685;Biscotti per l'infanzia;aggiungi Biscotti per l'infanzia;Corretto diretto;Biscotti per l'infanzia;Biscotti per l'infanzia;
+1686;Sacco nanna;aggiungi Sacco nanna;Corretto diretto;Sacco nanna;Sacco nanna;
+1687;Bocconcini per gatti;aggiungi Bocconcini per gatti;Corretto diretto;Bocconcini per gatti;Bocconcini per gatti;
+1688;Snack per gatti;aggiungi Snack per gatti;Corretto diretto;Snack per gatti;Snack per gatti;
+1689;Mangime per canarini;aggiungi Mangime per canarini;Corretto diretto;Mangime per canarini;Mangime per canarini;
+1690;Pellet per conigli;aggiungi Pellet per conigli;Corretto diretto;Pellet per conigli;Pellet per conigli;
+1691;Mangime in scaglie per pesci;aggiungi Mangime in scaglie per pesci;Corretto diretto;Mangime in scaglie per pesci;Mangime in scaglie per pesci;
+1692;Sacchetti igienici per cani;aggiungi Sacchetti igienici per cani;Corretto diretto;Sacchetti igienici per cani;Sacchetti igienici per cani;
+1693;Trasportino per animali;aggiungi Trasportino per animali;Corretto diretto;Trasportino per animali;Trasportino per animali;
+1694;Filtro per acquario;aggiungi Filtro per acquario;Corretto diretto;Filtro per acquario;Filtro per acquario;
+1695;Cacciavite;aggiungi Cacciavite;Corretto diretto;Cacciavite;cacciavite;
+1696;Pinza;aggiungi Pinza;Presente tra le scelte;;pinza;Pinza | Pinza da barbecue
+1697;Trapano;aggiungi Trapano;Corretto diretto;Trapano;trapano;
+1698;Punta da muro;aggiungi Punta da muro;Corretto diretto;Punta da muro;Punta da muro;
+1699;Tasselli da muro;aggiungi Tasselli da muro;Corretto diretto;Tasselli da muro;Tasselli da muro;
+1700;Viti per legno;aggiungi Viti per legno;Corretto diretto;Viti per legno;Viti per legno;
+1701;Magnete da fissaggio;aggiungi Magnete da fissaggio;Corretto diretto;Magnete da fissaggio;Magnete da fissaggio;
+1702;Cerniera per mobile;aggiungi Cerniera per mobile;Corretto diretto;Cerniera per mobile;Cerniera per mobile;
+1703;Silicone sigillante;aggiungi Silicone sigillante;Corretto diretto;Silicone sigillante;Silicone sigillante;
+1704;Nastro isolante;aggiungi Nastro isolante;Corretto diretto;Nastro isolante;Nastro isolante;
+1705;Smalto per legno;aggiungi Smalto per legno;Corretto diretto;Smalto per legno;Smalto per legno;
+1706;Rullo per pittura;aggiungi Rullo per pittura;Corretto diretto;Rullo per pittura;Rullo per pittura;
+1707;Multipresa;aggiungi Multipresa;Corretto diretto;Multipresa;multipresa;
+1708;Prolunga elettrica;aggiungi Prolunga elettrica;Corretto diretto;Prolunga elettrica;Prolunga elettrica;
+1709;Guarnizione;aggiungi Guarnizione;Corretto diretto;Guarnizione;guarnizione;
+1710;Terriccio universale;aggiungi Terriccio universale;Corretto diretto;Terriccio universale;Terriccio universale;
+1711;Annaffiatoio;aggiungi Annaffiatoio;Corretto diretto;Annaffiatoio;annaffiatoio;
+1712;Pinza da barbecue;aggiungi Pinza da barbecue;Corretto diretto;Pinza da barbecue;Pinza da barbecue;
+1713;Cavo USB-C;aggiungi Cavo USB-C;Corretto diretto;Cavo USB-C;Cavo USB-C;
+1714;Caricabatterie USB;aggiungi Caricabatterie USB;Corretto diretto;Caricabatterie USB;Caricabatterie USB;
+1715;Power bank;aggiungi Power bank;Corretto diretto;Power bank;Power bank;
+1716;Chiavetta USB;aggiungi Chiavetta USB;Corretto diretto;Chiavetta USB;Chiavetta USB;
+1717;SSD esterno;aggiungi SSD esterno;Corretto diretto;SSD esterno;SSD esterno;
+1718;Cuffie Bluetooth;aggiungi Cuffie Bluetooth;Corretto diretto;Cuffie Bluetooth;Cuffie Bluetooth;
+1719;Cavo HDMI;aggiungi Cavo HDMI;Corretto diretto;Cavo HDMI;Cavo HDMI;
+1720;Telecomando universale;aggiungi Telecomando universale;Corretto diretto;Telecomando universale;Telecomando universale;
+1721;Cartuccia per stampante;aggiungi Cartuccia per stampante;Corretto diretto;Cartuccia per stampante;Cartuccia per stampante;
+1722;Toner per stampante;aggiungi Toner per stampante;Corretto diretto;Toner per stampante;Toner per stampante;
+1723;Risma A4;aggiungi Risma A4;Corretto diretto;Risma A4;Risma A4;
+1724;Acquerelli;aggiungi Acquerelli;Corretto diretto;Acquerelli;acquerelli;
+1725;Pasta modellabile;aggiungi Pasta modellabile;Corretto diretto;Pasta modellabile;Pasta modellabile;
+1726;Filo da cucito;aggiungi Filo da cucito;Corretto diretto;Filo da cucito;Filo da cucito;
+1727;Aghi da cucito;aggiungi Aghi da cucito;Corretto diretto;Aghi da cucito;Aghi da cucito;
+1728;Calzini;aggiungi Calzini;Corretto diretto;Calzini;calzini;
+1729;Lacci per scarpe;aggiungi Lacci per scarpe;Corretto diretto;Lacci per scarpe;Lacci per scarpe;
+1730;Cinturino per orologio;aggiungi Cinturino per orologio;Corretto diretto;Cinturino per orologio;Cinturino per orologio;
+1731;Maglia di ricambio per orologio;aggiungi Maglia di ricambio per orologio;Corretto diretto;Maglia di ricambio per orologio;Maglia di ricambio per orologio;
+1732;Guanti da palestra;aggiungi Guanti da palestra;Corretto diretto;Guanti da palestra;Guanti da palestra;
+1733;Occhialini da nuoto;aggiungi Occhialini da nuoto;Corretto diretto;Occhialini da nuoto;Occhialini da nuoto;
+1734;Adattatore da viaggio;aggiungi Adattatore da viaggio;Corretto diretto;Adattatore da viaggio;Adattatore da viaggio;
+1735;Lucchetto per valigia;aggiungi Lucchetto per valigia;Corretto diretto;Lucchetto per valigia;Lucchetto per valigia;
+1736;Profumatore per auto;aggiungi Profumatore per auto;Corretto diretto;Profumatore per auto;Profumatore per auto;
+1737;Shampoo per auto;aggiungi Shampoo per auto;Corretto diretto;Shampoo per auto;Shampoo per auto;
+1738;Liquido lavavetri;aggiungi Liquido lavavetri;Corretto diretto;Liquido lavavetri;Liquido lavavetri;
+1739;Camera d'aria per bici;aggiungi Camera d'aria per bici;Corretto diretto;Camera d'aria per bici;Camera d'aria per bici;
+1740;Mazzo di carte;aggiungi Mazzo di carte;Corretto diretto;Mazzo di carte;Mazzo di carte;
+1741;Puzzle;aggiungi Puzzle;Corretto diretto;Puzzle;puzzle;
+1742;Palloncini;aggiungi Palloncini;Corretto diretto;Palloncini;palloncini;
+1743;Candeline per torta;aggiungi Candeline per torta;Corretto diretto;Candeline per torta;Candeline per torta;
+1744;Carta regalo;aggiungi Carta regalo;Corretto diretto;Carta regalo;Carta regalo;
+1745;Biglietto di auguri;aggiungi Biglietto di auguri;Corretto diretto;Biglietto di auguri;Biglietto di auguri;

@@ -23,6 +23,7 @@ data class HistoricalItemEntity(
     val purchasedAt: Long,
     val purchaseCount: Int,
     val productName: String? = null,
+    val level3Id: Long? = null,
 ) {
     fun toDomain(): it.togo.app.domain.model.HistoricalItem = it.togo.app.domain.model.HistoricalItem(
         id = id,
@@ -35,5 +36,6 @@ data class HistoricalItemEntity(
         purchasedAt = purchasedAt,
         purchaseCount = purchaseCount,
         productName = productName,
+        level3Id = level3Id,
     )
 }

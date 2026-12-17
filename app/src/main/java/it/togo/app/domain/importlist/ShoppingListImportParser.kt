@@ -87,7 +87,7 @@ data class ParsedItem(
 object ShoppingListImportParser {
 
     private val SECTION_PATTERN = Regex("""^\[([^\]]+)]$""")
-    private val QUANTITY_PATTERN = Regex("""^(.*?)\s+(\d+(?:[.,]\d+)?)\s+(\p{L}+)$""")
+    private val QUANTITY_PATTERN = Regex("""^(.*?)\s+([+-]?\d+(?:[.,]\d+)?)\s+(\p{L}+)$""")
 
     fun parse(rawText: String): ImportParseResult {
         if (rawText.isBlank()) {
@@ -147,7 +147,7 @@ object ShoppingListImportParser {
                         currentLevel2 = null
                         currentLevel3 = null
                     } else {
-                        if (readingActionSection && !currentActionBlockHasLines && !actionResetIndices.isNullOrEmpty()) {
+                        if (readingActionSection && !currentActionBlockHasLines) {
                             return error(
                                 requireNotNull(currentActionBlockLineNumber),
                                 "il blocco [DA FARE] non contiene azioni."
@@ -161,7 +161,9 @@ object ShoppingListImportParser {
                 }
 
                 readingActionSection -> {
-                    currentActionBlockHasLines = true
+                    if (rawLine.startsWith("  ") && rawLine.trim().isNotEmpty()) {
+                        currentActionBlockHasLines = true
+                    }
                     actionLines?.add(ParsedActionLine(lineNumber, rawLine))
                 }
 
@@ -198,6 +200,13 @@ object ShoppingListImportParser {
                     val description = rawLine.trim()
                     if (description.isEmpty()) {
                         return error(lineNumber, "la voce prodotto è vuota.")
+                    }
+                    val quantityMatch = QUANTITY_PATTERN.matchEntire(description)
+                    if (quantityMatch != null) {
+                        val value = quantityMatch.groupValues[2].replace(',', '.').toDoubleOrNull()
+                        if (unitFromToken(quantityMatch.groupValues[3]) == null || value == null || !value.isFinite() || value <= 0.0) {
+                            return error(lineNumber, "quantità o unità non valida. Correggi la riga prima di importare.")
+                        }
                     }
                     val parsed = parseQuantity(description)
                     level3.items += ParsedItem(
@@ -308,12 +317,15 @@ object ShoppingListImportParser {
             "l", "lt", "litro", "litri" -> StandardUnit.LITER
             "pz", "pezzo", "pezzi" -> StandardUnit.PIECE
             "conf", "confezione", "confezioni" -> StandardUnit.PACKAGE
+            "pacco", "pacchi" -> StandardUnit.PACK
             "bt", "bottiglia", "bottiglie" -> StandardUnit.BOTTLE
             "vas", "vasetto", "vasetti" -> StandardUnit.JAR
+            "barattolo", "barattoli" -> StandardUnit.BARATTOLO
             "latt", "lattina", "lattine" -> StandardUnit.CAN
             "scat", "scatola", "scatole" -> StandardUnit.BOX
             "rot", "rotolo", "rotoli" -> StandardUnit.ROLL
             "pent", "pentola", "pentole" -> StandardUnit.POT
+            "flac", "flacone", "flaconi" -> StandardUnit.FLACON
             else -> null
         }
 

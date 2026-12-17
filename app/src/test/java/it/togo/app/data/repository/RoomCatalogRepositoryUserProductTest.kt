@@ -111,6 +111,12 @@ class RoomCatalogRepositoryUserProductTest {
     }
 
     @Test
+    fun `la ricerca al plurale trova il prodotto singolare`() = runBlocking {
+        val banana = repository.insertProduct("Banana", level3Bevande)
+        assertTrue(repository.search("banane").first().any { it.id == banana.id })
+    }
+
+    @Test
     fun `prodotto appena creato e subito trovabile dalla ricerca`() = runBlocking {
         val created = repository.insertProduct("Latte di avena bio", level3Bevande)
 
@@ -177,6 +183,19 @@ class RoomCatalogRepositoryUserProductTest {
     }
 
     @Test
+    fun `un prodotto nuovo non riutilizza un id ancora riferito dalla lista`() = runBlocking {
+        val first = repository.insertProduct("Prodotto A", level3Bevande)
+        val dbw = db.openHelper.writableDatabase
+        dbw.execSQL("INSERT INTO SHOPPING_ITEM (id, productId, quantity, unit, isChecked, createdAt, updatedAt) VALUES ('voce', ?, 1, 'PIECE', 0, 1, 1)", arrayOf(first.id))
+        assertTrue(repository.deleteUserProduct(first.id))
+        val second = repository.insertProduct("Prodotto B", level3Bevande)
+        assertTrue(second.id != first.id)
+        val original = db.shoppingItemDao().getById("voce")
+        assertEquals(first.id, original?.productId)
+        assertEquals("Prodotto A", original?.productName)
+    }
+
+    @Test
     fun `deleteUserProduct elimina prodotto e sinonimi`() = runBlocking {
         val created = repository.insertProduct("Latte di avena", level3Bevande)
 
@@ -240,6 +259,18 @@ class RoomCatalogRepositoryUserProductTest {
                 updatedAt = 100L,
             )
         )
+        db.historyDao().insert(
+            it.togo.app.data.database.entity.HistoricalItemEntity(
+                id = "history-l3",
+                productId = linkedProduct.id,
+                lastQuantity = 1.0,
+                lastUnit = StandardUnit.PIECE,
+                purchasedAt = 100L,
+                purchaseCount = 1,
+                productName = linkedProduct.name,
+                level3Id = l3a.id,
+            )
+        )
         db.learnedRulesDao().insert(
             it.togo.app.data.database.entity.LearnedRuleEntity(
                 id = "rule-l3",
@@ -264,5 +295,9 @@ class RoomCatalogRepositoryUserProductTest {
         val snapshotItem = db.shoppingItemDao().getById("item-1")
         assertNotNull(snapshotItem)
         assertEquals("Kefir biologico", snapshotItem!!.productName)
+        assertTrue(snapshotItem.level3Id != l3a.id)
+        val historicalItem = db.historyDao().getByProductId(linkedProduct.id)
+        assertNotNull(historicalItem)
+        assertTrue(historicalItem!!.level3Id != l3a.id)
     }
 }

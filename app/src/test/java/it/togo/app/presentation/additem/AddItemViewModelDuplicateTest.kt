@@ -123,7 +123,7 @@ class AddItemViewModelDuplicateTest {
     }
 
     @Test
-    fun `duplicato nella sezione Presi viene rilevato e somma riportera in lista attiva`() = runTest(testDispatcher) {
+    fun `duplicato spuntato non viene sommato e torna attivo solo con sostituzione esplicita`() = runTest(testDispatcher) {
         val checked = ShoppingItem(id = "checked-1", productId = 1L, quantity = 1.0, unit = StandardUnit.LITER, isChecked = true)
         val repo = FakeShoppingRepo(checked)
         val vm = createViewModel(shoppingRepo = repo)
@@ -138,21 +138,22 @@ class AddItemViewModelDuplicateTest {
         val prompt = vm.uiState.value.duplicatePrompt
         assertNotNull(prompt)
         assertTrue(prompt!!.existingItem.isChecked)
+        assertFalse(prompt.canSum)
 
-        vm.onEvent(AddItemUiEvent.ResolveDuplicate(ResolutionOption.SUM))
+        vm.onEvent(AddItemUiEvent.ResolveDuplicate(ResolutionOption.REPLACE))
         advanceUntilIdle()
 
         assertNull(vm.uiState.value.duplicatePrompt)
         assertEquals(1, repo.items.value.size)
         val updated = repo.items.value.first()
         assertFalse(updated.isChecked)
-        assertEquals(1.5, updated.quantity, 0.001)
-        assertEquals(StandardUnit.LITER, updated.unit)
+        assertEquals(500.0, updated.quantity, 0.001)
+        assertEquals(StandardUnit.MILLILITER, updated.unit)
     }
 
     @Test
     fun `ResolveDuplicate REPLACE e SEPARATE preservano overrideLevel3Id`() = runTest(testDispatcher) {
-        val existing = ShoppingItem(id = "e1", productId = 1L, quantity = 1.0, unit = StandardUnit.LITER, level3Id = 10L)
+        val existing = ShoppingItem(id = "e1", productId = 1L, quantity = 1.0, unit = StandardUnit.LITER, level3Id = 20L)
         val repo = FakeShoppingRepo(existing)
         val correctUseCase = mockk<CorrectCategoryUseCase>(relaxed = true)
         coEvery { correctUseCase.invoke(any(), any()) } returns CategoryCorrection(

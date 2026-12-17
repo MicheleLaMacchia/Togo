@@ -10,6 +10,7 @@ import it.togo.app.domain.model.UserAttributeType
 import it.togo.app.domain.repository.ShoppingListRepository
 import it.togo.app.domain.repository.UserAttributeRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import java.util.UUID
 
 /**
@@ -62,6 +63,24 @@ class ResolveShoppingItemDuplicateUseCase(
     suspend fun findActiveDuplicate(productId: Long): ShoppingItem? =
         shoppingListRepository.getAnyByProductId(productId)
 
+    suspend fun findActiveDuplicate(
+        product: CanonicalProduct,
+        expression: String?,
+        brand: String? = null,
+        variant: String? = null,
+        condition: String? = null,
+    ): ShoppingItem? {
+        val category = resolveLevel3Id(product, expression) ?: product.level3Id
+        val matches = shoppingListRepository.getAllItems().first().filter {
+            it.productId == product.id && (it.level3Id ?: product.level3Id) == category &&
+                compatibleAttributes(it.brand, brand) &&
+                compatibleAttributes(it.variant, variant) &&
+                compatibleAttributes(it.condition, condition)
+        }
+        // Se più righe sono compatibili, non scegliere arbitrariamente quale modificare.
+        return matches.singleOrNull()
+    }
+
     /**
      * Verifica se la somma è matematicamente e semanticamente ammissibile:
      * entrambe le voci devono avere quantità > 0 e unità compatibili.
@@ -70,11 +89,22 @@ class ResolveShoppingItemDuplicateUseCase(
         existing: ShoppingItem,
         newQuantity: Double,
         newUnit: StandardUnit,
+        brand: String? = null,
+        variant: String? = null,
+        condition: String? = null,
     ): Boolean =
-        existing.hasQuantity &&
+        !existing.isChecked &&
+            existing.hasQuantity &&
             newQuantity.isFinite() &&
             newQuantity > 0.0 &&
-            existing.unit.isCompatibleWith(newUnit)
+            existing.unit.isCompatibleWith(newUnit) &&
+            compatibleAttributes(existing.brand, brand) &&
+            compatibleAttributes(existing.variant, variant) &&
+            compatibleAttributes(existing.condition, condition)
+
+    private fun compatibleAttributes(existing: String?, incoming: String?): Boolean =
+        existing.isNullOrBlank() || incoming.isNullOrBlank() ||
+            ProductNameNormalizer.normalize(existing) == ProductNameNormalizer.normalize(incoming)
 
     /**
      * Inserisce una nuova voce in lista (nessun duplicato o dopo conferma esplicita).
@@ -147,7 +177,7 @@ class ResolveShoppingItemDuplicateUseCase(
 
             ResolutionOption.SUM -> {
                 val cleanQty = sanitizeQuantity(draft.quantity)
-                if (!canSum(existing, cleanQty, draft.unit)) {
+                if (!canSum(existing, cleanQty, draft.unit, draft.brand, draft.variant, draft.condition)) {
                     return ResolveDuplicateResult(
                         action = DuplicateOutcomeAction.INCOMPATIBLE_SUM,
                         savedItem = null,

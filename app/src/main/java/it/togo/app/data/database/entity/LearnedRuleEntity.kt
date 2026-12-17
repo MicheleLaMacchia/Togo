@@ -7,7 +7,7 @@ import androidx.room.Index
 @Entity(
     tableName = "LEARNED_RULE",
     indices = [
-        Index(value = ["userExpression"], name = "idx_learned_rule_expression", unique = true),
+        Index(value = ["userExpression", "productId"], name = "idx_learned_rule_expression_product", unique = true),
         Index(value = ["productId"], name = "idx_learned_rule_product_id"),
         Index(value = ["isActive"], name = "idx_learned_rule_active")
     ]

@@ -2,10 +2,10 @@ package it.togo.app.domain.usecase
 
 import it.togo.app.domain.action.buildSharedActionsText
 import it.togo.app.domain.model.ShoppingItem
+import it.togo.app.domain.model.formatQuantity
 import it.togo.app.domain.model.TaxonomyLevel
 import it.togo.app.domain.catalog.TaxonomyAlphabeticalOrder
 import it.togo.app.domain.repository.CatalogRepository
-import it.togo.app.domain.repository.LearnedRulesRepository
 import it.togo.app.domain.repository.ShoppingListRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -14,7 +14,6 @@ import kotlinx.coroutines.withContext
 class ShareListUseCase(
     private val shoppingListRepository: ShoppingListRepository,
     private val catalogRepository: CatalogRepository,
-    private val learnedRulesRepository: LearnedRulesRepository? = null,
 ) {
 
     enum class Part {
@@ -42,12 +41,6 @@ class ShareListUseCase(
         val level1Map = taxonomy.filterIsInstance<TaxonomyLevel.Level1>().associateBy { it.id }
         val level2Map = taxonomy.filterIsInstance<TaxonomyLevel.Level2>().associateBy { it.id }
         val level3Map = taxonomy.filterIsInstance<TaxonomyLevel.Level3>().associateBy { it.id }
-        val activeRulesByProductId = learnedRulesRepository?.getAll()?.first()
-            ?.filter { it.isActive }
-            ?.groupBy { it.productId }
-            ?.mapValues { (_, rules) -> rules.maxByOrNull { it.lastAppliedAt } }
-            .orEmpty()
-
         val displayNamesByItemId = mutableMapOf<String, String>()
         val effectiveL3ByItemId = mutableMapOf<String, Long>()
         val fallbackLevel3Id = level3Map.values
@@ -57,7 +50,6 @@ class ShareListUseCase(
             val product = catalogRepository.getById(item.productId)
             val displayName = product?.name ?: item.productName ?: continue
             val level3Id = item.level3Id?.takeIf { level3Map.containsKey(it) }
-                ?: activeRulesByProductId[item.productId]?.level3Id?.takeIf { level3Map.containsKey(it) }
                 ?: product?.level3Id?.takeIf { level3Map.containsKey(it) }
                 ?: fallbackLevel3Id
                 ?: continue
@@ -89,7 +81,7 @@ class ShareListUseCase(
             l2?.let { level1Map[it.level1Id] }
         }
 
-        level1Map.values.sortedWith(TaxonomyAlphabeticalOrder.comparator { it.name }).forEach { l1 ->
+        level1Map.values.sortedWith(compareBy({ it.sortOrder }, { it.name })).forEach { l1 ->
             val l1Items = itemsByL1[l1] ?: return@forEach
             sb.appendLine("[${l1.name.uppercase()}]")
 
@@ -99,7 +91,7 @@ class ShareListUseCase(
             }
 
             level2Map.values.filter { it.level1Id == l1.id }
-                .sortedWith(TaxonomyAlphabeticalOrder.comparator { it.name }).forEach { l2 ->
+                .sortedWith(compareBy({ it.sortOrder }, { it.name })).forEach { l2 ->
                 val l2Items = itemsByL2[l2] ?: return@forEach
                 sb.appendLine("+ ${l2.name.uppercase()}")
 
@@ -108,7 +100,7 @@ class ShareListUseCase(
                 }
 
                 level3Map.values.filter { it.level2Id == l2.id }
-                    .sortedWith(TaxonomyAlphabeticalOrder.comparator { it.name }).forEach { l3 ->
+                    .sortedWith(compareBy({ it.sortOrder }, { it.name })).forEach { l3 ->
                     val l3Items = itemsByL3[l3] ?: return@forEach
                     sb.appendLine("- ${l3.name.uppercase()}")
                     l3Items.sortedWith(
@@ -140,7 +132,7 @@ class ShareListUseCase(
         item.variant?.takeIf { it.isNotBlank() }?.let { parts.add(it) }
         item.condition?.takeIf { it.isNotBlank() }?.let { parts.add(it) }
         if (item.hasQuantity) {
-            parts.add(item.unit.format(item.quantity))
+            parts.add("${formatQuantity(item.quantity)} ${item.unit.displayName}")
         }
         return parts.joinToString(" ")
     }

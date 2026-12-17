@@ -1016,7 +1016,7 @@ class ActiveListAccessibilityTest {
             composeTestRule.onNodeWithTag("share_dialog_confirm").assertDoesNotExist()
             // Il feedback non elimina la possibilità di annullare il checkout.
             composeTestRule.onNodeWithText("Spesa conclusa (1 voce)").assertExists()
-            composeTestRule.onNodeWithText("Annulla").assertExists()
+            composeTestRule.onNodeWithText("Rimetti in lista").assertExists()
         }
     }
 

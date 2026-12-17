@@ -26,6 +26,15 @@ import org.junit.Test
 
 class VoiceDialogEngineTest {
 
+    @Test
+    fun `nome completo mantiene la preposizione nella ricerca vocale`() = runTest {
+        val product = CanonicalProduct(id = 801L, name = "Latte di Soia", level3Id = 40L)
+        val other = CanonicalProduct(id = 802L, name = "Latte", level3Id = 20L)
+        val (engine, _, _) = createEngine(catalog = listOf(product, other))
+        val result = engine.onUtterance(engine.startSession(), "aggiungi latte di soia")
+        assertEquals(product.id, result.selectedProduct?.id)
+    }
+
     private val pizzaSurgelata = CanonicalProduct(
         id = 101L,
         name = "Pizza Surgelata",
@@ -174,7 +183,7 @@ class VoiceDialogEngineTest {
         val handoff = state.step as VoiceDialogStep.HandoffManualNewProduct
         assertEquals("Burrata al tartufo", handoff.prefillName)
         assertEquals(2.0, handoff.prefillCommand.quantity!!, 0.001)
-        assertEquals(StandardUnit.PACKAGE, handoff.prefillCommand.unit)
+        assertEquals(StandardUnit.PACK, handoff.prefillCommand.unit)
         assertTrue(state.promptToSpeak!!.contains("Non ho trovato"))
         assertFalse(state.shouldListenNext)
         assertTrue(shoppingRepo.items.isEmpty())

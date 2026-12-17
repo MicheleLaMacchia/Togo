@@ -72,23 +72,25 @@ fun AttributeSection(
             color = colors.inkPrimary,
         )
 
-        // Marca: sempre presente, testo libero + suggerimenti ricordati.
-        SuggestionTextField(
-            label = "Marca",
-            placeholder = "Seleziona o digita…",
-            value = brand,
-            onValueChange = onBrandChange,
-            suggestions = brands,
-        )
+        if (attributeDef.hasBrand) {
+            SuggestionTextField(
+                label = "Marca",
+                placeholder = "Seleziona o digita…",
+                value = brand,
+                onValueChange = onBrandChange,
+                suggestions = brands,
+            )
+        }
 
-        // Variante: sempre presente, testo libero + suggerimenti ricordati.
-        SuggestionTextField(
-            label = "Variante",
-            placeholder = "Es. integrale, biologico…",
-            value = variant,
-            onValueChange = onVariantChange,
-            suggestions = variants,
-        )
+        if (attributeDef.hasVariant) {
+            SuggestionTextField(
+                label = "Variante",
+                placeholder = "Es. integrale, biologico…",
+                value = variant,
+                onValueChange = onVariantChange,
+                suggestions = variants,
+            )
+        }
 
         // Conservazione: solo per i prodotti per cui è pertinente.
         if (attributeDef.hasCondition) {
@@ -194,8 +196,7 @@ private fun ConditionDropdown(
         val colors = togoColors()
         OutlinedTextField(
             value = value,
-            onValueChange = {},
-            readOnly = true,
+            onValueChange = onValueChange,
             label = { Text("Conservazione", style = typography.caption) },
             placeholder = { Text("Seleziona…", style = typography.itemMeta) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },

@@ -62,6 +62,17 @@ class RoomShoppingListRepositoryCheckoutTest {
     }
 
     @Test
+    fun `checkout conserva categorie diverse dello stesso prodotto`() = runBlocking {
+        val now = System.currentTimeMillis()
+        db.shoppingItemDao().insert(shoppingItem("a", null, null, 1.0, now).copy(level3Id = 12))
+        db.shoppingItemDao().insert(shoppingItem("b", null, null, 2.0, now).copy(level3Id = 13))
+        repository.checkout(listOf("a", "b"))
+        val rows = db.historyDao().getAll().first()
+        assertEquals(2, rows.size)
+        assertEquals(setOf(12L, 13L), rows.map { it.level3Id }.toSet())
+    }
+
+    @Test
     fun `checkout conserva gli attributi delle varianti`() = runBlocking {
         val now = System.currentTimeMillis()
         db.shoppingItemDao().insert(

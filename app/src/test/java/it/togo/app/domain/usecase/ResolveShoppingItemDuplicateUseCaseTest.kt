@@ -42,6 +42,24 @@ class ResolveShoppingItemDuplicateUseCaseTest {
 
         val noQtyItem = ShoppingItem(id = "2", productId = 10L, quantity = 0.0, unit = StandardUnit.PIECE)
         assertFalse(useCase.canSum(noQtyItem, 2.0, StandardUnit.PIECE))
+        assertFalse(useCase.canSum(literItem.copy(isChecked = true), 1.0, StandardUnit.LITER))
+    }
+
+    @Test
+    fun `findActiveDuplicate filtra marca e non sceglie fra piu righe compatibili`() = runTest {
+        val repo = FakeShoppingListRepository()
+        repo.items = listOf(
+            ShoppingItem(id = "barilla", productId = pizza.id, quantity = 1.0, unit = StandardUnit.PIECE,
+                brand = "Barilla", level3Id = pizza.level3Id),
+            ShoppingItem(id = "buitoni", productId = pizza.id, quantity = 2.0, unit = StandardUnit.PIECE,
+                brand = "Buitoni", level3Id = pizza.level3Id),
+        )
+        val useCase = ResolveShoppingItemDuplicateUseCase(repo)
+
+        assertEquals("buitoni", useCase.findActiveDuplicate(pizza, "pizza", brand = "Buitoni")?.id)
+
+        repo.items = repo.items + repo.items.last().copy(id = "buitoni-2")
+        assertNull(useCase.findActiveDuplicate(pizza, "pizza", brand = "Buitoni"))
     }
 
     @Test
@@ -221,8 +239,9 @@ class ResolveShoppingItemDuplicateUseCaseTest {
     private class FakeShoppingListRepository : ShoppingListRepository {
         val inserted = mutableListOf<ShoppingItem>()
         val updated = mutableListOf<ShoppingItem>()
+        var items: List<ShoppingItem> = emptyList()
 
-        override fun getAllItems(): Flow<List<ShoppingItem>> = flowOf(emptyList())
+        override fun getAllItems(): Flow<List<ShoppingItem>> = flowOf(items)
         override fun getActiveItems(): Flow<List<ShoppingItem>> = flowOf(emptyList())
         override fun getCheckedItems(): Flow<List<ShoppingItem>> = flowOf(emptyList())
         override suspend fun insert(item: ShoppingItem) { inserted += item }

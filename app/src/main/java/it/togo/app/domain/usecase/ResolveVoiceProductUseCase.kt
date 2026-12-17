@@ -36,6 +36,15 @@ class ResolveVoiceProductUseCase(
     private val catalogRepository: CatalogRepository,
 ) {
 
+    suspend fun findExactSpokenProduct(raw: String): CanonicalProduct? {
+        val name = raw.trim().replaceFirst(
+            Regex("^(?:aggiungi|metti|inserisci|compra)\\s+(?:(?:il|lo|la|i|gli|le|un|una)\\s+)?", RegexOption.IGNORE_CASE),
+            "",
+        ).trim()
+        if (name.length < 2 || !name.contains(' ')) return null
+        return exactMatch(searchFirst(name), name).singleOrNull()
+    }
+
     suspend operator fun invoke(command: ParsedCommand): VoiceProductResolution {
         val productName = command.productName.trim()
         val variant = command.variant?.trim().orEmpty()

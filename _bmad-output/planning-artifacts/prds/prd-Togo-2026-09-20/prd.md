@@ -196,7 +196,7 @@ TOGO offre due viste principali nel pager orizzontale: **Spesa** (pagina inizial
 
 #### FR-1: Creazione della voce manuale
 
-L’utente può aggiungere una Voce alla Lista attiva indicando una Famiglia prodotto/Prodotto canonico, una Categoria canonica, Quantità normalizzata e Unità. Quantità e Unità sono sempre obbligatorie per una Voce salvata e devono essere compilate manualmente tramite valore e selettore dell’Unità quando l’inserimento avviene dall’app. Gli Attributi prodotto restano opzionali, ma sono selezionabili quando pertinenti.
+L’utente può aggiungere una Voce alla Lista attiva indicando una Famiglia prodotto/Prodotto canonico e una Categoria canonica. Quantità e Unità sono facoltative: se la quantità è presente deve essere positiva e associata a un’unità compatibile, proposta dal selettore e modificabile. Una quantità assente resta distinguibile da una quantità pari a zero, che non è valida. Gli Attributi prodotto restano opzionali, ma sono selezionabili quando pertinenti.
 
 **Conseguenze verificabili:**
 

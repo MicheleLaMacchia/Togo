@@ -183,6 +183,10 @@ class RoomShoppingListRepository(
 
                 if (checkedItems.isEmpty()) return@withTransaction true
 
+                val defaultCategories = checkedItems.map { it.productId }.distinct().associateWith {
+                    database.catalogDao().getById(it)?.level3Id
+                }
+
                 // Lo storico distingue le varianti e separa unità fisicamente
                 // incompatibili quando coesistono nello stesso checkout.
                 val checkedGroups = checkedItems.groupBy {
@@ -191,6 +195,7 @@ class RoomShoppingListRepository(
                         brand = it.brand,
                         variant = it.variant,
                         condition = it.condition,
+                        level3Id = it.level3Id ?: defaultCategories[it.productId],
                         unitFamily = it.unit.baseUnit,
                     )
                 }
@@ -204,11 +209,12 @@ class RoomShoppingListRepository(
                         brand = it.brand,
                         variant = it.variant,
                         condition = it.condition,
+                        level3Id = it.level3Id,
                         unitFamily = it.lastUnit.baseUnit,
                     )
                 }
                 val existingByVariant = existingRows.groupBy {
-                    HistoryKey.of(it.productId, it.brand, it.variant, it.condition)
+                    HistoryKey.of(it.productId, it.brand, it.variant, it.condition, it.level3Id)
                 }
                 val legacyByProduct = existingRows
                     .filter { it.brand == null && it.variant == null && it.condition == null }
@@ -230,7 +236,7 @@ class RoomShoppingListRepository(
                     val match = existingByVariant[groupKey.variantKey]
                         ?.firstOrNull { it.id in availableExistingIds }
                         ?: legacyByProduct[groupKey.variantKey.productId]
-                            ?.firstOrNull { it.id in availableExistingIds }
+                            ?.firstOrNull { it.id in availableExistingIds && it.level3Id == groupKey.variantKey.level3Id }
                     if (match != null) {
                         availableExistingIds.remove(match.id)
                     }
@@ -252,6 +258,7 @@ class RoomShoppingListRepository(
                             variant = firstItem.variant,
                             condition = firstItem.condition,
                             productName = existing.productName ?: firstItem.productName,
+                            level3Id = groupKey.variantKey.level3Id,
                         ).toEntity()
                     } else {
                         HistoricalItem(
@@ -265,6 +272,7 @@ class RoomShoppingListRepository(
                             purchasedAt = now,
                             purchaseCount = 1,
                             productName = firstItem.productName,
+                            level3Id = groupKey.variantKey.level3Id,
                         ).toEntity()
                     }
                 }
@@ -314,9 +322,10 @@ private data class HistoryGroupKey(
             brand: String?,
             variant: String?,
             condition: String?,
+            level3Id: Long?,
             unitFamily: StandardUnit,
         ): HistoryGroupKey = HistoryGroupKey(
-            variantKey = HistoryKey.of(productId, brand, variant, condition),
+            variantKey = HistoryKey.of(productId, brand, variant, condition, level3Id),
             unitFamily = unitFamily,
         )
     }
@@ -327,6 +336,7 @@ private data class HistoryKey(
     val brand: String?,
     val variant: String?,
     val condition: String?,
+    val level3Id: Long?,
 ) {
     companion object {
         /** Chiave case-insensitive su marca, variante e conservazione. */
@@ -335,11 +345,13 @@ private data class HistoryKey(
             brand: String?,
             variant: String?,
             condition: String?,
+            level3Id: Long?,
         ): HistoryKey = HistoryKey(
             productId = productId,
             brand = normalize(brand),
             variant = normalize(variant),
             condition = normalize(condition),
+            level3Id = level3Id,
         )
 
         private fun normalize(value: String?): String? =

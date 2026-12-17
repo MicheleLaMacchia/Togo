@@ -40,7 +40,7 @@ data class ProductAttribute(
          */
         val defaultBrands: List<String> = listOf(
             "Coop", "Conad", "Esselunga", "Carrefour", "Decathlon",
-            "Findus", "Barilla", "Ferrero", "Nestlé", "Danone",
+            "Findus", "Barilla", "Buitoni", "Ferrero", "Nestlé", "Danone",
             "Parmalat", "Galbani", "Santal", "Levissima", "San Benedetto"
         )
 

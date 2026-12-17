@@ -63,6 +63,7 @@ class AddItemViewModelNewProductHandoffTest {
         every { catalogRepo.search(any()) } returns flowOf(emptyList())
         coEvery { catalogRepo.getByLevel3(3L) } returns emptyList()
         coEvery { catalogRepo.insertProduct("Burrata al tartufo", 3L) } returns createdProduct
+        every { shoppingRepo.getAllItems() } returns flowOf(emptyList())
         coEvery { shoppingRepo.getLastAttributes(999L) } returns null
 
         val vm = AddItemViewModel(

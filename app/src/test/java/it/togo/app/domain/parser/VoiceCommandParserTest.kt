@@ -13,6 +13,22 @@ class VoiceCommandParserTest {
 
     private lateinit var parser: VoiceCommandParser
 
+    @Test
+    fun `riconosce due flaconi di shampoo`() {
+        val result = parser.parse("aggiungi due flaconi di shampoo")
+        assertEquals("shampoo", result.productName)
+        assertEquals(2.0, result.quantity!!, 0.0)
+        assertEquals(StandardUnit.FLACON, result.unit)
+    }
+
+    @Test
+    fun `riconosce Buitoni anche al primo utilizzo`() {
+        val result = parser.parse("metti due confezioni di pizza surgelata Buitoni")
+        assertEquals("Buitoni", result.brand)
+        assertEquals(StandardUnit.PACKAGE, result.unit)
+        assertTrue(result.productName.contains("pizza"))
+    }
+
     @Before
     fun setup() {
         parser = VoiceCommandParser()
@@ -152,6 +168,14 @@ class VoiceCommandParserTest {
         val result = parser.parse("1 conf di pasta")
 
         assertEquals(StandardUnit.PACKAGE, result.unit)
+    }
+
+    @Test
+    fun `pacco e barattolo restano distinti da confezione e vasetto`() {
+        assertEquals(StandardUnit.PACK, parser.parse("2 pacchi di pasta").unit)
+        assertEquals(StandardUnit.PACKAGE, parser.parse("2 confezioni di pasta").unit)
+        assertEquals(StandardUnit.BARATTOLO, parser.parse("2 barattoli di pomodori").unit)
+        assertEquals(StandardUnit.JAR, parser.parse("2 vasetti di yogurt").unit)
     }
 
     // --- Categoria hint ---

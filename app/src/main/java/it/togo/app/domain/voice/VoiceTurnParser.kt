@@ -193,16 +193,26 @@ class VoiceTurnParser(
             return DuplicateTurnResult.Chosen(ResolutionOption.CANCEL)
         }
 
+        // Negations and alternatives require clarification before any write.
+        if (norm.split(' ').any { it in setOf("non", "senza", "o", "oppure", "ma") }) {
+            return DuplicateTurnResult.Unrecognized
+        }
+
+        val separate = SEPARATE_KEYWORDS.any { containsKeyword(norm, it) }
+        val replace = REPLACE_KEYWORDS.any { containsKeyword(norm, it) }
+        val sum = SUM_KEYWORDS.any { containsKeyword(norm, it) } && !separate
+        if (listOf(separate, replace, sum).count { it } > 1) return DuplicateTurnResult.Unrecognized
+
         // Controllo "a parte / separato" prima di "aggiungi" per evitare ambiguità su "aggiungilo a parte"
-        if (SEPARATE_KEYWORDS.any { containsKeyword(norm, it) }) {
+        if (separate) {
             return DuplicateTurnResult.Chosen(ResolutionOption.SEPARATE)
         }
 
-        if (REPLACE_KEYWORDS.any { containsKeyword(norm, it) }) {
+        if (replace) {
             return DuplicateTurnResult.Chosen(ResolutionOption.REPLACE)
         }
 
-        if (SUM_KEYWORDS.any { containsKeyword(norm, it) }) {
+        if (sum) {
             return DuplicateTurnResult.Chosen(ResolutionOption.SUM)
         }
 
@@ -221,7 +231,7 @@ class VoiceTurnParser(
         if (isCancelPhrase(norm) || isDeclinePhrase(norm)) {
             return ConfirmationTurnResult.Declined
         }
-        if (isAffirmativePhrase(norm)) {
+        if (norm in AFFIRMATIVE_PHRASES) {
             return ConfirmationTurnResult.Confirmed
         }
         return ConfirmationTurnResult.Unrecognized
@@ -279,15 +289,6 @@ class VoiceTurnParser(
         norm in DECLINE_PHRASES ||
             norm.startsWith("no ") ||
             norm.endsWith(" no")
-
-    private fun isAffirmativePhrase(norm: String): Boolean {
-        if (norm in AFFIRMATIVE_PHRASES) return true
-        val firstToken = norm.substringBefore(' ')
-        return firstToken in AFFIRMATIVE_LEAD_TOKENS &&
-            !norm.contains(" non ") &&
-            !norm.startsWith("non ") &&
-            !containsKeyword(norm, "annulla")
-    }
 
     private fun extractOrdinalSelection(
         norm: String,
@@ -414,7 +415,7 @@ class VoiceTurnParser(
 
         private val BARE_SINGULAR_UNITS = setOf(
             "pezzo", "unita", "confezione", "pacco", "scatola",
-            "bottiglia", "lattina", "barattolo", "vasetto", "rotolo",
+            "bottiglia", "lattina", "barattolo", "vasetto", "rotolo", "flacone",
             "mazzo", "busta", "chilo", "chilogrammo", "etto", "litro",
         )
 
@@ -473,15 +474,11 @@ class VoiceTurnParser(
         )
 
         private val AFFIRMATIVE_PHRASES = setOf(
-            "si", "ok", "okay", "certo", "certamente", "esatto", "confermo",
+            "si", "ok", "okay", "certo", "certamente", "esatto", "confermo", "conferma",
             "va bene", "d accordo", "aggiungi", "aggiungilo", "aggiungila",
             "procedi", "perfetto", "vai", "sicuro", "benissimo",
-            "si grazie", "si confermo", "si vai", "ok vai", "si va bene",
+            "si grazie", "si confermo", "si vai", "ok vai", "si va bene", "confermo vai",
             "certo aggiungi", "confermo aggiungi", "esatto aggiungi",
-        )
-
-        private val AFFIRMATIVE_LEAD_TOKENS = setOf(
-            "si", "ok", "okay", "certo", "certamente", "confermo", "esatto", "perfetto",
         )
 
         private val SEPARATE_KEYWORDS = listOf(

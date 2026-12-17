@@ -64,13 +64,16 @@ class VoiceCommandParser {
             unitRegex("litro|litri|l") to StandardUnit.LITER,
             unitRegex("millilitro|millilitri|ml") to StandardUnit.MILLILITER,
             unitRegex("unità|unita|pezzo|pezzi|pz") to StandardUnit.PIECE,
-            unitRegex("confezione|confezioni|conf|pacco|pacchi") to StandardUnit.PACKAGE,
-            unitRegex("barattolo|barattoli|vasetto|vasetti") to StandardUnit.JAR,
+            unitRegex("confezione|confezioni|conf") to StandardUnit.PACKAGE,
+            unitRegex("pacco|pacchi") to StandardUnit.PACK,
+            unitRegex("barattolo|barattoli") to StandardUnit.BARATTOLO,
+            unitRegex("vasetto|vasetti") to StandardUnit.JAR,
             unitRegex("pentola|pentole") to StandardUnit.POT,
             unitRegex("bottiglia|bottiglie|bt") to StandardUnit.BOTTLE,
             unitRegex("lattina|lattine") to StandardUnit.CAN,
             unitRegex("scatola|scatole") to StandardUnit.BOX,
             unitRegex("rotolo|rotoli") to StandardUnit.ROLL,
+            unitRegex("flacone|flaconi|flac") to StandardUnit.FLACON,
         )
 
         private val CATEGORY_KEYWORDS = listOf(

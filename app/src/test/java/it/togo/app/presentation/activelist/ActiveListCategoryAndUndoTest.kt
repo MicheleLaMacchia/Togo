@@ -87,7 +87,7 @@ class ActiveListCategoryAndUndoTest {
     }
 
     @Test
-    fun `regola appresa attiva sposta la voce senza override esplicito`() = runTest(testDispatcher) {
+    fun `regola appresa non sovrascrive una categoria non scelta per questa voce`() = runTest(testDispatcher) {
         val item = ShoppingItem(
             id = "i1",
             productId = mela.id,
@@ -110,7 +110,7 @@ class ActiveListCategoryAndUndoTest {
         val vm = ActiveListViewModel(repo, catalog, learnedRulesRepository = rulesRepo)
 
         val state = vm.uiState.first { it.activeGroups.isNotEmpty() }
-        assertEquals(listOf("Bevande"), state.activeGroups.map { it.level1.name })
+        assertEquals(listOf("Ortofrutta"), state.activeGroups.map { it.level1.name })
     }
 
     @Test

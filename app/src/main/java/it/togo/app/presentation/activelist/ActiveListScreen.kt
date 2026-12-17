@@ -150,7 +150,7 @@ fun ActiveListScreen(
         val checkoutMessage = uiState.checkoutSnackbarMessage ?: return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
             message = checkoutMessage,
-            actionLabel = if (uiState.checkedItemsForUndo.isNotEmpty()) "Annulla" else null,
+            actionLabel = if (uiState.checkedItemsForUndo.isNotEmpty()) "Rimetti in lista" else null,
             duration = SnackbarDuration.Indefinite,
         )
         if (result == SnackbarResult.ActionPerformed) {

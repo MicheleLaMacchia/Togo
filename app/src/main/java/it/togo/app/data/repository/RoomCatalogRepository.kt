@@ -30,8 +30,25 @@ class RoomCatalogRepository(
         if (normalized.isEmpty()) {
             return flowOf(emptyList())
         }
-        return catalogDao.search(normalized).map { entities ->
-            entities.map { it.toDomain() }
+        val singulars = when {
+            normalized.length < 4 || normalized.contains(' ') -> emptyList()
+            normalized.endsWith("e") -> listOf(normalized.dropLast(1) + "a")
+            normalized.endsWith("i") -> listOf(normalized.dropLast(1) + "o", normalized.dropLast(1) + "e")
+            else -> emptyList()
+        }
+        if (singulars.isEmpty()) return catalogDao.search(normalized).map { rows -> rows.map { it.toDomain() } }
+        val searches = (listOf(normalized) + singulars).map { catalogDao.search(it) }
+        return combine(searches) { results ->
+            results.flatMap { it }.distinctBy { it.id }
+                .sortedBy { row ->
+                    val name = CatalogQueries.normalize(row.name)
+                    when {
+                        name == normalized -> 0
+                        singulars.any { name == it || name.startsWith("$it ") } -> 1
+                        name.startsWith(normalized) -> 2
+                        else -> 3
+                    }
+                }.map { it.toDomain() }
         }
     }
 
@@ -92,7 +109,7 @@ class RoomCatalogRepository(
                 name = trimmed,
                 isUserDefined = true,
             )
-            val id = catalogDao.insertProduct(entity)
+            val id = catalogDao.insertProductWithStableId(entity)
 
             // La ricerca (`CatalogQueries.SEARCH`) normalizza solo la query e
             // confronta il nome grezzo: senza questo sinonimo accent-fold un

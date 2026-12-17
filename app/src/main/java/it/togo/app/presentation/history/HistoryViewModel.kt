@@ -160,6 +160,7 @@ class HistoryViewModel(
                     variant = item.variant,
                     condition = item.condition,
                     productName = productName,
+                    level3Id = item.level3Id,
                 )
             )
             showSnackbar("Aggiunto alla lista")

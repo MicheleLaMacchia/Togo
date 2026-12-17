@@ -20,12 +20,15 @@ enum class StandardUnit(val code: String, val displayName: String) {
     LITER("L", "L"),
     PIECE("PC", "pz"),
     PACKAGE("PK", "conf"),
+    PACK("PCK", "pacco"),
     BOTTLE("BT", "bt"),
     JAR("JR", "vas"),
+    BARATTOLO("BR", "barattolo"),
     CAN("CN", "latt"),
     BOX("BX", "scat"),
     ROLL("RL", "rot"),
-    POT("PT", "pent");
+    POT("PT", "pent"),
+    FLACON("FL", "flac");
 
     /** Unità base per la dimensione fisica (GRAM per peso, MILLILITER per volume) */
     val baseUnit: StandardUnit
@@ -50,7 +53,7 @@ enum class StandardUnit(val code: String, val displayName: String) {
         get() = when (this) {
             GRAM, KILOGRAM -> listOf(GRAM, KILOGRAM)
             MILLILITER, LITER -> listOf(MILLILITER, LITER)
-            PIECE, PACKAGE, BOTTLE, JAR, CAN, BOX, ROLL, POT -> listOf(this)
+            PIECE, PACKAGE, PACK, BOTTLE, JAR, BARATTOLO, CAN, BOX, ROLL, POT, FLACON -> listOf(this)
         }
 
     /**
@@ -148,12 +151,15 @@ fun StandardUnit.italianName(quantity: Double): String {
         StandardUnit.LITER -> if (singular) "litro" else "litri"
         StandardUnit.PIECE -> if (singular) "pezzo" else "pezzi"
         StandardUnit.PACKAGE -> if (singular) "confezione" else "confezioni"
+        StandardUnit.PACK -> if (singular) "pacco" else "pacchi"
         StandardUnit.BOTTLE -> if (singular) "bottiglia" else "bottiglie"
         StandardUnit.JAR -> if (singular) "vasetto" else "vasetti"
+        StandardUnit.BARATTOLO -> if (singular) "barattolo" else "barattoli"
         StandardUnit.CAN -> if (singular) "lattina" else "lattine"
         StandardUnit.BOX -> if (singular) "scatola" else "scatole"
         StandardUnit.ROLL -> if (singular) "rotolo" else "rotoli"
         StandardUnit.POT -> if (singular) "pentola" else "pentole"
+        StandardUnit.FLACON -> if (singular) "flacone" else "flaconi"
     }
 }
 

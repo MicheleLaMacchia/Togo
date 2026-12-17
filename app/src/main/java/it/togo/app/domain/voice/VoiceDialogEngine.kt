@@ -13,6 +13,7 @@ import it.togo.app.domain.usecase.DuplicateOutcomeAction
 import it.togo.app.domain.usecase.ResolveShoppingItemDuplicateUseCase
 import it.togo.app.domain.usecase.ResolveVoiceProductUseCase
 import it.togo.app.domain.usecase.VoiceItemDraft
+import it.togo.app.domain.usecase.VoiceProductResolution
 
 /**
  * Macchina a stati conversazionale pura (JVM) per l'assistente vocale Togo.
@@ -249,7 +250,9 @@ class VoiceDialogEngine(
             -> Unit
         }
 
-        val command = commandParser.parse(rawText, knownBrands)
+        val parsedCommand = commandParser.parse(rawText, knownBrands)
+        val exactProduct = resolveVoiceProductUseCase.findExactSpokenProduct(rawText)
+        val command = if (exactProduct != null) parsedCommand.copy(productName = exactProduct.name, variant = null) else parsedCommand
         if (command.productName.isBlank()) {
             return handleStepFailure(
                 snapshot,
@@ -257,7 +260,8 @@ class VoiceDialogEngine(
             )
         }
 
-        val resolution = resolveVoiceProductUseCase(command)
+        val resolution = exactProduct?.let { VoiceProductResolution(it.name, listOf(it)) }
+            ?: resolveVoiceProductUseCase(command)
         val withQuery = snapshot.copy(
             spokenQuery = resolution.query,
             initialCommand = command,
@@ -712,9 +716,15 @@ class VoiceDialogEngine(
         }
 
         // Passo finale: controlla duplicato attivo (Opzione A) prima della conferma
-        val existing = resolveDuplicateUseCase.findActiveDuplicate(product.id)
+        val existing = resolveDuplicateUseCase.findActiveDuplicate(
+            product = product,
+            expression = snapshot.spokenQuery,
+            brand = snapshot.brand,
+            variant = snapshot.variant,
+            condition = snapshot.condition,
+        )
         if (existing != null) {
-            val canSum = resolveDuplicateUseCase.canSum(existing, snapshot.quantity, snapshot.unit)
+            val canSum = resolveDuplicateUseCase.canSum(existing, snapshot.quantity, snapshot.unit, snapshot.brand, snapshot.variant, snapshot.condition)
             return snapshot.copy(
                 step = VoiceDialogStep.ResolvingDuplicate(
                     existingItem = existing,
