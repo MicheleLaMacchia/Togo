@@ -1,10 +1,18 @@
 package it.togo.app.presentation.additem
 
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
+import it.togo.app.domain.model.CanonicalProduct
+import it.togo.app.domain.model.CategorySuggestion
+import it.togo.app.domain.model.SuggestionConfidence
+import it.togo.app.domain.model.SuggestionReason
 import it.togo.app.domain.model.TaxonomyLevel
 import it.togo.app.ui.theme.TogoTheme
 import org.junit.Assert.assertEquals
@@ -252,5 +260,348 @@ class NewProductFormTest {
         composeTestRule.onNodeWithText("Annulla proposta").performClick()
 
         assertEquals(1, hides)
+    }
+
+    // ---- Story 2 (CAP-2 / CAP-3): vista compatta, alternative, Simile a..., Classifica dopo ----
+
+    private val richTaxonomy = listOf(
+        TaxonomyLevel.Level1(id = 1L, name = "Ortofrutta", sortOrder = 1),
+        TaxonomyLevel.Level2(id = 11L, name = "Ortaggi freschi", sortOrder = 1, level1Id = 1L),
+        TaxonomyLevel.Level3(id = 111L, name = "Legumi freschi", sortOrder = 1, level2Id = 11L),
+        TaxonomyLevel.Level1(id = 2L, name = "Surgelati", sortOrder = 2),
+        TaxonomyLevel.Level2(id = 21L, name = "Frutta e verdura surgelate", sortOrder = 1, level1Id = 2L),
+        TaxonomyLevel.Level3(id = 211L, name = "Verdure e legumi", sortOrder = 1, level2Id = 21L),
+        TaxonomyLevel.Level1(id = 3L, name = "Dispensa", sortOrder = 3),
+        TaxonomyLevel.Level2(id = 31L, name = "Conserve e piatti pronti", sortOrder = 1, level1Id = 3L),
+        TaxonomyLevel.Level3(id = 311L, name = "Legumi in scatola e in vaso", sortOrder = 1, level2Id = 31L),
+        TaxonomyLevel.Level1(id = 4L, name = "Altri acquisti", sortOrder = 22),
+        TaxonomyLevel.Level2(id = 41L, name = "Beni da classificare", sortOrder = 1, level1Id = 4L),
+        TaxonomyLevel.Level3(id = 454L, name = "Alimentari da classificare", sortOrder = 1, level2Id = 41L),
+        TaxonomyLevel.Level3(id = 455L, name = "Non alimentari da classificare", sortOrder = 2, level2Id = 41L),
+    )
+
+    private val suggestionLegumiFreschi = it.togo.app.domain.model.CategorySuggestion(
+        level1Id = 1L,
+        level1Name = "Ortofrutta",
+        level2Id = 11L,
+        level2Name = "Ortaggi freschi",
+        level3Id = 111L,
+        level3Name = "Legumi freschi",
+        confidence = it.togo.app.domain.model.SuggestionConfidence.HIGH,
+        score = 0.90,
+        reason = it.togo.app.domain.model.SuggestionReason.SEMANTIC_LEXICON,
+        exampleProducts = listOf("Fave fresche", "Piselli freschi"),
+    )
+
+    private val suggestionSurgelati = it.togo.app.domain.model.CategorySuggestion(
+        level1Id = 2L,
+        level1Name = "Surgelati",
+        level2Id = 21L,
+        level2Name = "Frutta e verdura surgelate",
+        level3Id = 211L,
+        level3Name = "Verdure e legumi",
+        confidence = it.togo.app.domain.model.SuggestionConfidence.MEDIUM,
+        score = 0.65,
+        reason = it.togo.app.domain.model.SuggestionReason.CONTEXT_MODIFIER,
+        exampleProducts = listOf("Piselli surgelati"),
+    )
+
+    private val suggestionScatola = it.togo.app.domain.model.CategorySuggestion(
+        level1Id = 3L,
+        level1Name = "Dispensa",
+        level2Id = 31L,
+        level2Name = "Conserve e piatti pronti",
+        level3Id = 311L,
+        level3Name = "Legumi in scatola e in vaso",
+        confidence = it.togo.app.domain.model.SuggestionConfidence.MEDIUM,
+        score = 0.55,
+        reason = it.togo.app.domain.model.SuggestionReason.CATALOG_PRODUCT_MATCH,
+        exampleProducts = listOf("Ceci in scatola"),
+    )
+
+    private val suggestionQuarta = it.togo.app.domain.model.CategorySuggestion(
+        level1Id = 4L,
+        level1Name = "Altri acquisti",
+        level2Id = 41L,
+        level2Name = "Beni da classificare",
+        level3Id = 454L,
+        level3Name = "Alimentari da classificare",
+        confidence = it.togo.app.domain.model.SuggestionConfidence.LOW,
+        score = 0.30,
+        reason = it.togo.app.domain.model.SuggestionReason.TAXONOMY_NAME_MATCH,
+        exampleProducts = emptyList(),
+    )
+
+    @Test
+    fun `vista compatta HIGH mostra card percorso esempi max 2 chip collassa dropdown e abilita Crea prodotto`() {
+        composeTestRule.setContent {
+            TogoTheme(darkTheme = false) {
+                NewProductForm(
+                    name = "fagiolini",
+                    taxonomy = richTaxonomy,
+                    level1Id = 1L,
+                    level2Id = 11L,
+                    level3Id = 111L,
+                    error = null,
+                    isSaving = false,
+                    isLevel3ProposalVisible = false,
+                    newLevel3Name = "",
+                    level3ProposalError = null,
+                    isCreatingLevel3 = false,
+                    onNameChange = {},
+                    onLevel1Select = {},
+                    onLevel2Select = {},
+                    onLevel3Select = {},
+                    onShowLevel3Proposal = {},
+                    onHideLevel3Proposal = {},
+                    onNewLevel3NameChange = {},
+                    onCreateLevel3 = {},
+                    onCancel = {},
+                    onCreate = {},
+                    categorySuggestions = listOf(
+                        suggestionLegumiFreschi,
+                        suggestionSurgelati,
+                        suggestionScatola,
+                        suggestionQuarta,
+                    ),
+                    topSuggestionConfidence = it.togo.app.domain.model.SuggestionConfidence.HIGH,
+                    suggestedCategoryExamples = listOf("Fave fresche", "Piselli freschi"),
+                    isCategoryEditorExpanded = false,
+                    onSimilarProductQueryChange = {},
+                    onParkUnclassifiedSelect = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Ortofrutta › Ortaggi freschi › Legumi freschi").assertExists()
+        composeTestRule.onNodeWithText("Esempi: Fave fresche, Piselli freschi").assertExists()
+        composeTestRule.onNodeWithText("Surgelati › Verdure e legumi").assertExists()
+        composeTestRule.onNodeWithText("Dispensa › Legumi in scatola e in vaso").assertExists()
+        // Massimo 2 chip alternative
+        composeTestRule.onNodeWithText("Altri acquisti › Alimentari da classificare").assertDoesNotExist()
+        // Dropdown collassati, Modifica categoria presente, Crea prodotto subito abilitato
+        composeTestRule.onNodeWithText("Livello 1 *").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Modifica categoria").assertExists()
+        composeTestRule.onNodeWithText("Verifica la proposta").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Crea prodotto").assertIsEnabled()
+    }
+
+    @Test
+    fun `vista compatta MEDIUM mostra nota discreta Verifica la proposta`() {
+        composeTestRule.setContent {
+            TogoTheme(darkTheme = false) {
+                NewProductForm(
+                    name = "fagiolini in scatola",
+                    taxonomy = richTaxonomy,
+                    level1Id = 3L,
+                    level2Id = 31L,
+                    level3Id = 311L,
+                    error = null,
+                    isSaving = false,
+                    isLevel3ProposalVisible = false,
+                    newLevel3Name = "",
+                    level3ProposalError = null,
+                    isCreatingLevel3 = false,
+                    onNameChange = {},
+                    onLevel1Select = {},
+                    onLevel2Select = {},
+                    onLevel3Select = {},
+                    onShowLevel3Proposal = {},
+                    onHideLevel3Proposal = {},
+                    onNewLevel3NameChange = {},
+                    onCreateLevel3 = {},
+                    onCancel = {},
+                    onCreate = {},
+                    categorySuggestions = listOf(suggestionScatola, suggestionLegumiFreschi),
+                    topSuggestionConfidence = it.togo.app.domain.model.SuggestionConfidence.MEDIUM,
+                    suggestedCategoryExamples = listOf("Ceci in scatola"),
+                    isCategoryEditorExpanded = false,
+                    onSimilarProductQueryChange = {},
+                    onParkUnclassifiedSelect = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Verifica la proposta").assertExists()
+        composeTestRule.onNodeWithText("Dispensa › Conserve e piatti pronti › Legumi in scatola e in vaso").assertExists()
+        composeTestRule.onNodeWithText("Crea prodotto").assertIsEnabled()
+    }
+
+    @Test
+    fun `confidenza LOW mostra Simile a Classifica dopo dropdown espansi e Crea prodotto disabilitato`() {
+        composeTestRule.setContent {
+            TogoTheme(darkTheme = false) {
+                NewProductForm(
+                    name = "xzqwert123",
+                    taxonomy = richTaxonomy,
+                    level1Id = null,
+                    level2Id = null,
+                    level3Id = null,
+                    error = null,
+                    isSaving = false,
+                    isLevel3ProposalVisible = false,
+                    newLevel3Name = "",
+                    level3ProposalError = null,
+                    isCreatingLevel3 = false,
+                    onNameChange = {},
+                    onLevel1Select = {},
+                    onLevel2Select = {},
+                    onLevel3Select = {},
+                    onShowLevel3Proposal = {},
+                    onHideLevel3Proposal = {},
+                    onNewLevel3NameChange = {},
+                    onCreateLevel3 = {},
+                    onCancel = {},
+                    onCreate = {},
+                    topSuggestionConfidence = it.togo.app.domain.model.SuggestionConfidence.LOW,
+                    isCategoryEditorExpanded = true,
+                    onSimilarProductQueryChange = {},
+                    onParkUnclassifiedSelect = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Simile a…").assertExists()
+        composeTestRule.onNodeWithText("Classifica dopo").assertExists()
+        composeTestRule.onNodeWithText("Alimentare").assertExists()
+        composeTestRule.onNodeWithText("Non alimentare").assertExists()
+        composeTestRule.onNodeWithText("Livello 1 *").assertExists()
+        composeTestRule.onNodeWithText("Livello 2 *").assertExists()
+        composeTestRule.onNodeWithText("Livello 3 *").assertExists()
+        composeTestRule.onNodeWithText("Crea prodotto").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `tap su chip alternativa Modifica categoria Classifica dopo e Simile a invocano i callback`() {
+        var chipSelected: it.togo.app.domain.model.CategorySuggestion? = null
+        var editorToggled = 0
+        var parkedFood: Boolean? = null
+        var similarSelected: it.togo.app.domain.model.CanonicalProduct? = null
+        val piselli = it.togo.app.domain.model.CanonicalProduct(
+            id = 10L,
+            name = "Piselli freschi",
+            level3Id = 111L,
+            level1Id = 1L,
+            level1Name = "Ortofrutta",
+            level2Id = 11L,
+            level2Name = "Ortaggi freschi",
+            level3Name = "Legumi freschi",
+        )
+
+        composeTestRule.setContent {
+            TogoTheme(darkTheme = true) {
+                NewProductForm(
+                    name = "fagiolini",
+                    taxonomy = richTaxonomy,
+                    level1Id = 1L,
+                    level2Id = 11L,
+                    level3Id = 111L,
+                    error = null,
+                    isSaving = false,
+                    isLevel3ProposalVisible = false,
+                    newLevel3Name = "",
+                    level3ProposalError = null,
+                    isCreatingLevel3 = false,
+                    onNameChange = {},
+                    onLevel1Select = {},
+                    onLevel2Select = {},
+                    onLevel3Select = {},
+                    onShowLevel3Proposal = {},
+                    onHideLevel3Proposal = {},
+                    onNewLevel3NameChange = {},
+                    onCreateLevel3 = {},
+                    onCancel = {},
+                    onCreate = {},
+                    categorySuggestions = listOf(suggestionLegumiFreschi, suggestionSurgelati),
+                    topSuggestionConfidence = it.togo.app.domain.model.SuggestionConfidence.HIGH,
+                    suggestedCategoryExamples = listOf("Fave fresche", "Piselli freschi"),
+                    selectedCategorySourceLabel = "Da: Piselli freschi",
+                    hasUserChosenCategory = true,
+                    isCategoryEditorExpanded = false,
+                    similarProductQuery = "piselli",
+                    similarProductResults = listOf(piselli),
+                    onAlternativeChipSelect = { chipSelected = it },
+                    onToggleCategoryEditor = { editorToggled++ },
+                    onSimilarProductQueryChange = {},
+                    onSimilarProductSelect = { similarSelected = it },
+                    onParkUnclassifiedSelect = { parkedFood = it },
+                )
+            }
+        }
+
+        // Badge "Da: Piselli freschi" visibile in dark mode
+        composeTestRule.onNodeWithText("Da: Piselli freschi").assertExists()
+
+        // Touch target >= 48dp e click su chip alternativa
+        composeTestRule.onNodeWithText("Surgelati › Verdure e legumi")
+            .performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(suggestionSurgelati, chipSelected)
+
+        // Click su risultato "Simile a…"
+        composeTestRule.onNodeWithContentDescription(
+            "Usa categoria di Piselli freschi: Ortofrutta › Ortaggi freschi › Legumi freschi"
+        )
+            .performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(piselli, similarSelected)
+
+        // Click su "Classifica dopo" -> Non alimentare
+        composeTestRule.onNodeWithContentDescription("Classifica dopo come Non alimentare")
+            .performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(false, parkedFood)
+
+        // Click su "Modifica categoria"
+        composeTestRule.onNodeWithText("Modifica categoria")
+            .performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(1, editorToggled)
+    }
+
+    @Test
+    fun `Modifica categoria espansa mostra dropdown precompilati e Proponi nuovo Livello 3`() {
+        composeTestRule.setContent {
+            TogoTheme(darkTheme = false) {
+                NewProductForm(
+                    name = "fagiolini",
+                    taxonomy = richTaxonomy,
+                    level1Id = 1L,
+                    level2Id = 11L,
+                    level3Id = 111L,
+                    error = null,
+                    isSaving = false,
+                    isLevel3ProposalVisible = false,
+                    newLevel3Name = "",
+                    level3ProposalError = null,
+                    isCreatingLevel3 = false,
+                    onNameChange = {},
+                    onLevel1Select = {},
+                    onLevel2Select = {},
+                    onLevel3Select = {},
+                    onShowLevel3Proposal = {},
+                    onHideLevel3Proposal = {},
+                    onNewLevel3NameChange = {},
+                    onCreateLevel3 = {},
+                    onCancel = {},
+                    onCreate = {},
+                    categorySuggestions = listOf(suggestionLegumiFreschi),
+                    topSuggestionConfidence = SuggestionConfidence.HIGH,
+                    suggestedCategoryExamples = listOf("Fave fresche", "Piselli freschi"),
+                    isCategoryEditorExpanded = true,
+                    onSimilarProductQueryChange = {},
+                    onParkUnclassifiedSelect = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Ortofrutta").assertExists()
+        composeTestRule.onNodeWithText("Ortaggi freschi").assertExists()
+        composeTestRule.onNodeWithText("Legumi freschi").assertExists()
+        composeTestRule.onNodeWithText("Proponi nuovo Livello 3").assertExists()
     }
 }

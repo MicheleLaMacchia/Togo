@@ -24,6 +24,7 @@ class DarkModeTokenUsageTest {
         "presentation/activelist/ShareSelectionDialog.kt",
         "presentation/voice/VoiceAssistantSheet.kt",
         "presentation/additem/AddItemBottomSheet.kt",
+        "presentation/additem/CompactCategorySelector.kt",
         "presentation/additem/DuplicateProductWarningDialog.kt",
         "presentation/additem/DuplicateLevel3WarningDialog.kt",
         "presentation/additem/NewProductForm.kt",

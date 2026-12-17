@@ -5,11 +5,17 @@ import androidx.lifecycle.viewModelScope
 import it.togo.app.domain.catalog.ProductNameNormalizer
 import it.togo.app.domain.category.AssignmentSource
 import it.togo.app.domain.category.CategoryAssignment
+import it.togo.app.domain.category.CategorySuggestionEngine
+import it.togo.app.domain.category.SemanticCategoryLexicon
 import it.togo.app.domain.model.CanonicalProduct
 import it.togo.app.domain.model.CatalogCategoryResult
+import it.togo.app.domain.model.CategorySuggestion
+import it.togo.app.domain.model.CategorySuggestionResult
 import it.togo.app.domain.model.ResolutionOption
 import it.togo.app.domain.model.ShoppingItem
 import it.togo.app.domain.model.StandardUnit
+import it.togo.app.domain.model.SuggestionConfidence
+import it.togo.app.domain.model.SuggestionReason
 import it.togo.app.domain.model.TaxonomyLevel
 import it.togo.app.domain.model.UserAttributeType
 import it.togo.app.domain.parser.ParsedCommand
@@ -30,6 +36,8 @@ import it.togo.app.domain.usecase.VoiceItemDraft
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -83,6 +91,8 @@ class AddItemViewModel(
             userAttributeRepository = userAttributeRepository,
             assignCanonicalCategoryUseCase = assignCategoryUseCase,
         ),
+    private val categorySuggestionEngine: CategorySuggestionEngine? = null,
+    private val initialSuggestedLevel3Id: Long? = null,
 ) : ViewModel() {
 
     // Flag per modalità edit - ora parte dello UI state
@@ -94,6 +104,10 @@ class AddItemViewModel(
      */
     private var pendingVoicePrefill: VoicePrefill? = null
     private var selectionExpression: String? = null
+    private var newProductSuggestionJob: Job? = null
+    private var similarProductSearchJob: Job? = null
+    private var level3ExamplesJob: Job? = null
+    private var hasUserToggledCategoryEditor: Boolean = false
 
     private val resolveVoiceProduct = ResolveVoiceProductUseCase(catalogRepository)
 
@@ -324,6 +338,8 @@ class AddItemViewModel(
     }
 
     private fun initializeVoiceNewProductHandoff(command: ParsedCommand?) {
+        cancelNewProductJobs()
+        hasUserToggledCategoryEditor = false
         val rawName = command?.productName?.trim().orEmpty()
         val prefillName = if (rawName.isNotEmpty()) {
             ProductNameNormalizer.capitalizeFirstWord(rawName)
@@ -343,6 +359,10 @@ class AddItemViewModel(
             condition = condition,
         )
 
+        val expectInitialAutoCategorization =
+            initialSuggestedLevel3Id != null ||
+                (categorySuggestionEngine != null && prefillName.isNotBlank())
+
         _uiState.update {
             it.copy(
                 searchQuery = prefillName,
@@ -359,11 +379,95 @@ class AddItemViewModel(
                 level3ProposalError = null,
                 duplicateLevel3Candidate = null,
                 isCreatingLevel3 = false,
+                categorySuggestions = emptyList(),
+                topSuggestionConfidence = SuggestionConfidence.LOW,
+                suggestedCategoryExamples = emptyList(),
+                selectedCategorySourceLabel = null,
+                isNewProductCategoryExpanded = !expectInitialAutoCategorization,
+                hasUserChosenNewProductCategory = false,
+                similarProductQuery = "",
+                similarProductResults = emptyList(),
+                isSearchingSimilarProducts = false,
                 quantityText = quantityText,
                 brand = brand,
                 variant = variant,
                 condition = condition,
             )
+        }
+
+        newProductSuggestionJob = viewModelScope.launch {
+            val levels = _uiState.value.taxonomy.ifEmpty {
+                runCatchingSuspend { catalogRepository.getTaxonomy().first() }.getOrDefault(emptyList())
+            }
+            val (foodPark, nonFoodPark) = resolveUnclassifiedSuggestions(levels)
+            _uiState.update {
+                if (!it.isNewProductFormVisible) it
+                else it.copy(
+                    taxonomy = levels.ifEmpty { it.taxonomy },
+                    unclassifiedFoodSuggestion = foodPark,
+                    unclassifiedNonFoodSuggestion = nonFoodPark,
+                )
+            }
+
+            if (initialSuggestedLevel3Id != null) {
+                val (l1, l2, l3) = resolveTaxonomyPath(initialSuggestedLevel3Id, levels)
+                if (l1 != null && l2 != null && l3 != null) {
+                    val examples = if (categorySuggestionEngine != null) {
+                        runCatchingSuspend {
+                            withContext(ioDispatcher) { categorySuggestionEngine.examplesForLevel3(l3) }
+                        }.getOrDefault(emptyList())
+                    } else {
+                        emptyList()
+                    }
+                    val suggestionResult = if (categorySuggestionEngine != null && prefillName.isNotBlank()) {
+                        runCatchingSuspend {
+                            withContext(ioDispatcher) { categorySuggestionEngine.suggest(prefillName) }
+                        }.getOrNull()
+                    } else {
+                        null
+                    }
+                    _uiState.update { state ->
+                        if (!state.isNewProductFormVisible || state.hasUserChosenNewProductCategory) {
+                            return@update state
+                        }
+                        state.copy(
+                            newProductLevel1Id = l1,
+                            newProductLevel2Id = l2,
+                            newProductLevel3Id = l3,
+                            suggestedCategoryExamples = examples,
+                            categorySuggestions = suggestionResult?.suggestions.orEmpty(),
+                            topSuggestionConfidence = suggestionResult?.topConfidence ?: SuggestionConfidence.HIGH,
+                            selectedCategorySourceLabel = null,
+                            hasUserChosenNewProductCategory = true,
+                            isNewProductCategoryExpanded = if (hasUserToggledCategoryEditor) {
+                                state.isNewProductCategoryExpanded
+                            } else {
+                                false
+                            },
+                        )
+                    }
+                    return@launch
+                }
+            }
+
+            if (categorySuggestionEngine != null && prefillName.isNotBlank()) {
+                val result = runCatchingSuspend {
+                    withContext(ioDispatcher) { categorySuggestionEngine.suggest(prefillName) }
+                }.getOrNull()
+                if (result != null) {
+                    applyAutoSuggestionResult(expectedQuery = prefillName, result = result)
+                } else {
+                    _uiState.update { state ->
+                        if (!state.isNewProductFormVisible || hasUserToggledCategoryEditor) state
+                        else state.copy(isNewProductCategoryExpanded = true)
+                    }
+                }
+            } else {
+                _uiState.update { state ->
+                    if (!state.isNewProductFormVisible || hasUserToggledCategoryEditor) state
+                    else state.copy(isNewProductCategoryExpanded = true)
+                }
+            }
         }
     }
 
@@ -490,6 +594,15 @@ class AddItemViewModel(
             is AddItemUiEvent.CreateNewLevel3 -> handleCreateNewLevel3()
             is AddItemUiEvent.ConfirmDuplicateLevel3 -> handleConfirmDuplicateLevel3()
             is AddItemUiEvent.DismissDuplicateLevel3Warning -> handleDismissDuplicateLevel3Warning()
+            is AddItemUiEvent.NewProductAlternativeChipSelected ->
+                handleNewProductAlternativeChipSelected(event.suggestion)
+            is AddItemUiEvent.ToggleNewProductCategoryEditor -> handleToggleNewProductCategoryEditor()
+            is AddItemUiEvent.SimilarProductQueryChanged ->
+                handleSimilarProductQueryChanged(event.query)
+            is AddItemUiEvent.SimilarProductSelected -> handleSimilarProductSelected(event.product)
+            is AddItemUiEvent.ClearSimilarProductSearch -> handleClearSimilarProductSearch()
+            is AddItemUiEvent.NewProductParkUnclassifiedSelected ->
+                handleNewProductParkUnclassifiedSelected(event.isFood)
             is AddItemUiEvent.ShowCategoryCorrection -> handleShowCategoryCorrection()
             is AddItemUiEvent.HideCategoryCorrection -> handleHideCategoryCorrection()
             is AddItemUiEvent.CategoryCorrectionLevel1Selected ->
@@ -705,10 +818,13 @@ class AddItemViewModel(
         return resolved.ifEmpty { listOf(StandardUnit.PIECE) }
     }
 
-    // ---- Story 7.1: creazione prodotto canonico user-defined ----
+    // ---- Story 7.1 + Story 2: creazione prodotto canonico user-defined ----
 
     private fun handleShowNewProductForm() {
+        cancelNewProductJobs()
+        hasUserToggledCategoryEditor = false
         val prefill = _uiState.value.searchQuery.trim()
+        val expectAutoSuggestion = categorySuggestionEngine != null && prefill.isNotBlank()
         _uiState.update {
             it.copy(
                 isNewProductFormVisible = true,
@@ -724,21 +840,61 @@ class AddItemViewModel(
                 level3ProposalError = null,
                 duplicateLevel3Candidate = null,
                 isCreatingLevel3 = false,
+                categorySuggestions = emptyList(),
+                topSuggestionConfidence = SuggestionConfidence.LOW,
+                suggestedCategoryExamples = emptyList(),
+                selectedCategorySourceLabel = null,
+                isNewProductCategoryExpanded = !expectAutoSuggestion,
+                hasUserChosenNewProductCategory = false,
+                similarProductQuery = "",
+                similarProductResults = emptyList(),
+                isSearchingSimilarProducts = false,
+                unclassifiedFoodSuggestion = null,
+                unclassifiedNonFoodSuggestion = null,
             )
         }
-        viewModelScope.launch {
-            try {
-                val levels = catalogRepository.getTaxonomy().first()
-                _uiState.update { it.copy(taxonomy = levels) }
+        newProductSuggestionJob = viewModelScope.launch {
+            val levels = try {
+                catalogRepository.getTaxonomy().first()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(newProductError = "Errore durante il caricamento delle categorie")
+                    it.copy(
+                        newProductError = "Errore durante il caricamento delle categorie",
+                        isNewProductCategoryExpanded = true,
+                    )
+                }
+                return@launch
+            }
+            val (foodPark, nonFoodPark) = resolveUnclassifiedSuggestions(levels)
+            _uiState.update { state ->
+                if (!state.isNewProductFormVisible) state
+                else state.copy(
+                    taxonomy = levels,
+                    unclassifiedFoodSuggestion = foodPark,
+                    unclassifiedNonFoodSuggestion = nonFoodPark,
+                )
+            }
+            if (expectAutoSuggestion) {
+                val result = runCatchingSuspend {
+                    withContext(ioDispatcher) { categorySuggestionEngine!!.suggest(prefill) }
+                }.getOrNull()
+                if (result != null) {
+                    applyAutoSuggestionResult(expectedQuery = prefill, result = result)
+                } else {
+                    _uiState.update { state ->
+                        if (!state.isNewProductFormVisible || hasUserToggledCategoryEditor) state
+                        else state.copy(isNewProductCategoryExpanded = true)
+                    }
                 }
             }
         }
     }
 
     private fun handleHideNewProductForm() {
+        cancelNewProductJobs()
+        hasUserToggledCategoryEditor = false
         _uiState.update {
             it.copy(
                 isNewProductFormVisible = false,
@@ -750,18 +906,68 @@ class AddItemViewModel(
                 level3ProposalError = null,
                 duplicateLevel3Candidate = null,
                 isCreatingLevel3 = false,
+                categorySuggestions = emptyList(),
+                topSuggestionConfidence = SuggestionConfidence.LOW,
+                suggestedCategoryExamples = emptyList(),
+                selectedCategorySourceLabel = null,
+                isNewProductCategoryExpanded = true,
+                hasUserChosenNewProductCategory = false,
+                similarProductQuery = "",
+                similarProductResults = emptyList(),
+                isSearchingSimilarProducts = false,
+                unclassifiedFoodSuggestion = null,
+                unclassifiedNonFoodSuggestion = null,
             )
         }
     }
 
     private fun handleNewProductNameChanged(name: String) {
         _uiState.update { it.copy(newProductName = name, newProductError = null) }
+        val state = _uiState.value
+        if (!state.isNewProductFormVisible || categorySuggestionEngine == null) return
+        if (state.hasUserChosenNewProductCategory) return
+
+        newProductSuggestionJob?.cancel()
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) {
+            _uiState.update { current ->
+                if (current.hasUserChosenNewProductCategory) {
+                    current
+                } else {
+                    current.copy(
+                        categorySuggestions = emptyList(),
+                        topSuggestionConfidence = SuggestionConfidence.LOW,
+                        suggestedCategoryExamples = emptyList(),
+                        newProductLevel1Id = null,
+                        newProductLevel2Id = null,
+                        newProductLevel3Id = null,
+                        selectedCategorySourceLabel = null,
+                        isNewProductCategoryExpanded = if (hasUserToggledCategoryEditor) {
+                            current.isNewProductCategoryExpanded
+                        } else {
+                            true
+                        },
+                    )
+                }
+            }
+            return
+        }
+
+        newProductSuggestionJob = viewModelScope.launch {
+            delay(SUGGESTION_DEBOUNCE_MS)
+            val result = runCatchingSuspend {
+                withContext(ioDispatcher) { categorySuggestionEngine.suggest(trimmed) }
+            }.getOrNull() ?: return@launch
+            applyAutoSuggestionResult(expectedQuery = name, result = result)
+        }
     }
 
     private fun handleNewProductLevel1Selected(level1Id: Long) {
         // La UI disabilita i dropdown durante le creazioni; la guardia evita
         // che un evento programmatico azzeri `isCreatingLevel3` a metà scrittura.
         if (_uiState.value.isCreatingLevel3 || _uiState.value.isCreatingProduct) return
+        newProductSuggestionJob?.cancel()
+        level3ExamplesJob?.cancel()
         _uiState.update {
             it.copy(
                 newProductLevel1Id = level1Id,
@@ -773,6 +979,10 @@ class AddItemViewModel(
                 level3ProposalError = null,
                 duplicateLevel3Candidate = null,
                 isCreatingLevel3 = false,
+                hasUserChosenNewProductCategory = true,
+                selectedCategorySourceLabel = null,
+                suggestedCategoryExamples = emptyList(),
+                isNewProductCategoryExpanded = true,
             )
         }
     }
@@ -781,6 +991,8 @@ class AddItemViewModel(
         // Vedi `handleNewProductLevel1Selected`: non azzerare le guardie di
         // creazione mentre una scrittura è in corso.
         if (_uiState.value.isCreatingLevel3 || _uiState.value.isCreatingProduct) return
+        newProductSuggestionJob?.cancel()
+        level3ExamplesJob?.cancel()
         _uiState.update {
             it.copy(
                 newProductLevel2Id = level2Id,
@@ -791,12 +1003,18 @@ class AddItemViewModel(
                 level3ProposalError = null,
                 duplicateLevel3Candidate = null,
                 isCreatingLevel3 = false,
+                hasUserChosenNewProductCategory = true,
+                selectedCategorySourceLabel = null,
+                suggestedCategoryExamples = emptyList(),
+                isNewProductCategoryExpanded = true,
             )
         }
     }
 
     private fun handleNewProductLevel3Selected(level3Id: Long) {
         if (_uiState.value.isCreatingLevel3 || _uiState.value.isCreatingProduct) return
+        newProductSuggestionJob?.cancel()
+        level3ExamplesJob?.cancel()
         _uiState.update {
             it.copy(
                 newProductLevel3Id = level3Id,
@@ -805,9 +1023,399 @@ class AddItemViewModel(
                 newLevel3Name = "",
                 level3ProposalError = null,
                 duplicateLevel3Candidate = null,
+                hasUserChosenNewProductCategory = true,
+                selectedCategorySourceLabel = null,
+                suggestedCategoryExamples = emptyList(),
+            )
+        }
+        loadExamplesForLevel3(level3Id)
+    }
+
+    private fun handleNewProductAlternativeChipSelected(suggestion: CategorySuggestion) {
+        if (_uiState.value.isCreatingLevel3 || _uiState.value.isCreatingProduct) return
+        newProductSuggestionJob?.cancel()
+        level3ExamplesJob?.cancel()
+        val (taxL1, taxL2, taxL3) = resolveTaxonomyPath(suggestion.level3Id, _uiState.value.taxonomy)
+        val resolvedL3 = taxL3 ?: suggestion.level3Id
+        _uiState.update {
+            it.copy(
+                newProductLevel1Id = taxL1 ?: suggestion.level1Id,
+                newProductLevel2Id = taxL2 ?: suggestion.level2Id,
+                newProductLevel3Id = resolvedL3,
+                suggestedCategoryExamples = suggestion.exampleProducts,
+                selectedCategorySourceLabel = null,
+                hasUserChosenNewProductCategory = true,
+                newProductError = null,
+                isLevel3ProposalVisible = false,
+                newLevel3Name = "",
+                level3ProposalError = null,
+                duplicateLevel3Candidate = null,
+            )
+        }
+        if (suggestion.exampleProducts.isEmpty()) {
+            loadExamplesForLevel3(resolvedL3)
+        }
+    }
+
+    private fun handleToggleNewProductCategoryEditor() {
+        hasUserToggledCategoryEditor = true
+        _uiState.update { it.copy(isNewProductCategoryExpanded = !it.isNewProductCategoryExpanded) }
+    }
+
+    private fun handleSimilarProductQueryChanged(query: String) {
+        _uiState.update { it.copy(similarProductQuery = query) }
+        similarProductSearchJob?.cancel()
+        val trimmed = query.trim()
+        if (trimmed.length < 2) {
+            _uiState.update {
+                it.copy(similarProductResults = emptyList(), isSearchingSimilarProducts = false)
+            }
+            return
+        }
+        _uiState.update { it.copy(isSearchingSimilarProducts = true) }
+        similarProductSearchJob = viewModelScope.launch {
+            delay(SUGGESTION_DEBOUNCE_MS)
+            val results = runCatchingSuspend {
+                withContext(ioDispatcher) {
+                    categorySuggestionEngine?.searchSimilarProducts(trimmed)
+                        ?: sortProductsByRelevance(
+                            catalogRepository.search(trimmed).first(),
+                            trimmed,
+                        ).take(CategorySuggestionEngine.DEFAULT_SIMILAR_LIMIT)
+                }
+            }.getOrDefault(emptyList())
+            _uiState.update { state ->
+                if (!state.isNewProductFormVisible || state.similarProductQuery != query) {
+                    return@update state
+                }
+                state.copy(
+                    similarProductResults = results,
+                    isSearchingSimilarProducts = false,
+                )
+            }
+        }
+    }
+
+    private fun handleSimilarProductSelected(product: CanonicalProduct) {
+        if (_uiState.value.isCreatingLevel3 || _uiState.value.isCreatingProduct) return
+        newProductSuggestionJob?.cancel()
+        similarProductSearchJob?.cancel()
+        level3ExamplesJob?.cancel()
+
+        val (taxL1, taxL2, taxL3) = resolveTaxonomyPath(product.level3Id, _uiState.value.taxonomy)
+        val resolvedL1 = taxL1 ?: product.level1Id
+        val resolvedL2 = taxL2 ?: product.level2Id
+        val resolvedL3 = taxL3 ?: product.level3Id
+        val pathReady = resolvedL1 != null && resolvedL2 != null
+
+        _uiState.update {
+            it.copy(
+                newProductLevel1Id = resolvedL1,
+                newProductLevel2Id = resolvedL2,
+                newProductLevel3Id = resolvedL3,
+                suggestedCategoryExamples = emptyList(),
+                selectedCategorySourceLabel = "Da: ${product.name}",
+                hasUserChosenNewProductCategory = true,
+                isNewProductCategoryExpanded = if (pathReady) false else it.isNewProductCategoryExpanded,
+                similarProductQuery = "",
+                similarProductResults = emptyList(),
+                isSearchingSimilarProducts = false,
+                newProductError = null,
+                isLevel3ProposalVisible = false,
+                newLevel3Name = "",
+                level3ProposalError = null,
+                duplicateLevel3Candidate = null,
+            )
+        }
+
+        level3ExamplesJob = viewModelScope.launch {
+            if (categorySuggestionEngine != null) {
+                val fromEngine = runCatchingSuspend {
+                    withContext(ioDispatcher) { categorySuggestionEngine.suggestFromProduct(product) }
+                }.getOrNull()
+                if (fromEngine != null) {
+                    _uiState.update { state ->
+                        if (!state.isNewProductFormVisible || state.newProductLevel3Id != product.level3Id) {
+                            return@update state
+                        }
+                        state.copy(
+                            newProductLevel1Id = state.newProductLevel1Id ?: fromEngine.level1Id,
+                            newProductLevel2Id = state.newProductLevel2Id ?: fromEngine.level2Id,
+                            newProductLevel3Id = fromEngine.level3Id,
+                            suggestedCategoryExamples = fromEngine.exampleProducts,
+                            isNewProductCategoryExpanded = false,
+                        )
+                    }
+                    return@launch
+                }
+            }
+
+            val levels = _uiState.value.taxonomy.ifEmpty {
+                runCatchingSuspend { catalogRepository.getTaxonomy().first() }.getOrDefault(emptyList())
+            }
+            val (fallbackL1, fallbackL2, fallbackL3) = resolveTaxonomyPath(product.level3Id, levels)
+            val finalL3 = fallbackL3 ?: resolvedL3
+            val examples = if (categorySuggestionEngine != null) {
+                runCatchingSuspend {
+                    withContext(ioDispatcher) { categorySuggestionEngine.examplesForLevel3(finalL3) }
+                }.getOrDefault(emptyList())
+            } else {
+                runCatchingSuspend {
+                    withContext(ioDispatcher) {
+                        catalogRepository.getAllProducts()
+                            .asSequence()
+                            .filter { it.level3Id == finalL3 && it.id != product.id }
+                            .map { it.name }
+                            .distinct()
+                            .take(CategorySuggestionEngine.MAX_EXAMPLES)
+                            .toList()
+                    }
+                }.getOrDefault(emptyList())
+            }
+            _uiState.update { state ->
+                if (!state.isNewProductFormVisible || state.newProductLevel3Id != product.level3Id) {
+                    return@update state
+                }
+                state.copy(
+                    taxonomy = levels.ifEmpty { state.taxonomy },
+                    newProductLevel1Id = state.newProductLevel1Id ?: fallbackL1,
+                    newProductLevel2Id = state.newProductLevel2Id ?: fallbackL2,
+                    suggestedCategoryExamples = examples,
+                    isNewProductCategoryExpanded = if ((state.newProductLevel1Id ?: fallbackL1) != null &&
+                        (state.newProductLevel2Id ?: fallbackL2) != null
+                    ) {
+                        false
+                    } else {
+                        state.isNewProductCategoryExpanded
+                    },
+                )
+            }
+        }
+    }
+
+    private fun handleClearSimilarProductSearch() {
+        similarProductSearchJob?.cancel()
+        _uiState.update {
+            it.copy(
+                similarProductQuery = "",
+                similarProductResults = emptyList(),
+                isSearchingSimilarProducts = false,
             )
         }
     }
+
+    private fun handleNewProductParkUnclassifiedSelected(isFood: Boolean) {
+        if (_uiState.value.isCreatingLevel3 || _uiState.value.isCreatingProduct) return
+        newProductSuggestionJob?.cancel()
+        level3ExamplesJob?.cancel()
+
+        val state = _uiState.value
+        val cached = if (isFood) state.unclassifiedFoodSuggestion else state.unclassifiedNonFoodSuggestion
+        val direct = cached ?: findUnclassifiedSuggestionFromTaxonomy(isFood, state.taxonomy)
+        if (direct != null) {
+            applyUnclassifiedParkSelection(direct)
+            return
+        }
+
+        level3ExamplesJob = viewModelScope.launch {
+            val levels = _uiState.value.taxonomy.ifEmpty {
+                runCatchingSuspend { catalogRepository.getTaxonomy().first() }.getOrDefault(emptyList())
+            }
+            val resolved = if (categorySuggestionEngine != null) {
+                runCatchingSuspend {
+                    withContext(ioDispatcher) { categorySuggestionEngine.resolveUnclassifiedSuggestion(isFood) }
+                }.getOrNull()
+            } else {
+                null
+            } ?: findUnclassifiedSuggestionFromTaxonomy(isFood, levels)
+
+            if (resolved != null && _uiState.value.isNewProductFormVisible) {
+                _uiState.update { it.copy(taxonomy = levels.ifEmpty { it.taxonomy }) }
+                applyUnclassifiedParkSelection(resolved)
+            }
+        }
+    }
+
+    private fun applyUnclassifiedParkSelection(suggestion: CategorySuggestion) {
+        val (taxL1, taxL2, taxL3) = resolveTaxonomyPath(suggestion.level3Id, _uiState.value.taxonomy)
+        _uiState.update {
+            if (!it.isNewProductFormVisible) return@update it
+            it.copy(
+                newProductLevel1Id = taxL1 ?: suggestion.level1Id,
+                newProductLevel2Id = taxL2 ?: suggestion.level2Id,
+                newProductLevel3Id = taxL3 ?: suggestion.level3Id,
+                suggestedCategoryExamples = suggestion.exampleProducts,
+                selectedCategorySourceLabel = "Classifica dopo",
+                hasUserChosenNewProductCategory = true,
+                isNewProductCategoryExpanded = false,
+                newProductError = null,
+                isLevel3ProposalVisible = false,
+                newLevel3Name = "",
+                level3ProposalError = null,
+                duplicateLevel3Candidate = null,
+            )
+        }
+    }
+
+    private fun applyAutoSuggestionResult(
+        expectedQuery: String,
+        result: CategorySuggestionResult,
+    ) {
+        _uiState.update { state ->
+            if (!state.isNewProductFormVisible ||
+                state.hasUserChosenNewProductCategory ||
+                state.newProductName.trim() != expectedQuery.trim()
+            ) {
+                return@update state
+            }
+            val top = result.suggestions.firstOrNull()
+            val hasProposal = top != null && result.topConfidence != SuggestionConfidence.LOW
+            if (hasProposal) {
+                val (taxL1, taxL2, taxL3) = resolveTaxonomyPath(top!!.level3Id, state.taxonomy)
+                state.copy(
+                    categorySuggestions = result.suggestions,
+                    topSuggestionConfidence = result.topConfidence,
+                    suggestedCategoryExamples = top.exampleProducts,
+                    newProductLevel1Id = taxL1 ?: top.level1Id,
+                    newProductLevel2Id = taxL2 ?: top.level2Id,
+                    newProductLevel3Id = taxL3 ?: top.level3Id,
+                    selectedCategorySourceLabel = null,
+                    newProductError = null,
+                    isLevel3ProposalVisible = false,
+                    newLevel3Name = "",
+                    level3ProposalError = null,
+                    duplicateLevel3Candidate = null,
+                    isNewProductCategoryExpanded = if (hasUserToggledCategoryEditor) {
+                        state.isNewProductCategoryExpanded
+                    } else {
+                        false
+                    },
+                )
+            } else {
+                state.copy(
+                    categorySuggestions = result.suggestions,
+                    topSuggestionConfidence = SuggestionConfidence.LOW,
+                    suggestedCategoryExamples = emptyList(),
+                    newProductLevel1Id = null,
+                    newProductLevel2Id = null,
+                    newProductLevel3Id = null,
+                    selectedCategorySourceLabel = null,
+                    isLevel3ProposalVisible = false,
+                    newLevel3Name = "",
+                    level3ProposalError = null,
+                    duplicateLevel3Candidate = null,
+                    isNewProductCategoryExpanded = if (hasUserToggledCategoryEditor) {
+                        state.isNewProductCategoryExpanded
+                    } else {
+                        true
+                    },
+                )
+            }
+        }
+    }
+
+    private fun loadExamplesForLevel3(level3Id: Long) {
+        if (categorySuggestionEngine == null) return
+        level3ExamplesJob = viewModelScope.launch {
+            val examples = runCatchingSuspend {
+                withContext(ioDispatcher) { categorySuggestionEngine.examplesForLevel3(level3Id) }
+            }.getOrDefault(emptyList())
+            _uiState.update { state ->
+                if (!state.isNewProductFormVisible || state.newProductLevel3Id != level3Id) {
+                    return@update state
+                }
+                state.copy(suggestedCategoryExamples = examples)
+            }
+        }
+    }
+
+    private suspend fun resolveUnclassifiedSuggestions(
+        taxonomy: List<TaxonomyLevel>,
+    ): Pair<CategorySuggestion?, CategorySuggestion?> {
+        val food = if (categorySuggestionEngine != null) {
+            runCatchingSuspend {
+                withContext(ioDispatcher) { categorySuggestionEngine.resolveUnclassifiedSuggestion(isFood = true) }
+            }.getOrNull()
+        } else {
+            null
+        } ?: findUnclassifiedSuggestionFromTaxonomy(isFood = true, taxonomy = taxonomy)
+
+        val nonFood = if (categorySuggestionEngine != null) {
+            runCatchingSuspend {
+                withContext(ioDispatcher) { categorySuggestionEngine.resolveUnclassifiedSuggestion(isFood = false) }
+            }.getOrNull()
+        } else {
+            null
+        } ?: findUnclassifiedSuggestionFromTaxonomy(isFood = false, taxonomy = taxonomy)
+
+        return food to nonFood
+    }
+
+    private fun findUnclassifiedSuggestionFromTaxonomy(
+        isFood: Boolean,
+        taxonomy: List<TaxonomyLevel>,
+    ): CategorySuggestion? {
+        val targetName = if (isFood) {
+            SemanticCategoryLexicon.FOOD_UNCLASSIFIED_LEVEL3_NAME
+        } else {
+            SemanticCategoryLexicon.NON_FOOD_UNCLASSIFIED_LEVEL3_NAME
+        }
+        val level3 = taxonomy.filterIsInstance<TaxonomyLevel.Level3>()
+            .firstOrNull { it.name.equals(targetName, ignoreCase = true) }
+            ?: return null
+        val level2 = taxonomy.filterIsInstance<TaxonomyLevel.Level2>()
+            .firstOrNull { it.id == level3.level2Id }
+            ?: return null
+        val level1 = taxonomy.filterIsInstance<TaxonomyLevel.Level1>()
+            .firstOrNull { it.id == level2.level1Id }
+            ?: return null
+        return CategorySuggestion(
+            level1Id = level1.id,
+            level1Name = level1.name,
+            level2Id = level2.id,
+            level2Name = level2.name,
+            level3Id = level3.id,
+            level3Name = level3.name,
+            confidence = SuggestionConfidence.HIGH,
+            score = 1.0,
+            reason = SuggestionReason.TAXONOMY_NAME_MATCH,
+            exampleProducts = emptyList(),
+        )
+    }
+
+    private fun resolveTaxonomyPath(
+        level3Id: Long,
+        taxonomy: List<TaxonomyLevel>,
+    ): Triple<Long?, Long?, Long?> {
+        val level3 = taxonomy.filterIsInstance<TaxonomyLevel.Level3>()
+            .firstOrNull { it.id == level3Id }
+            ?: return Triple(null, null, null)
+        val level2 = taxonomy.filterIsInstance<TaxonomyLevel.Level2>()
+            .firstOrNull { it.id == level3.level2Id }
+        val level1 = level2?.let { l2 ->
+            taxonomy.filterIsInstance<TaxonomyLevel.Level1>()
+                .firstOrNull { it.id == l2.level1Id }
+        }
+        return Triple(level1?.id, level2?.id, level3.id)
+    }
+
+    private fun cancelNewProductJobs() {
+        newProductSuggestionJob?.cancel()
+        newProductSuggestionJob = null
+        similarProductSearchJob?.cancel()
+        similarProductSearchJob = null
+        level3ExamplesJob?.cancel()
+        level3ExamplesJob = null
+    }
+
+    private suspend fun <T> runCatchingSuspend(block: suspend () -> T): Result<T> =
+        try {
+            Result.success(block())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
 
     private fun handleCreateNewProduct() {
         val state = _uiState.value
@@ -887,6 +1495,8 @@ class AddItemViewModel(
     private fun handleCreateProductResult(result: CreateProductResult) {
         when (result) {
             is CreateProductResult.Created -> {
+                cancelNewProductJobs()
+                hasUserToggledCategoryEditor = false
                 _uiState.update {
                     it.copy(
                         isNewProductFormVisible = false,
@@ -902,6 +1512,17 @@ class AddItemViewModel(
                         level3ProposalError = null,
                         duplicateLevel3Candidate = null,
                         isCreatingLevel3 = false,
+                        categorySuggestions = emptyList(),
+                        topSuggestionConfidence = SuggestionConfidence.LOW,
+                        suggestedCategoryExamples = emptyList(),
+                        selectedCategorySourceLabel = null,
+                        isNewProductCategoryExpanded = true,
+                        hasUserChosenNewProductCategory = false,
+                        similarProductQuery = "",
+                        similarProductResults = emptyList(),
+                        isSearchingSimilarProducts = false,
+                        unclassifiedFoodSuggestion = null,
+                        unclassifiedNonFoodSuggestion = null,
                     )
                 }
                 // Riuso: porta allo step 2 e applica le unità della categoria.
@@ -1058,6 +1679,8 @@ class AddItemViewModel(
                     _uiState.update { it.copy(isCreatingLevel3 = false) }
                     return
                 }
+                newProductSuggestionJob?.cancel()
+                level3ExamplesJob?.cancel()
                 _uiState.update {
                     it.copy(
                         taxonomy = it.taxonomy + result.level3,
@@ -1067,6 +1690,9 @@ class AddItemViewModel(
                         level3ProposalError = null,
                         duplicateLevel3Candidate = null,
                         isCreatingLevel3 = false,
+                        hasUserChosenNewProductCategory = true,
+                        selectedCategorySourceLabel = null,
+                        suggestedCategoryExamples = emptyList(),
                     )
                 }
             }
@@ -1612,6 +2238,8 @@ class AddItemViewModel(
     }
 
     private fun handleReset() {
+        cancelNewProductJobs()
+        hasUserToggledCategoryEditor = false
         if (isEditMode) {
             // In edit mode, reset to original values or clear
             initializeEditMode()
@@ -1663,18 +2291,22 @@ class AddItemViewModel(
 
     /** Factory per modalità INSERT */
     companion object {
+        private const val SUGGESTION_DEBOUNCE_MS = 220L
+
         fun forInsert(
             catalogRepository: CatalogRepository,
             shoppingRepository: ShoppingListRepository,
             createProductUseCase: CreateCanonicalProductUseCase,
             createLevel3UseCase: CreateUserLevel3UseCase,
             correctCategoryUseCase: CorrectCategoryUseCase? = null,
+            categorySuggestionEngine: CategorySuggestionEngine? = null,
         ): AddItemViewModel = AddItemViewModel(
             catalogRepository = catalogRepository,
             shoppingRepository = shoppingRepository,
             createProductUseCase = createProductUseCase,
             createLevel3UseCase = createLevel3UseCase,
             correctCategoryUseCase = correctCategoryUseCase,
+            categorySuggestionEngine = categorySuggestionEngine,
         )
 
         /** Factory per modalità EDIT */
@@ -1685,6 +2317,7 @@ class AddItemViewModel(
             createLevel3UseCase: CreateUserLevel3UseCase,
             item: ShoppingItem,
             correctCategoryUseCase: CorrectCategoryUseCase? = null,
+            categorySuggestionEngine: CategorySuggestionEngine? = null,
         ): AddItemViewModel = AddItemViewModel(
             catalogRepository = catalogRepository,
             shoppingRepository = shoppingRepository,
@@ -1692,6 +2325,7 @@ class AddItemViewModel(
             createLevel3UseCase = createLevel3UseCase,
             correctCategoryUseCase = correctCategoryUseCase,
             editItem = item,
+            categorySuggestionEngine = categorySuggestionEngine,
         )
     }
 }

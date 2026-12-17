@@ -728,22 +728,38 @@ class EndToEndRegressionTest {
             composeRule.onNodeWithText("Non trovi il prodotto? Aggiungilo al catalogo").performClick()
 
             composeRule.waitForText("Nuovo prodotto")
+            composeRule.waitForCondition {
+                composeRule.onAllNodesWithText("Modifica categoria").fetchSemanticsNodes().isNotEmpty() ||
+                    composeRule.onAllNodesWithText("Livello 1 *").fetchSemanticsNodes().isNotEmpty()
+            }
+            if (composeRule.onAllNodesWithText("Livello 1 *").fetchSemanticsNodes().isEmpty()) {
+                composeRule.onNodeWithText("Modifica categoria").performScrollTo().performClick()
+            }
+            composeRule.waitForText("Livello 1 *")
             // Seleziona Livello 1 -> Dispensa
-            composeRule.onNodeWithText("Livello 1 *").performClick()
-            composeRule.waitForText("Dispensa")
-            composeRule.onNodeWithText("Dispensa").performClick()
+            val dispensaBefore = composeRule.onAllNodesWithText("Dispensa").fetchSemanticsNodes().size
+            composeRule.onNodeWithText("Livello 1 *").performScrollTo().performClick()
+            composeRule.waitForCondition {
+                composeRule.onAllNodesWithText("Dispensa").fetchSemanticsNodes().size > dispensaBefore ||
+                    (dispensaBefore == 0 && composeRule.onAllNodesWithText("Dispensa").fetchSemanticsNodes().isNotEmpty())
+            }
+            composeRule.onAllNodesWithText("Dispensa").onLast().performClick()
             // Seleziona Livello 2 -> Pasta, riso e cereali
-            composeRule.onNodeWithText("Livello 2 *").performClick()
-            composeRule.waitForText("Pasta, riso e cereali")
-            composeRule.onNodeWithText("Pasta, riso e cereali").performClick()
+            val pastaBefore = composeRule.onAllNodesWithText("Pasta, riso e cereali").fetchSemanticsNodes().size
+            composeRule.onNodeWithText("Livello 2 *").performScrollTo().performClick()
+            composeRule.waitForCondition {
+                composeRule.onAllNodesWithText("Pasta, riso e cereali").fetchSemanticsNodes().size > pastaBefore ||
+                    (pastaBefore == 0 && composeRule.onAllNodesWithText("Pasta, riso e cereali").fetchSemanticsNodes().isNotEmpty())
+            }
+            composeRule.onAllNodesWithText("Pasta, riso e cereali").onLast().performClick()
             // Proponi nuovo Livello 3 -> "Cereali esotici"
-            composeRule.onNodeWithText("Proponi nuovo Livello 3").performClick()
+            composeRule.onNodeWithText("Proponi nuovo Livello 3").performScrollTo().performClick()
             composeRule.waitForText("Nome nuovo Livello 3 *")
-            composeRule.onNodeWithText("Nome nuovo Livello 3 *").performTextInput("Cereali esotici")
-            composeRule.onNodeWithText("Crea Livello 3").performClick()
+            composeRule.onNodeWithText("Nome nuovo Livello 3 *").performScrollTo().performTextInput("Cereali esotici")
+            composeRule.onNodeWithText("Crea Livello 3").performScrollTo().performClick()
             composeRule.waitForText("Proponi nuovo Livello 3")
 
-            composeRule.onNodeWithText("Crea prodotto").performClick()
+            composeRule.onNodeWithText("Crea prodotto").performScrollTo().performClick()
             // Passa automaticamente allo step 2
             composeRule.waitForText("Quantità e unità")
             composeRule.onNode(hasSetTextAction()).performTextInput("2")

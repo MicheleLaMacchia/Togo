@@ -1,5 +1,6 @@
 package it.togo.app.di
 
+import it.togo.app.domain.category.CategorySuggestionEngine
 import it.togo.app.domain.repository.LearnedRulesRepository
 import it.togo.app.domain.repository.ShoppingListRepository
 import it.togo.app.domain.repository.CatalogRepository
@@ -62,6 +63,7 @@ val presentationModule: Module = module {
         correctCategoryUseCase = get<CorrectCategoryUseCase>(),
         userAttributeRepository = get<UserAttributeRepository>(),
         assignCategoryUseCase = get<AssignCanonicalCategoryUseCase>(),
+        categorySuggestionEngine = getOrNull<CategorySuggestionEngine>(),
     ) }
 
     // Impostazioni - "I miei dati" (prodotti, marche, varianti)
