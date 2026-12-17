@@ -106,7 +106,7 @@ Ogni candidato `level3Id` accumula punteggio dai seguenti segnali (punteggio com
 | `"fagiolini surgelati"` | `Surgelati › Frutta e verdura surgelate › Verdure e legumi` | `HIGH` |
 | `"fagiolini in scatola"` | `Dispensa › Conserve e piatti pronti › Legumi in scatola e in vaso` | `MEDIUM` |
 | `"pesto di pistacchio"` | `Dispensa › Oli, condimenti e salse › Sughi, pesti e salse da cucina` | `HIGH` |
-| `"burrata di bufala"` | `Latte, uova e gastronomia › Formaggi › Ricotta e altri formaggi freschi` | `HIGH` |
-| `"detersivo piatti al limone"` | `Pulizia e consumabili casa › Piatti e lavastoviglie › ...` (non Ortofrutta!) | `HIGH` |
+| `"burrata di bufala"` | `Latte, uova e gastronomia › Formaggi › Mozzarella, burrata e fiordilatte` | `HIGH` |
+| `"detersivo piatti al limone"` | `Pulizia e consumabili casa › Piatti e lavastoviglie › Detersivi per piatti a mano` (non Ortofrutta!) | `HIGH` |
 | `"fagiolini"` + hint `"surgelati"` | `Surgelati › Frutta e verdura surgelate › Verdure e legumi` | `HIGH` |
 | `"xzqwert123"` (stringa senza senso) | Nessuna proposta forzata | `LOW` |

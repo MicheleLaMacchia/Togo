@@ -115,6 +115,59 @@ class SqliteCatalogRepository private constructor(
 
     override fun getTaxonomy(): Flow<List<TaxonomyLevel>> = flow { emit(taxonomy) }
 
+    override suspend fun getAllProducts(): List<CanonicalProduct> = withContext(Dispatchers.IO) {
+        synchronized(connection) {
+            val sql = """
+                SELECT cp.id, cp.name, cp.level3_id, cp.is_user_defined,
+                       t3.name AS level3Name,
+                       t2.id AS level2Id, t2.name AS level2Name,
+                       t1.id AS level1Id, t1.name AS level1Name
+                FROM CANONICAL_PRODUCT cp
+                LEFT JOIN TAXONOMY_LEVEL_3 t3 ON cp.level3_id = t3.id
+                LEFT JOIN TAXONOMY_LEVEL_2 t2 ON t3.level2_id = t2.id
+                LEFT JOIN TAXONOMY_LEVEL_1 t1 ON t2.level1_id = t1.id
+                ORDER BY cp.is_user_defined, cp.name COLLATE NOCASE
+            """.trimIndent()
+            connection.createStatement().use { statement ->
+                statement.executeQuery(sql).use { rs ->
+                    buildList {
+                        while (rs.next()) {
+                            add(
+                                CanonicalProduct(
+                                    id = rs.getLong("id"),
+                                    name = rs.getString("name").trim(),
+                                    level3Id = rs.getLong("level3_id"),
+                                    isUserDefined = rs.getBoolean("is_user_defined"),
+                                    level3Name = rs.getString("level3Name"),
+                                    level2Id = (rs.getObject("level2Id") as? Number)?.toLong(),
+                                    level2Name = rs.getString("level2Name"),
+                                    level1Id = (rs.getObject("level1Id") as? Number)?.toLong(),
+                                    level1Name = rs.getString("level1Name"),
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override suspend fun getSynonymsByProductId(): Map<Long, List<String>> = withContext(Dispatchers.IO) {
+        synchronized(connection) {
+            val result = mutableMapOf<Long, MutableList<String>>()
+            connection.createStatement().use { statement ->
+                statement.executeQuery("SELECT product_id, term FROM SYNONYM ORDER BY product_id, id").use { rs ->
+                    while (rs.next()) {
+                        val productId = rs.getLong("product_id")
+                        val term = rs.getString("term")
+                        result.getOrPut(productId) { mutableListOf() }.add(term)
+                    }
+                }
+            }
+            result
+        }
+    }
+
     /**
      * Corpus derivato dal catalogo reale: per ogni prodotto il nome canonico e
      * tutti i sinonimi. Ogni caso conserva il prodotto e il L3 attesi.
@@ -241,9 +294,10 @@ class SqliteCatalogRepository private constructor(
     }
 
     companion object {
-        fun open(): SqliteCatalogRepository {
+        fun open(): SqliteCatalogRepository = open(projectFile("app/src/main/assets/catalog.db"))
+
+        fun open(file: File): SqliteCatalogRepository {
             Class.forName("org.sqlite.JDBC")
-            val file = projectFile("app/src/main/assets/catalog.db")
             check(file.exists()) { "catalog.db non trovato in ${file.absolutePath}" }
             val connection = DriverManager.getConnection(
                 "jdbc:sqlite:${file.invariantSeparatorsPath}"

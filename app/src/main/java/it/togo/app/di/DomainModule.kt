@@ -5,6 +5,7 @@ import it.togo.app.data.voice.AndroidVoiceRecognitionGateway
 import it.togo.app.data.voice.InAppSpeechRecognizerGateway
 import it.togo.app.domain.category.CategoryAssigner
 import it.togo.app.domain.category.CategoryCorrector
+import it.togo.app.domain.category.CategorySuggestionEngine
 import it.togo.app.domain.parser.VoiceCommandParser
 import it.togo.app.domain.usecase.AddActionUseCase
 import it.togo.app.domain.usecase.AssignCanonicalCategoryUseCase
@@ -34,6 +35,7 @@ val domainModule: Module = module {
     // Domain UseCases - Epic 3 (Catalogo & Risoluzione)
     single { CategoryAssigner(get(), get()) }
     single { CategoryCorrector(get()) }
+    single { CategorySuggestionEngine(get(), getOrNull()) }
     single { AssignCanonicalCategoryUseCase(get()) }
     single { CorrectCategoryUseCase(get(), get()) }
     single { LearnedRuleManager(get()) }

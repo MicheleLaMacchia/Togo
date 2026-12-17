@@ -100,6 +100,19 @@ class RoomCatalogRepository(
             catalogDao.getByLevel3(level3Id).map { it.toDomain() }
         }
 
+    override suspend fun getAllProducts(): List<CanonicalProduct> =
+        withContext(Dispatchers.IO) {
+            catalogDao.getAllWithTaxonomy().map { it.toDomain() }
+        }
+
+    override suspend fun getSynonymsByProductId(): Map<Long, List<String>> =
+        withContext(Dispatchers.IO) {
+            catalogDao.getAllSynonyms().groupBy(
+                keySelector = { it.productId },
+                valueTransform = { it.term },
+            )
+        }
+
     override suspend fun insertProduct(name: String, level3Id: Long): CanonicalProduct =
         withContext(Dispatchers.IO) {
             val trimmed = name.trim()
