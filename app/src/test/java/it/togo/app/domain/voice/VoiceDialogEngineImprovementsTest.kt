@@ -73,16 +73,16 @@ class VoiceDialogEngineImprovementsTest {
     }
 
     @Test
-    fun `nuovo su disambiguazione emette prompt parlato prima dell handoff`() = runBlocking {
+    fun `nuovo su disambiguazione chiede categoria prima della creazione`() = runBlocking {
         val engine = buildEngine()
         val s0 = engine.startSession()
         val s1 = engine.onUtterance(s0, "mele")
         assertTrue(s1.step is VoiceDialogStep.Disambiguating)
 
         val s2 = engine.onUtterance(s1, "nuovo")
-        assertTrue(s2.step is VoiceDialogStep.HandoffManualNewProduct)
+        assertTrue(s2.step is VoiceDialogStep.CategorizingNewProduct)
         assertTrue(!s2.promptToSpeak.isNullOrBlank())
-        assertTrue(s2.promptToSpeak!!.contains("scheda", ignoreCase = true))
+        assertTrue(s2.promptToSpeak!!.contains("classificare", ignoreCase = true))
     }
 
     @Test

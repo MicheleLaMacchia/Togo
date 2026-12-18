@@ -1,5 +1,16 @@
 package it.togo.app.domain.voice
 
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import it.togo.app.domain.category.CategorySuggestionEngine
+import it.togo.app.domain.model.CategorySuggestionResult
+import it.togo.app.domain.usecase.CreateProductResult
+import it.togo.app.domain.model.CategorySuggestion
+import it.togo.app.domain.model.SuggestionConfidence
+import it.togo.app.domain.model.SuggestionReason
+import it.togo.app.domain.usecase.CreateCanonicalProductUseCase
 import it.togo.app.domain.model.CanonicalProduct
 import it.togo.app.domain.model.CatalogCategoryResult
 import it.togo.app.domain.model.RenameUserAttributeResult
@@ -25,6 +36,47 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VoiceDialogEngineTest {
+    @Test
+    fun `indizio simile e parcheggio richiedono conferma prima della creazione`() = runTest {
+        val suggestion = CategorySuggestion(
+            1, "Ortofrutta", 2, "Ortaggi freschi", 3, "Legumi freschi",
+            SuggestionConfidence.HIGH, 0.9, SuggestionReason.SEMANTIC_LEXICON,
+        )
+        val similar = CanonicalProduct(
+            7, "Piselli freschi", 3, level1Id = 1, level1Name = "Ortofrutta",
+            level2Id = 2, level2Name = "Ortaggi freschi", level3Name = "Legumi freschi",
+        )
+        val created = CanonicalProduct(8, "Fagiolini", 454, isUserDefined = true)
+        val catalog = mockk<CatalogRepository>()
+        every { catalog.search("piselli freschi") } returns flowOf(listOf(similar))
+        every { catalog.getTaxonomy() } returns flowOf(
+            listOf(TaxonomyLevel.Level3(454, "Alimentari da classificare", 1, 2)),
+        )
+        val suggestions = mockk<CategorySuggestionEngine>()
+        coEvery { suggestions.suggest("Fagiolini", "surgelati") } returns
+            CategorySuggestionResult("Fagiolini", listOf(suggestion), SuggestionConfidence.HIGH)
+        coEvery { suggestions.searchSimilarProducts("piselli freschi", any()) } returns listOf(similar)
+        coEvery { suggestions.suggestFromProduct(similar) } returns suggestion
+        coEvery { suggestions.resolveUnclassifiedSuggestion(true) } returns suggestion.copy(level3Id = 454)
+        val creator = mockk<CreateCanonicalProductUseCase>()
+        coEvery { creator("Fagiolini", 454) } returns CreateProductResult.Created(created)
+        val shopping = FakeShoppingRepo(mutableListOf())
+        val engine = VoiceDialogEngine(
+            VoiceCommandParser(), ResolveVoiceProductUseCase(catalog),
+            ResolveShoppingItemDuplicateUseCase(shopping, FakeAttrRepo()),
+            categorySuggestionEngine = suggestions, createCanonicalProductUseCase = creator,
+        )
+        val initial = VoiceDialogSnapshot(step = VoiceDialogStep.CategorizingNewProduct("Fagiolini", emptyList(), awaitingHint = true))
+        val hinted = engine.onUtterance(initial, "no, surgelati")
+        assertEquals(suggestion, (hinted.step as VoiceDialogStep.CategorizingNewProduct).activeSuggestion)
+        val inherited = engine.onUtterance(initial, "simile ai piselli freschi")
+        assertEquals(3L, (inherited.step as VoiceDialogStep.CategorizingNewProduct).activeSuggestion?.level3Id)
+        coVerify(exactly = 0) { creator(any(), any(), any()) }
+        val parked = engine.onUtterance(initial, "da classificare")
+        assertEquals(created.id, parked.selectedProduct?.id)
+        coVerify(exactly = 1) { creator("Fagiolini", 454) }
+        assertTrue(shopping.items.isEmpty())
+    }
 
     @Test
     fun `nome completo mantiene la preposizione nella ricerca vocale`() = runTest {
@@ -173,18 +225,61 @@ class VoiceDialogEngineTest {
     }
 
     @Test
-    fun `prodotto non in catalogo porta subito a HandoffManualNewProduct con prefill estratto`() = runTest {
+    fun `prodotto sconosciuto chiede categoria e consente apertura manuale esplicita`() = runTest {
         val (engine, shoppingRepo, _) = createEngine()
-
-        var state = engine.startSession()
-        state = engine.onUtterance(state, "aggiungi 2 pacchi di burrata al tartufo")
-
-        assertTrue(state.step is VoiceDialogStep.HandoffManualNewProduct)
+        var state = engine.onUtterance(engine.startSession(), "aggiungi 2 pacchi di burrata al tartufo")
+        val category = state.step as VoiceDialogStep.CategorizingNewProduct
+        assertEquals("Burrata al tartufo", category.productName)
+        assertTrue(category.awaitingHint)
+        assertEquals(2.0, state.initialCommand?.quantity!!, 0.001)
+        assertEquals(StandardUnit.PACK, state.initialCommand?.unit)
+        assertTrue(state.shouldListenNext)
+        state = engine.onUtterance(state, "a mano")
         val handoff = state.step as VoiceDialogStep.HandoffManualNewProduct
-        assertEquals("Burrata al tartufo", handoff.prefillName)
+        assertEquals(category.productName, handoff.prefillName)
         assertEquals(2.0, handoff.prefillCommand.quantity!!, 0.001)
-        assertEquals(StandardUnit.PACK, handoff.prefillCommand.unit)
-        assertTrue(state.promptToSpeak!!.contains("Non ho trovato"))
+        assertFalse(state.shouldListenNext)
+        assertTrue(shoppingRepo.items.isEmpty())
+    }
+
+    @Test
+    fun `proposte alternative conferma e riuso duplicato nel catalogo`() = runTest {
+        val existing = CanonicalProduct(99L, "Burrata", 10L)
+        val catalog = FakeCatalogRepo(listOf(existing))
+        val shopping = FakeShoppingRepo(mutableListOf())
+        val engine = VoiceDialogEngine(
+            commandParser = VoiceCommandParser(),
+            resolveVoiceProductUseCase = ResolveVoiceProductUseCase(catalog),
+            resolveDuplicateUseCase = ResolveShoppingItemDuplicateUseCase(shopping, FakeAttrRepo()),
+            createCanonicalProductUseCase = CreateCanonicalProductUseCase(catalog),
+        )
+        val first = CategorySuggestion(1L, "Latte", 2L, "Formaggi", 10L, "Mozzarella",
+            SuggestionConfidence.HIGH, 0.9, SuggestionReason.SEMANTIC_LEXICON)
+        val second = first.copy(level3Id = 11L, level3Name = "Altri formaggi")
+        var state = VoiceDialogSnapshot(
+            step = VoiceDialogStep.CategorizingNewProduct("Burrata", listOf(first, second)),
+        )
+        state = engine.onUtterance(state, "altra")
+        assertEquals(second, (state.step as VoiceDialogStep.CategorizingNewProduct).activeSuggestion)
+        state = engine.onUtterance(state, "altra")
+        assertTrue((state.step as VoiceDialogStep.CategorizingNewProduct).awaitingHint)
+        state = engine.onUtterance(state, "annulla")
+        assertEquals(VoiceDialogStep.Cancelled, state.step)
+        val initial = VoiceDialogSnapshot(step = VoiceDialogStep.CategorizingNewProduct("Burrata", listOf(first)))
+        val handoff = engine.onUtterance(initial, "a mano").step as VoiceDialogStep.HandoffManualNewProduct
+        assertEquals(10L, handoff.suggestedLevel3Id)
+        state = engine.onUtterance(initial, "si")
+        assertEquals(existing.id, state.selectedProduct?.id)
+        assertTrue(state.step is VoiceDialogStep.AskingQuantity)
+        assertTrue(shopping.items.isEmpty())
+    }
+
+    @Test
+    fun `categoria senza proposta non crea su conferma e si ferma dopo due retry`() = runTest {
+        val (engine, shoppingRepo, _) = createEngine()
+        var state = engine.onUtterance(engine.startSession(), "aggiungi burrata al tartufo")
+        repeat(3) { state = engine.onUtterance(state, "si") }
+        assertTrue(state.step is VoiceDialogStep.RetryPaused)
         assertFalse(state.shouldListenNext)
         assertTrue(shoppingRepo.items.isEmpty())
     }
@@ -320,6 +415,8 @@ class VoiceDialogEngineTest {
         override fun searchCategories(query: String): Flow<List<CatalogCategoryResult>> = flowOf(emptyList())
         override suspend fun getById(id: Long): CanonicalProduct? = products.firstOrNull { it.id == id }
         override fun getTaxonomy(): Flow<List<TaxonomyLevel>> = flowOf(emptyList())
+        override suspend fun getByLevel3(level3Id: Long): List<CanonicalProduct> =
+            products.filter { it.level3Id == level3Id }
     }
 
     private class FakeShoppingRepo(

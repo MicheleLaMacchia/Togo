@@ -253,6 +253,7 @@ fun ActiveListScreen(
     // l'aggiunta manuale o la modifica di una voce esistente.
     var voicePrefill by remember { mutableStateOf<ParsedCommand?>(null) }
     var openNewProductFormFromVoice by remember { mutableStateOf(false) }
+    var suggestedLevel3FromVoice by remember { mutableStateOf<Long?>(null) }
 
     // Foglio azione "Cose da fare" (Story 8.5): aperto dal FAB (+) sulla
     // pagina Da fare; lo stato è locale perché il foglio è legato alla UI.
@@ -269,6 +270,7 @@ fun ActiveListScreen(
         voiceAssistantViewModel.manualHandoff.collect { handoff ->
             voicePrefill = handoff.command
             openNewProductFormFromVoice = handoff.openNewProductForm
+            suggestedLevel3FromVoice = handoff.suggestedLevel3Id
             showAddItemSheet = true
         }
     }
@@ -333,10 +335,12 @@ fun ActiveListScreen(
                 editingItem = null
                 voicePrefill = null
                 openNewProductFormFromVoice = false
+                suggestedLevel3FromVoice = null
             },
             editItem = editingItem,
             initialVoiceCommand = voicePrefill,
             initialOpenNewProductForm = openNewProductFormFromVoice,
+            initialSuggestedLevel3Id = suggestedLevel3FromVoice,
         )
     }
 
@@ -392,6 +396,8 @@ fun ActiveListScreen(
         uiState = assistantUiState,
         onToggleMute = voiceAssistantViewModel::toggleMute,
         onCandidateSelected = voiceAssistantViewModel::onCandidateSelected,
+        onCategorySelected = voiceAssistantViewModel::onCategorySelected,
+        onCategoryParked = voiceAssistantViewModel::onCategoryParked,
         onQuickReply = voiceAssistantViewModel::onQuickReply,
         onSkipStep = voiceAssistantViewModel::onSkipStep,
         onFinishOrConfirm = voiceAssistantViewModel::onFinishOrConfirm,

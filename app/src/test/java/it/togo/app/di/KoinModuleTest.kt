@@ -82,6 +82,14 @@ class KoinModuleTest {
             "VoiceAssistantViewModel risolto via Koin",
             koin.get<it.togo.app.presentation.voice.VoiceAssistantViewModel>(),
         )
+        assertNotNull(
+            "LearnedRulesRepository risolto via Koin",
+            koin.get<it.togo.app.domain.repository.LearnedRulesRepository>(),
+        )
+        assertNotNull(
+            "CategorySuggestionEngine risolto via Koin",
+            koin.get<it.togo.app.domain.category.CategorySuggestionEngine>(),
+        )
     }
 
     // TODO(Story 1.3): Add test for Repository resolution when Room*Repository implementations exist

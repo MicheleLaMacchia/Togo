@@ -128,6 +128,33 @@ interface CatalogDao {
     suspend fun getByLevel3(level3Id: Long): List<CanonicalProductRow>
 
     /**
+     * Tutti i prodotti canonici con il rispettivo percorso tassonomico L1/L2/L3.
+     * Usato dal motore offline di suggerimento categoria per evitare query N+1.
+     */
+    @Query(
+        """
+        SELECT cp.*,
+               t3.name AS level3Name,
+               t2.name AS level2Name,
+               t2.id AS level2Id,
+               t1.name AS level1Name,
+               t1.id AS level1Id
+        FROM CANONICAL_PRODUCT cp
+        LEFT JOIN TAXONOMY_LEVEL_3 t3 ON cp.level3_id = t3.id
+        LEFT JOIN TAXONOMY_LEVEL_2 t2 ON t3.level2_id = t2.id
+        LEFT JOIN TAXONOMY_LEVEL_1 t1 ON t2.level1_id = t1.id
+        ORDER BY cp.is_user_defined, cp.name COLLATE NOCASE
+        """
+    )
+    suspend fun getAllWithTaxonomy(): List<CanonicalProductRow>
+
+    /**
+     * Tutti i sinonimi del catalogo in una singola lettura.
+     */
+    @Query("SELECT * FROM SYNONYM ORDER BY product_id, id")
+    suspend fun getAllSynonyms(): List<SynonymEntity>
+
+    /**
      * Inserisce un prodotto canonico. Con `id = 0` Room usa NULL e SQLite
      * assegna il rowid (`autoGenerate`). Nessun conflitto UNIQUE sul nome:
      * l'avviso di duplicato è applicativo e consente di procedere.

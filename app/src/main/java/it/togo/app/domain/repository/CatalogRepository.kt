@@ -34,6 +34,22 @@ interface CatalogRepository {
     suspend fun getByExactSynonym(term: String): CanonicalProduct? = null
 
     /**
+     * Tutti i prodotti canonici del catalogo con il relativo percorso tassonomico.
+     *
+     * Usato dal motore di suggerimento categoria offline in una sola lettura
+     * per evitare query N+1. Il default vuoto mantiene compatibili i fake nei test.
+     */
+    suspend fun getAllProducts(): List<CanonicalProduct> = emptyList()
+
+    /**
+     * Mappa `productId -> termini sinonimo` per tutti i prodotti del catalogo.
+     *
+     * Usata dal motore di suggerimento categoria offline per calcolare i match
+     * su sinonimi senza query ripetute. Il default vuoto mantiene compatibili i fake.
+     */
+    suspend fun getSynonymsByProductId(): Map<Long, List<String>> = emptyMap()
+
+    /**
      * Prodotti canonici appartenenti a [level3Id], ordinati per nome.
      *
      * Usato dal controllo duplicati della creazione prodotto (Story 7.1).

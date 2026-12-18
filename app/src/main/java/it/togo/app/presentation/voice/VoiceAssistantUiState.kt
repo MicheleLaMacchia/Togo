@@ -11,6 +11,7 @@ import it.togo.app.domain.voice.VoiceRecognitionState
 data class VoiceManualHandoff(
     val command: ParsedCommand,
     val openNewProductForm: Boolean = true,
+    val suggestedLevel3Id: Long? = null,
 )
 
 /**

@@ -54,6 +54,11 @@ class ResolveVoiceProductUseCase(
             .lowercase(Locale.ROOT)
 
         val fullResults = searchFirst(fullQuery)
+        // Un nome esatto creato dall'utente deve essere riconosciuto al giro successivo
+        // anche quando la ricerca restituisce altri prodotti per prefisso.
+        exactMatch(fullResults, fullQuery).singleOrNull()?.takeIf { it.isUserDefined }?.let {
+            return VoiceProductResolution(fullQuery, listOf(it))
+        }
         // Il match esatto è una scorciatoia sicura solo quando la frase è
         // composta (prodotto + variante o prodotto multi-parola): per una
         // singola parola generica ("pane") è meglio mostrare le alternative.

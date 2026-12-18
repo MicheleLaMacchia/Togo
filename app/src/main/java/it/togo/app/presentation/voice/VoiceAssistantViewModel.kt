@@ -3,6 +3,7 @@ package it.togo.app.presentation.voice
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import it.togo.app.domain.model.CanonicalProduct
+import it.togo.app.domain.model.CategorySuggestion
 import it.togo.app.domain.model.ResolutionOption
 import it.togo.app.domain.model.UserAttributeType
 import it.togo.app.domain.parser.ParsedCommand
@@ -140,6 +141,14 @@ class VoiceAssistantViewModel(
         launchUserAction { snap -> dialogEngine.selectCandidate(snap, product) }
     }
 
+    fun onCategorySelected(suggestion: CategorySuggestion) {
+        launchUserAction { snap -> dialogEngine.selectCategorySuggestion(snap, suggestion) }
+    }
+
+    fun onCategoryParked(isFood: Boolean) {
+        launchUserAction { snap -> dialogEngine.parkUnclassified(snap, isFood) }
+    }
+
     fun onQuickReply(utterance: String) {
         launchUserAction { snap -> dialogEngine.onUtterance(snap, utterance, knownUserBrands) }
     }
@@ -273,6 +282,7 @@ class VoiceAssistantViewModel(
                     emitHandoffAndClose(
                         command = handoffCmd,
                         openNewProductForm = (current.selectedProduct == null),
+                        suggestedLevel3Id = step.suggestedLevel3Id,
                     )
                     return
                 }
@@ -380,9 +390,13 @@ class VoiceAssistantViewModel(
         }
     }
 
-    private fun emitHandoffAndClose(command: ParsedCommand, openNewProductForm: Boolean) {
+    private fun emitHandoffAndClose(
+        command: ParsedCommand,
+        openNewProductForm: Boolean,
+        suggestedLevel3Id: Long? = null,
+    ) {
         closeSheetResettingSession()
-        _manualHandoff.tryEmit(VoiceManualHandoff(command = command, openNewProductForm = openNewProductForm))
+        _manualHandoff.tryEmit(VoiceManualHandoff(command, openNewProductForm, suggestedLevel3Id))
     }
 
     private fun closeSheetResettingSession() {

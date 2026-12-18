@@ -23,6 +23,7 @@ import it.togo.app.domain.voice.VoiceDialogStep
 import it.togo.app.domain.voice.VoiceRecognitionResult
 import it.togo.app.domain.voice.VoiceRecognitionState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
@@ -108,11 +109,14 @@ class VoiceAssistantViewModelTest {
     }
 
     @Test
-    fun `prodotto non trovato emette manualHandoff con openNewProductForm true e chiude lo sheet`() = runBlocking {
+    fun `prodotto non trovato apre il form solo dopo a mano`() = runBlocking {
         val stt = ScriptedConversationalGateway(
             timeline = mutableListOf(),
             responses = ArrayDeque(
-                listOf(VoiceRecognitionResult.Success("aggiungi 2 pacchi di burrata al tartufo")),
+                listOf(
+                    VoiceRecognitionResult.Success("aggiungi 2 pacchi di burrata al tartufo"),
+                    VoiceRecognitionResult.Success("a mano"),
+                ),
             ),
         )
         val vm = createViewModel(
@@ -120,7 +124,7 @@ class VoiceAssistantViewModelTest {
             stt = stt,
         )
 
-        val handoffDeferred = async { vm.manualHandoff.first() }
+        val handoffDeferred = async(start = CoroutineStart.UNDISPATCHED) { vm.manualHandoff.first() }
         vm.startSession()
         val handoff = handoffDeferred.await()
 

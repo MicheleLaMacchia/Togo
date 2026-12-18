@@ -300,4 +300,22 @@ class RoomCatalogRepositoryUserProductTest {
         assertNotNull(historicalItem)
         assertTrue(historicalItem!!.level3Id != l3a.id)
     }
+
+    @Test
+    fun `getAllProducts e getSynonymsByProductId caricano prodotti e sinonimi in una lettura`() = runBlocking {
+        val avena = repository.insertProduct("Latte d'Avena", level3Bevande)
+        val farro = repository.insertProduct("Farro Bio", level3Cereali)
+
+        val allProducts = repository.getAllProducts()
+        assertEquals(2, allProducts.size)
+        val loadedAvena = allProducts.first { it.id == avena.id }
+        assertEquals("Bevande vegetali", loadedAvena.level3Name)
+        assertEquals("Bevande", loadedAvena.level2Name)
+        assertEquals("Alimentari", loadedAvena.level1Name)
+        assertTrue(allProducts.any { it.id == farro.id && it.level3Name == "Cereali da colazione" })
+
+        val synonyms = repository.getSynonymsByProductId()
+        assertTrue(synonyms[avena.id].orEmpty().contains("latte d'avena"))
+        assertTrue(synonyms[farro.id].orEmpty().contains("farro bio"))
+    }
 }

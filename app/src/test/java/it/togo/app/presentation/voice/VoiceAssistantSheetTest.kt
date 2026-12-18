@@ -6,7 +6,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performScrollTo
 import it.togo.app.domain.model.CanonicalProduct
+import it.togo.app.domain.model.CategorySuggestion
+import it.togo.app.domain.model.SuggestionConfidence
+import it.togo.app.domain.model.SuggestionReason
 import it.togo.app.domain.model.ResolutionOption
 import it.togo.app.domain.model.ShoppingItem
 import it.togo.app.domain.model.StandardUnit
@@ -39,6 +43,46 @@ class VoiceAssistantSheetTest {
     fun tearDown() { stopKoin() }
 
     @Test
+    fun `categoria vocale mostra proposta alternative e azioni touch`() {
+        val first = CategorySuggestion(
+            1, "Ortofrutta", 2, "Ortaggi freschi", 3, "Legumi freschi",
+            SuggestionConfidence.HIGH, 0.9, SuggestionReason.SEMANTIC_LEXICON, listOf("Piselli freschi"),
+        )
+        val alternative = first.copy(level1Id = 4, level1Name = "Surgelati", level3Id = 5, level3Name = "Verdure")
+        var selected: CategorySuggestion? = null
+        var parked: Boolean? = null
+        var manual = false
+        composeTestRule.setContent {
+            TogoTheme(darkTheme = true) {
+                VoiceAssistantSheet(
+                    uiState = VoiceAssistantUiState(
+                        isVisible = true,
+                        snapshot = VoiceDialogSnapshot(
+                            step = VoiceDialogStep.CategorizingNewProduct("Fagiolini", listOf(first, alternative)),
+                        ),
+                    ),
+                    onToggleMute = {}, onCandidateSelected = {}, onQuickReply = {},
+                    onSkipStep = {}, onFinishOrConfirm = {}, onDuplicateOptionSelected = {},
+                    onRetryListening = {}, onOpenManualInput = { manual = true }, onCancel = {},
+                    onCategorySelected = { selected = it }, onCategoryParked = { parked = it },
+                )
+            }
+        }
+        fun click(label: String) {
+            composeTestRule.onNodeWithText(label).performScrollTo()
+                .performSemanticsAction(SemanticsActions.OnClick)
+        }
+        click("Conferma categoria")
+        assertEquals(first, selected)
+        click("Surgelati › Verdure")
+        assertEquals(alternative, selected)
+        click("Non alimentare")
+        assertEquals(false, parked)
+        click("Inserisci a mano")
+        assertTrue(manual)
+    }
+
+    @Test
     fun `disambiguazione mostra candidati e Nuovo prodotto e invoca callback al tap`() {
         val candidates = listOf(
             CanonicalProduct(1L, "Pizza Surgelata", 10L),
@@ -46,7 +90,7 @@ class VoiceAssistantSheetTest {
             CanonicalProduct(3L, "Preparato per pizza", 11L),
         )
         var selected: CanonicalProduct? = null
-        var manualClicked = false
+        var quickReply: String? = null
 
         composeTestRule.setContent {
             TogoTheme(darkTheme = false) {
@@ -62,12 +106,12 @@ class VoiceAssistantSheetTest {
                     ),
                     onToggleMute = {},
                     onCandidateSelected = { selected = it },
-                    onQuickReply = {},
+                    onQuickReply = { quickReply = it },
                     onSkipStep = {},
                     onFinishOrConfirm = {},
                     onDuplicateOptionSelected = {},
                     onRetryListening = {},
-                    onOpenManualInput = { manualClicked = true },
+                    onOpenManualInput = {},
                     onCancel = {},
                 )
             }
@@ -84,7 +128,7 @@ class VoiceAssistantSheetTest {
             .assertIsDisplayed()
             .performSemanticsAction(SemanticsActions.OnClick)
         composeTestRule.waitForIdle()
-        assertTrue(manualClicked)
+        assertEquals("nuovo", quickReply)
     }
 
     @Test

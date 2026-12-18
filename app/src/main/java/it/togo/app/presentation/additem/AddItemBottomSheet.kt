@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import it.togo.app.domain.category.CategorySuggestionEngine
 import it.togo.app.domain.model.CanonicalProduct
 import it.togo.app.domain.model.CatalogCategoryResult
 import it.togo.app.domain.model.ShoppingItem
@@ -87,32 +88,41 @@ fun AddItemBottomSheet(
     editItem: ShoppingItem? = null,
     initialVoiceCommand: ParsedCommand? = null,
     initialOpenNewProductForm: Boolean = false,
+    initialSuggestedLevel3Id: Long? = null,
 ) {
     // La factory esplicita permette di passare l'item in modifica; per
     // l'inserimento editItem è null e il ViewModel parte dallo step 1.
     // La chiave cambia a ogni apertura della sheet: evitando di riusare un
     // ViewModel con il vecchio editItem o il vecchio comando vocale, la
     // riapertura mostra i dati aggiornati.
-    val viewModelKey = remember(editItem, initialVoiceCommand, initialOpenNewProductForm) {
+    val viewModelKey = remember(
+        editItem,
+        initialVoiceCommand,
+        initialOpenNewProductForm,
+        initialSuggestedLevel3Id,
+    ) {
         "add-item-${editItem?.id ?: "new"}-" +
             "${initialVoiceCommand?.hashCode() ?: "manual"}-" +
-            "$initialOpenNewProductForm-${System.nanoTime()}"
+            "$initialOpenNewProductForm-$initialSuggestedLevel3Id-${System.nanoTime()}"
     }
     val viewModel: AddItemViewModel = viewModel(
         key = viewModelKey,
         factory = viewModelFactory {
             initializer {
+                val koin = GlobalContext.get()
                 AddItemViewModel(
-                    catalogRepository = GlobalContext.get().get<CatalogRepository>(),
-                    shoppingRepository = GlobalContext.get().get<ShoppingListRepository>(),
-                    createProductUseCase = GlobalContext.get().get<CreateCanonicalProductUseCase>(),
-                    createLevel3UseCase = GlobalContext.get().get<CreateUserLevel3UseCase>(),
-                    correctCategoryUseCase = GlobalContext.get().get<CorrectCategoryUseCase>(),
-                    userAttributeRepository = GlobalContext.get().get<UserAttributeRepository>(),
+                    catalogRepository = koin.get<CatalogRepository>(),
+                    shoppingRepository = koin.get<ShoppingListRepository>(),
+                    createProductUseCase = koin.get<CreateCanonicalProductUseCase>(),
+                    createLevel3UseCase = koin.get<CreateUserLevel3UseCase>(),
+                    correctCategoryUseCase = koin.get<CorrectCategoryUseCase>(),
+                    userAttributeRepository = koin.get<UserAttributeRepository>(),
                     editItem = editItem,
                     initialVoiceCommand = initialVoiceCommand,
-                    assignCategoryUseCase = GlobalContext.get().get<AssignCanonicalCategoryUseCase>(),
+                    assignCategoryUseCase = koin.get<AssignCanonicalCategoryUseCase>(),
                     initialOpenNewProductForm = initialOpenNewProductForm,
+                    categorySuggestionEngine = koin.getOrNull<CategorySuggestionEngine>(),
+                    initialSuggestedLevel3Id = initialSuggestedLevel3Id,
                 )
             }
         },
@@ -288,6 +298,35 @@ fun AddItemBottomSheet(
                                 onCreateLevel3 = { viewModel.onEvent(AddItemUiEvent.CreateNewLevel3) },
                                 onCancel = { viewModel.onEvent(AddItemUiEvent.HideNewProductForm) },
                                 onCreate = { viewModel.onEvent(AddItemUiEvent.CreateNewProduct) },
+                                categorySuggestions = uiState.categorySuggestions,
+                                topSuggestionConfidence = uiState.topSuggestionConfidence,
+                                suggestedCategoryExamples = uiState.suggestedCategoryExamples,
+                                selectedCategorySourceLabel = uiState.selectedCategorySourceLabel,
+                                hasUserChosenCategory = uiState.hasUserChosenNewProductCategory,
+                                isCategoryEditorExpanded = uiState.isNewProductCategoryExpanded,
+                                similarProductQuery = uiState.similarProductQuery,
+                                similarProductResults = uiState.similarProductResults,
+                                isSearchingSimilarProducts = uiState.isSearchingSimilarProducts,
+                                unclassifiedFoodSuggestion = uiState.unclassifiedFoodSuggestion,
+                                unclassifiedNonFoodSuggestion = uiState.unclassifiedNonFoodSuggestion,
+                                onAlternativeChipSelect = {
+                                    viewModel.onEvent(AddItemUiEvent.NewProductAlternativeChipSelected(it))
+                                },
+                                onToggleCategoryEditor = {
+                                    viewModel.onEvent(AddItemUiEvent.ToggleNewProductCategoryEditor)
+                                },
+                                onSimilarProductQueryChange = {
+                                    viewModel.onEvent(AddItemUiEvent.SimilarProductQueryChanged(it))
+                                },
+                                onSimilarProductSelect = {
+                                    viewModel.onEvent(AddItemUiEvent.SimilarProductSelected(it))
+                                },
+                                onClearSimilarProductSearch = {
+                                    viewModel.onEvent(AddItemUiEvent.ClearSimilarProductSearch)
+                                },
+                                onParkUnclassifiedSelect = { isFood ->
+                                    viewModel.onEvent(AddItemUiEvent.NewProductParkUnclassifiedSelected(isFood))
+                                },
                             )
                             else -> SearchStep(
                                 query = uiState.searchQuery,
@@ -303,7 +342,14 @@ fun AddItemBottomSheet(
                                 onAddNewProduct = { viewModel.onEvent(AddItemUiEvent.ShowNewProductForm) },
                             )
                         }
-                        2 -> QuantityUnitStep(
+                        2 -> Column {
+                            if (viewModel.isEditMode && uiState.selectedProduct?.isUserDefined == true) {
+                                Text(uiState.selectedCategoryPath, style = togoTypography().itemMeta, color = togoColors().inkPrimary)
+                                TextButton(onClick = { viewModel.onEvent(AddItemUiEvent.ShowCategoryCorrection) }) {
+                                    Text("Cambia categoria", color = togoColors().accentHighlight)
+                                }
+                            }
+                            QuantityUnitStep(
                             quantityText = uiState.quantityText,
                             onQuantityChange = { viewModel.onEvent(AddItemUiEvent.QuantityChanged(it)) },
                             selectedUnit = uiState.selectedUnit,
@@ -314,7 +360,8 @@ fun AddItemBottomSheet(
                             onClearQuantityAndUnit = {
                                 viewModel.onEvent(AddItemUiEvent.ClearQuantityAndUnit)
                             },
-                        )
+                            )
+                        }
                         3 -> uiState.selectedProduct?.let { product ->
                             AttributeStep(
                                 product = product,
@@ -479,7 +526,12 @@ fun AddItemBottomSheet(
     }
 
     // Story 3.6: correzione categoria + possibilità di ricordare la scelta.
-    if (uiState.isCategoryCorrectionVisible) {
+    if (uiState.isCategoryCorrectionVisible && viewModel.isEditMode && uiState.selectedProduct?.isUserDefined == true) {
+        UserProductCategoryDialog(
+            state = uiState,
+            onEvent = viewModel::onEvent,
+        )
+    } else if (uiState.isCategoryCorrectionVisible) {
         CategoryCorrectionDialog(
             taxonomy = uiState.taxonomy,
             level1Id = uiState.categoryCorrectionLevel1Id,

@@ -4,9 +4,11 @@ import it.togo.app.domain.category.CategoryAssignment
 import it.togo.app.domain.category.CategoryCorrection
 import it.togo.app.domain.model.CanonicalProduct
 import it.togo.app.domain.model.CatalogCategoryResult
+import it.togo.app.domain.model.CategorySuggestion
 import it.togo.app.domain.model.ResolutionOption
 import it.togo.app.domain.model.ShoppingItem
 import it.togo.app.domain.model.StandardUnit
+import it.togo.app.domain.model.SuggestionConfidence
 import it.togo.app.domain.model.TaxonomyLevel
 import it.togo.app.domain.usecase.VoiceItemDraft
 import kotlinx.coroutines.flow.Flow
@@ -67,6 +69,19 @@ data class AddItemUiState(
     val level3ProposalError: String? = null,
     val duplicateLevel3Candidate: TaxonomyLevel.Level3? = null,
     val isCreatingLevel3: Boolean = false,
+
+    // Story 2 (CAP-2 / CAP-3): proposta compatta categoria, "Simile a…", "Classifica dopo"
+    val categorySuggestions: List<CategorySuggestion> = emptyList(),
+    val topSuggestionConfidence: SuggestionConfidence = SuggestionConfidence.LOW,
+    val suggestedCategoryExamples: List<String> = emptyList(),
+    val selectedCategorySourceLabel: String? = null,
+    val isNewProductCategoryExpanded: Boolean = true,
+    val hasUserChosenNewProductCategory: Boolean = false,
+    val similarProductQuery: String = "",
+    val similarProductResults: List<CanonicalProduct> = emptyList(),
+    val isSearchingSimilarProducts: Boolean = false,
+    val unclassifiedFoodSuggestion: CategorySuggestion? = null,
+    val unclassifiedNonFoodSuggestion: CategorySuggestion? = null,
 
     // Story 3.6: correzione categoria + regola appresa
     val isCategoryCorrectionVisible: Boolean = false,
@@ -245,6 +260,26 @@ sealed interface AddItemUiEvent {
     /** L'utente annulla l'avviso di duplicato sul Livello 3 */
     object DismissDuplicateLevel3Warning : AddItemUiEvent
 
+    // ---- Story 2 (CAP-2 / CAP-3): selettore compatto categoria ----
+
+    /** Selezione di una chip alternativa proposta dal motore offline */
+    data class NewProductAlternativeChipSelected(val suggestion: CategorySuggestion) : AddItemUiEvent
+
+    /** Espande/collassa i dropdown manuali "Modifica categoria" */
+    object ToggleNewProductCategoryEditor : AddItemUiEvent
+
+    /** Aggiorna la query di ricerca "Simile a…" (debounced in ViewModel) */
+    data class SimilarProductQueryChanged(val query: String) : AddItemUiEvent
+
+    /** Seleziona un prodotto simile ed eredita L1/L2/L3 */
+    data class SimilarProductSelected(val product: CanonicalProduct) : AddItemUiEvent
+
+    /** Azzera la ricerca "Simile a…" */
+    object ClearSimilarProductSearch : AddItemUiEvent
+
+    /** Parcheggia rapidamente il nuovo prodotto in "Alimentari/Non alimentari da classificare" */
+    data class NewProductParkUnclassifiedSelected(val isFood: Boolean) : AddItemUiEvent
+
     // ---- Story 3.6: correzione categoria e regola appresa ----
 
     /** Apre il dialog "Correggi categoria" per il prodotto selezionato. */
@@ -263,6 +298,12 @@ sealed interface AddItemUiEvent {
 
     /** Valida la correzione e apre la richiesta "Ricorda questa scelta?". */
     object ApplyCategoryCorrection : AddItemUiEvent
+
+    object ToggleEditCategoryEditor : AddItemUiEvent
+    data class EditCategorySuggestionSelected(val suggestion: CategorySuggestion) : AddItemUiEvent
+    data class EditCategorySimilarQueryChanged(val query: String) : AddItemUiEvent
+    data class EditCategorySimilarSelected(val product: CanonicalProduct) : AddItemUiEvent
+    data class EditCategoryParkSelected(val isFood: Boolean) : AddItemUiEvent
 
     /** Crea la regola appresa per espressione + prodotto + categoria. */
     object ConfirmRememberCategory : AddItemUiEvent
