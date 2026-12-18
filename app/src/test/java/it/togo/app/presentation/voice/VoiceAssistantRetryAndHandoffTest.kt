@@ -156,6 +156,8 @@ class VoiceAssistantRetryAndHandoffTest {
         vm.startSession()
         waitUntil { voice.listeningCount == 1 }
         voice.emitResult("prodotto sconosciuto")
+        waitUntil { vm.uiState.value.snapshot.step is VoiceDialogStep.CategorizingNewProduct }
+        vm.onOpenManualInput()
         val handoff = handoffDeferred.await()
 
         assertTrue(handoff.openNewProductForm)

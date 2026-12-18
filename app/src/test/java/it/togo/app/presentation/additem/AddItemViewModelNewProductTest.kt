@@ -45,6 +45,19 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AddItemViewModelNewProductTest {
+    @Test
+    fun `cambio nome rimuove subito la proposta automatica precedente`() = runTest(testDispatcher) {
+        val repository = richRepository()
+        val vm = createViewModel(repository, categorySuggestionEngine = CategorySuggestionEngine(repository))
+        vm.onEvent(AddItemUiEvent.SearchQueryChanged("fagiolini"))
+        vm.onEvent(AddItemUiEvent.ShowNewProductForm)
+        advanceUntilIdle()
+        assertEquals(l3LegumiFreschi.id, vm.uiState.value.newProductLevel3Id)
+        vm.onEvent(AddItemUiEvent.NewProductNameChanged("xzqwert123"))
+        assertNull(vm.uiState.value.newProductLevel3Id)
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.newProductLevel3Id)
+    }
 
     private val testDispatcher = StandardTestDispatcher()
 
@@ -759,6 +772,7 @@ class AddItemViewModelNewProductTest {
     @Test
     fun `integrazione reale su catalog db precompila fagiolini con esempi Fave fresche e Piselli freschi`() =
         runBlocking {
+            Dispatchers.setMain(Dispatchers.Unconfined)
             SqliteCatalogRepository.open().use { realRepo ->
                 val engine = CategorySuggestionEngine(realRepo)
                 val vm = AddItemViewModel(
@@ -774,7 +788,7 @@ class AddItemViewModelNewProductTest {
                     vm.onEvent(AddItemUiEvent.SearchQueryChanged("fagiolini"))
                     vm.onEvent(AddItemUiEvent.ShowNewProductForm)
                     val deadline = System.currentTimeMillis() + 5_000
-                    while (vm.uiState.value.newProductLevel3Id == null && System.currentTimeMillis() < deadline) {
+                    while (vm.uiState.value.topSuggestionConfidence != SuggestionConfidence.HIGH && System.currentTimeMillis() < deadline) {
                         kotlinx.coroutines.delay(15)
                     }
 
@@ -785,6 +799,7 @@ class AddItemViewModelNewProductTest {
                     assertTrue(state.categorySuggestions.isNotEmpty())
                 } finally {
                     collector.cancel()
+                    Dispatchers.setMain(testDispatcher)
                 }
             }
         }

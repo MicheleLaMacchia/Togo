@@ -1,5 +1,6 @@
 package it.togo.app.domain.voice
 
+import it.togo.app.domain.model.CategorySuggestion
 import it.togo.app.domain.model.CanonicalProduct
 import it.togo.app.domain.model.ProductAttribute
 import it.togo.app.domain.model.ResolutionOption
@@ -19,6 +20,16 @@ sealed interface VoiceDialogStep {
         val query: String,
         val candidates: List<CanonicalProduct>,
     ) : VoiceDialogStep
+
+    data class CategorizingNewProduct(
+        val productName: String,
+        val suggestions: List<CategorySuggestion>,
+        val currentIndex: Int = 0,
+        val awaitingHint: Boolean = false,
+    ) : VoiceDialogStep {
+        val activeSuggestion: CategorySuggestion?
+            get() = if (awaitingHint) null else suggestions.getOrNull(currentIndex)
+    }
 
     data class AskingQuantity(
         val compatibleUnits: List<StandardUnit>,
@@ -47,6 +58,7 @@ sealed interface VoiceDialogStep {
     data class HandoffManualNewProduct(
         val prefillName: String,
         val prefillCommand: ParsedCommand,
+        val suggestedLevel3Id: Long? = null,
     ) : VoiceDialogStep
 
     data class CompletedSaved(
@@ -167,4 +179,17 @@ sealed interface ConfirmationTurnResult {
     data object OpenManual : ConfirmationTurnResult
     data object RepeatPrompt : ConfirmationTurnResult
     data object Unrecognized : ConfirmationTurnResult
+}
+
+
+sealed interface NewProductCategoryTurnResult {
+    data object AcceptSuggestion : NewProductCategoryTurnResult
+    data object NextSuggestion : NewProductCategoryTurnResult
+    data class SimilarTo(val reference: String) : NewProductCategoryTurnResult
+    data class CategoryHint(val text: String) : NewProductCategoryTurnResult
+    data class ParkUnclassified(val isFood: Boolean) : NewProductCategoryTurnResult
+    data object OpenManual : NewProductCategoryTurnResult
+    data object RepeatPrompt : NewProductCategoryTurnResult
+    data object Cancel : NewProductCategoryTurnResult
+    data object Unrecognized : NewProductCategoryTurnResult
 }

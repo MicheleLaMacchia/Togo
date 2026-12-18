@@ -14,6 +14,29 @@ class VoiceTurnParser(
     private val commandParser: VoiceCommandParser = VoiceCommandParser(),
 ) {
 
+    fun parseNewProductCategoryTurn(raw: String): NewProductCategoryTurnResult {
+        val norm = normalizeControlText(raw)
+        if (norm.isBlank()) return NewProductCategoryTurnResult.Unrecognized
+        if (norm in setOf("annulla", "esci", "chiudi", "fermati", "stop", "lascia stare"))
+            return NewProductCategoryTurnResult.Cancel
+        if (norm in setOf("a mano", "manuale", "scrivo io", "inserisci a mano", "apri scheda"))
+            return NewProductCategoryTurnResult.OpenManual
+        if (norm in setOf("ripeti", "non ho sentito", "come"))
+            return NewProductCategoryTurnResult.RepeatPrompt
+        if (norm.contains("non alimentar")) return NewProductCategoryTurnResult.ParkUnclassified(false)
+        if (norm in setOf("da classificare", "classifica dopo", "non so", "non lo so", "salta", "metti in altro", "altri acquisti"))
+            return NewProductCategoryTurnResult.ParkUnclassified(true)
+        if (norm in setOf("si", "confermo", "ok", "okay", "va bene", "esatto", "certo", "perfetto", "aggiungi", "crea", "procedi"))
+            return NewProductCategoryTurnResult.AcceptSuggestion
+        if (norm in setOf("altra", "altro", "prossima", "successiva", "cambia", "no", "non e questa", "no altra"))
+            return NewProductCategoryTurnResult.NextSuggestion
+        val similar = Regex("^(?:simile (?:a|al|alla|ai|alle|agli)|come(?: il| la| i| le| gli)?|stessa categoria di) (.+)$")
+            .matchEntire(norm)
+        if (similar != null) return NewProductCategoryTurnResult.SimilarTo(similar.groupValues[1])
+        val hint = norm.replace(Regex("^(?:(?:no|in|nel|nella|reparto|categoria|mettilo in|va in) )+"), "").trim()
+        return if (hint.isEmpty()) NewProductCategoryTurnResult.Unrecognized else NewProductCategoryTurnResult.CategoryHint(hint)
+    }
+
     fun parseDisambiguationChoice(
         raw: String,
         candidates: List<CanonicalProduct>,

@@ -299,6 +299,12 @@ sealed interface AddItemUiEvent {
     /** Valida la correzione e apre la richiesta "Ricorda questa scelta?". */
     object ApplyCategoryCorrection : AddItemUiEvent
 
+    object ToggleEditCategoryEditor : AddItemUiEvent
+    data class EditCategorySuggestionSelected(val suggestion: CategorySuggestion) : AddItemUiEvent
+    data class EditCategorySimilarQueryChanged(val query: String) : AddItemUiEvent
+    data class EditCategorySimilarSelected(val product: CanonicalProduct) : AddItemUiEvent
+    data class EditCategoryParkSelected(val isFood: Boolean) : AddItemUiEvent
+
     /** Crea la regola appresa per espressione + prodotto + categoria. */
     object ConfirmRememberCategory : AddItemUiEvent
 

@@ -342,7 +342,14 @@ fun AddItemBottomSheet(
                                 onAddNewProduct = { viewModel.onEvent(AddItemUiEvent.ShowNewProductForm) },
                             )
                         }
-                        2 -> QuantityUnitStep(
+                        2 -> Column {
+                            if (viewModel.isEditMode && uiState.selectedProduct?.isUserDefined == true) {
+                                Text(uiState.selectedCategoryPath, style = togoTypography().itemMeta, color = togoColors().inkPrimary)
+                                TextButton(onClick = { viewModel.onEvent(AddItemUiEvent.ShowCategoryCorrection) }) {
+                                    Text("Cambia categoria", color = togoColors().accentHighlight)
+                                }
+                            }
+                            QuantityUnitStep(
                             quantityText = uiState.quantityText,
                             onQuantityChange = { viewModel.onEvent(AddItemUiEvent.QuantityChanged(it)) },
                             selectedUnit = uiState.selectedUnit,
@@ -353,7 +360,8 @@ fun AddItemBottomSheet(
                             onClearQuantityAndUnit = {
                                 viewModel.onEvent(AddItemUiEvent.ClearQuantityAndUnit)
                             },
-                        )
+                            )
+                        }
                         3 -> uiState.selectedProduct?.let { product ->
                             AttributeStep(
                                 product = product,
@@ -518,7 +526,12 @@ fun AddItemBottomSheet(
     }
 
     // Story 3.6: correzione categoria + possibilità di ricordare la scelta.
-    if (uiState.isCategoryCorrectionVisible) {
+    if (uiState.isCategoryCorrectionVisible && viewModel.isEditMode && uiState.selectedProduct?.isUserDefined == true) {
+        UserProductCategoryDialog(
+            state = uiState,
+            onEvent = viewModel::onEvent,
+        )
+    } else if (uiState.isCategoryCorrectionVisible) {
         CategoryCorrectionDialog(
             taxonomy = uiState.taxonomy,
             level1Id = uiState.categoryCorrectionLevel1Id,

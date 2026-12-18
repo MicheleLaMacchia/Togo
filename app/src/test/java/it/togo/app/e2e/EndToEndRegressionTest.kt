@@ -47,6 +47,7 @@ import it.togo.app.domain.model.ProductAttribute
 import it.togo.app.domain.model.ShoppingItem
 import it.togo.app.domain.model.StandardUnit
 import it.togo.app.domain.model.TaxonomyLevel
+import it.togo.app.domain.parser.ParsedCommand
 import it.togo.app.domain.product.ProductUnitResolver
 import it.togo.app.domain.repository.CatalogRepository
 import it.togo.app.domain.repository.HistoryRepository
@@ -58,6 +59,7 @@ import it.togo.app.domain.usecase.CorrectCategoryUseCase
 import it.togo.app.domain.usecase.CreateCanonicalProductUseCase
 import it.togo.app.domain.usecase.CreateUserLevel3UseCase
 import it.togo.app.domain.usecase.ShareListUseCase
+import it.togo.app.domain.usecase.ResolveVoiceProductUseCase
 import it.togo.app.domain.voice.ConversationalVoiceGateway
 import it.togo.app.domain.voice.ErrorCode
 import it.togo.app.domain.voice.TextToSpeechGateway
@@ -591,8 +593,9 @@ class EndToEndRegressionTest {
                     VoiceRecognitionResult.Success("Buitoni"),
                     VoiceRecognitionResult.Success("salta"),
                     VoiceRecognitionResult.Success("somma"),
-                    // Sessione 2 (prodotto inesistente in catalogo -> NewProductForm precompilato)
+                    // Sessione 2: apertura manuale esplicita dalla proposta vocale
                     VoiceRecognitionResult.Success("aggiungi 2 pacchi di burrata al tartufo"),
+                    VoiceRecognitionResult.Success("a mano"),
                 ),
             ),
         )
@@ -653,7 +656,7 @@ class EndToEndRegressionTest {
                 composeRule.waitForText("Burrata al tartufo")
                 assertTrue(
                     "Deve avvisare vocalmente che il prodotto non è stato trovato",
-                    fakeTts.spoken.any { it.contains("Non ho trovato Burrata al tartufo") },
+                    fakeTts.spoken.any { it.contains("Non ho Burrata al tartufo") },
                 )
             }
         } finally {
@@ -825,6 +828,99 @@ class EndToEndRegressionTest {
                 composeRule.onAllNodesWithText("La tua lista è vuota").fetchSemanticsNodes().isEmpty(),
             )
         }
+    }
+
+    @Test
+    fun test08_categoriaCompattaEChangeInPlace() {
+        val catalog = GlobalContext.get().get<CatalogRepository>()
+        val shopping = GlobalContext.get().get<ShoppingListRepository>()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            composeRule.waitForText("Spesa (0)")
+            composeRule.onNodeWithContentDescription("Aggiungi voce").performClick()
+            composeRule.waitForText("Cerca prodotto")
+            composeRule.onNode(hasSetTextAction()).performTextInput("fagiolini")
+            composeRule.waitForText("Non trovi il prodotto? Aggiungilo al catalogo")
+            composeRule.onNodeWithText("Non trovi il prodotto? Aggiungilo al catalogo").performClick()
+            composeRule.waitForText("Ortofrutta › Ortaggi freschi › Legumi freschi")
+            composeRule.onNodeWithText("Crea prodotto").performScrollTo().assertIsEnabled().performClick()
+            composeRule.waitForText("Quantità e unità")
+            composeRule.onNodeWithText("Avanti").performClick()
+            composeRule.waitForText("Attributi (opzionali)")
+            composeRule.onNodeWithText("Avanti").performClick()
+            composeRule.waitForText("Riepilogo")
+            composeRule.onNodeWithText("Aggiungi").performClick()
+            composeRule.waitForText("Spesa (1)")
+            composeRule.onNodeWithText("Fagiolini", ignoreCase = true).performClick()
+            composeRule.waitForText("Quantità e unità")
+            composeRule.onNodeWithText("Cambia categoria").performClick()
+            composeRule.waitForText("Cambia categoria")
+            composeRule.waitForContentDescription("Classifica dopo come Non alimentare")
+            composeRule.onNodeWithContentDescription("Classifica dopo come Non alimentare")
+                .performScrollTo().performClick()
+            composeRule.onNodeWithText("Salva categoria").performScrollTo().performClick()
+            composeRule.waitUntilMissingText("Salva categoria")
+            val item = runBlocking { shopping.getActiveItems().first().single() }
+            val product = runBlocking { catalog.getById(item.productId) }!!
+            val parked = runBlocking { catalog.getTaxonomy().first() }
+                .filterIsInstance<TaxonomyLevel.Level3>().first { it.name == "Non alimentari da classificare" }
+            assertTrue(product.isUserDefined)
+            assertEquals(parked.id, product.level3Id)
+            assertEquals(parked.id, item.level3Id)
+        }
+    }
+
+    @Test
+    fun test09_voceCreaProdottoEIlCatalogoLoRiconosce() {
+        val fakeTts = ScriptedE2ETtsGateway()
+        val fakeStt = ScriptedE2EVoiceGateway(ArrayDeque(listOf(
+            VoiceRecognitionResult.Success("aggiungi 500 grammi di fagiolini"),
+            VoiceRecognitionResult.Success("sì"),
+            VoiceRecognitionResult.Success("salta"),
+            VoiceRecognitionResult.Success("salta"),
+            VoiceRecognitionResult.Success("salta"),
+            VoiceRecognitionResult.Success("sì"),
+        )))
+        val overrideModule = module {
+            single<TextToSpeechGateway> { fakeTts }
+            single<ConversationalVoiceGateway> { fakeStt }
+            viewModel {
+                VoiceAssistantViewModel(
+                    dialogEngine = get(), ttsGateway = fakeTts, voiceGateway = fakeStt,
+                    userAttributeRepository = getOrNull(), antiEchoDelayMs = 0L, postSaveCloseDelayMs = 0L,
+                )
+            }
+        }
+        GlobalContext.loadKoinModules(overrideModule)
+        try {
+            val catalog = GlobalContext.get().get<CatalogRepository>()
+            val shopping = GlobalContext.get().get<ShoppingListRepository>()
+            ActivityScenario.launch(MainActivity::class.java).use {
+                composeRule.waitForText("Spesa (0)")
+                Shadows.shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>())
+                    .grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+                composeRule.onNodeWithContentDescription("Aggiungi prodotto con la voce. Pulsante.").performClick()
+                composeRule.waitForText("Spesa (1)", timeoutMillis = 15_000)
+                val item = runBlocking { shopping.getActiveItems().first().single() }
+                val product = runBlocking { catalog.getById(item.productId) }!!
+                assertTrue(product.isUserDefined)
+                assertTrue(fakeTts.spoken.any { it.contains("Lo aggiungo in") })
+                val resolved = runBlocking {
+                    ResolveVoiceProductUseCase(catalog)(ParsedCommand(productName = "fagiolini"))
+                }
+                assertTrue(resolved.products.any { it.id == product.id })
+            }
+        } finally {
+            GlobalContext.loadKoinModules(listOf(domainModule, presentationModule))
+        }
+    }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun test10_manifestNonRichiedeInternet() {
+        val info = context.packageManager.getPackageInfo(
+            context.packageName, android.content.pm.PackageManager.GET_PERMISSIONS,
+        )
+        assertFalse(info.requestedPermissions.orEmpty().contains(android.Manifest.permission.INTERNET))
     }
 
     @Test

@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import it.togo.app.domain.model.CanonicalProduct
+import it.togo.app.domain.model.CategorySuggestion
 import it.togo.app.domain.model.ResolutionOption
 import it.togo.app.domain.model.quantityLabel
 import it.togo.app.domain.voice.VoiceDialogSnapshot
@@ -93,6 +94,8 @@ fun VoiceAssistantSheet(
     onRetryListening: () -> Unit,
     onOpenManualInput: () -> Unit,
     onCancel: () -> Unit,
+    onCategorySelected: (CategorySuggestion) -> Unit = {},
+    onCategoryParked: (Boolean) -> Unit = {},
 ) {
     if (!uiState.isVisible) return
 
@@ -145,6 +148,8 @@ fun VoiceAssistantSheet(
                 typography = typography,
                 spacing = spacing,
                 onCandidateSelected = onCandidateSelected,
+                onCategorySelected = onCategorySelected,
+                onCategoryParked = onCategoryParked,
                 onQuickReply = onQuickReply,
                 onFinishOrConfirm = onFinishOrConfirm,
                 onDuplicateOptionSelected = onDuplicateOptionSelected,
@@ -400,6 +405,8 @@ private fun StepContextualControls(
     typography: TogoTypographyTokens,
     spacing: TogoSpacingTokens,
     onCandidateSelected: (CanonicalProduct) -> Unit,
+    onCategorySelected: (CategorySuggestion) -> Unit,
+    onCategoryParked: (Boolean) -> Unit,
     onQuickReply: (String) -> Unit,
     onFinishOrConfirm: () -> Unit,
     onDuplicateOptionSelected: (ResolutionOption) -> Unit,
@@ -440,6 +447,64 @@ private fun StepContextualControls(
     }
 
     when (activeStep) {
+        is VoiceDialogStep.CategorizingNewProduct -> {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(spacing.space2),
+            ) {
+                Text(activeStep.productName, style = typography.itemName, color = colors.inkPrimary)
+                activeStep.activeSuggestion?.let { suggestion ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = colors.surfaceSubtle,
+                        border = BorderStroke(1.dp, colors.borderCrisp),
+                    ) {
+                        Column(Modifier.padding(spacing.space3)) {
+                            Text(
+                                "${suggestion.level1Name} › ${suggestion.level2Name} › ${suggestion.level3Name}",
+                                style = typography.itemName,
+                                color = colors.inkPrimary,
+                            )
+                            if (suggestion.exampleProducts.isNotEmpty()) {
+                                Text(
+                                    "Esempi: ${suggestion.exampleProducts.joinToString()}",
+                                    style = typography.itemMeta,
+                                    color = colors.inkPrimary,
+                                )
+                            }
+                        }
+                    }
+                    Button(
+                        onClick = { onCategorySelected(suggestion) },
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                            .semantics { contentDescription = "Conferma categoria ${suggestion.level3Name}" },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.accentAction, contentColor = colors.inkInverse,
+                        ),
+                    ) { Text("Conferma categoria") }
+                }
+                activeStep.suggestions.filterIndexed { index, _ ->
+                    index != activeStep.currentIndex && !activeStep.awaitingHint
+                }.take(2).forEach { suggestion ->
+                    OutlinedButton(
+                        onClick = { onCategorySelected(suggestion) },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                    ) {
+                        Text("${suggestion.level1Name} › ${suggestion.level3Name}", color = colors.inkPrimary)
+                    }
+                }
+                Text("Da classificare", style = typography.itemMeta, color = colors.inkPrimary)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.space2)) {
+                    listOf(true to "Alimentare", false to "Non alimentare").forEach { (isFood, label) ->
+                        OutlinedButton(onClick = { onCategoryParked(isFood) }, modifier = Modifier.height(48.dp)) {
+                            Text(label, color = colors.inkPrimary)
+                        }
+                    }
+                }
+
+            }
+        }
         is VoiceDialogStep.Disambiguating -> {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -462,7 +527,7 @@ private fun StepContextualControls(
                     }
                 }
                 OutlinedButton(
-                    onClick = onOpenManualInput,
+                    onClick = { onQuickReply("nuovo") },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),

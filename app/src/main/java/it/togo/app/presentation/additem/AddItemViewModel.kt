@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -105,6 +106,9 @@ class AddItemViewModel(
     private var pendingVoicePrefill: VoicePrefill? = null
     private var selectionExpression: String? = null
     private var newProductSuggestionJob: Job? = null
+    private var newProductInitializationJob: Job? = null
+    private var editCategoryJob: Job? = null
+    private var editCategorySearchJob: Job? = null
     private var similarProductSearchJob: Job? = null
     private var level3ExamplesJob: Job? = null
     private var hasUserToggledCategoryEditor: Boolean = false
@@ -117,8 +121,7 @@ class AddItemViewModel(
     /** Emesso dopo un insert/update riuscito; la sheet si chiude. */
     private val _saved = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val saved: SharedFlow<Unit> = _saved.asSharedFlow()
-    val uiState = _uiState
-        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(), AddItemUiState(isEditMode = editItem != null))
+    val uiState = _uiState.asStateFlow()
 
     // ---- Ricerca prodotti con debounce 300ms ----
     private val _searchQuery = MutableStateFlow("")
@@ -395,7 +398,7 @@ class AddItemViewModel(
             )
         }
 
-        newProductSuggestionJob = viewModelScope.launch {
+        newProductInitializationJob = viewModelScope.launch {
             val levels = _uiState.value.taxonomy.ifEmpty {
                 runCatchingSuspend { catalogRepository.getTaxonomy().first() }.getOrDefault(emptyList())
             }
@@ -614,6 +617,16 @@ class AddItemViewModel(
             is AddItemUiEvent.CategoryCorrectionExpressionChanged ->
                 handleCategoryCorrectionExpressionChanged(event.expression)
             is AddItemUiEvent.ApplyCategoryCorrection -> handleApplyCategoryCorrection()
+            AddItemUiEvent.ToggleEditCategoryEditor -> _uiState.update {
+                it.copy(isNewProductCategoryExpanded = !it.isNewProductCategoryExpanded)
+            }
+            is AddItemUiEvent.EditCategorySuggestionSelected -> selectEditCategory(event.suggestion.level3Id)
+            is AddItemUiEvent.EditCategorySimilarQueryChanged -> searchEditCategory(event.query)
+            is AddItemUiEvent.EditCategorySimilarSelected -> selectEditCategory(event.product.level3Id, "Da: ${event.product.name}")
+            is AddItemUiEvent.EditCategoryParkSelected -> {
+                val suggestion = findUnclassifiedSuggestionFromTaxonomy(event.isFood, _uiState.value.taxonomy)
+                if (suggestion != null) selectEditCategory(suggestion.level3Id, "Classifica dopo")
+            }
             is AddItemUiEvent.ConfirmRememberCategory -> handleConfirmRememberCategory()
             is AddItemUiEvent.DismissRememberCategory -> handleDismissRememberCategory()
             is AddItemUiEvent.ResolveDuplicate -> handleResolveDuplicate(event.option)
@@ -853,7 +866,7 @@ class AddItemViewModel(
                 unclassifiedNonFoodSuggestion = null,
             )
         }
-        newProductSuggestionJob = viewModelScope.launch {
+        newProductInitializationJob = viewModelScope.launch {
             val levels = try {
                 catalogRepository.getTaxonomy().first()
             } catch (e: CancellationException) {
@@ -922,7 +935,20 @@ class AddItemViewModel(
     }
 
     private fun handleNewProductNameChanged(name: String) {
-        _uiState.update { it.copy(newProductName = name, newProductError = null) }
+        _uiState.update {
+            if (it.isNewProductFormVisible && categorySuggestionEngine != null && !it.hasUserChosenNewProductCategory) {
+                it.copy(
+                    newProductName = name,
+                    newProductError = null,
+                    newProductLevel1Id = null,
+                    newProductLevel2Id = null,
+                    newProductLevel3Id = null,
+                    categorySuggestions = emptyList(),
+                    topSuggestionConfidence = SuggestionConfidence.LOW,
+                    suggestedCategoryExamples = emptyList(),
+                )
+            } else it.copy(newProductName = name, newProductError = null)
+        }
         val state = _uiState.value
         if (!state.isNewProductFormVisible || categorySuggestionEngine == null) return
         if (state.hasUserChosenNewProductCategory) return
@@ -1400,6 +1426,8 @@ class AddItemViewModel(
     }
 
     private fun cancelNewProductJobs() {
+        newProductInitializationJob?.cancel()
+        newProductInitializationJob = null
         newProductSuggestionJob?.cancel()
         newProductSuggestionJob = null
         similarProductSearchJob?.cancel()
@@ -1724,7 +1752,7 @@ class AddItemViewModel(
     private fun handleShowCategoryCorrection() {
         val state = _uiState.value
         val product = state.selectedProduct ?: return
-        if (correctCategoryUseCase == null) {
+        if (correctCategoryUseCase == null && !(isEditMode && product.isUserDefined)) {
             _uiState.update {
                 it.copy(categoryCorrectionMessage = "Correzione categoria non disponibile")
             }
@@ -1754,12 +1782,40 @@ class AddItemViewModel(
                     ?: state.searchQuery.trim().ifBlank { product.name },
                 categoryCorrectionError = null,
                 categoryCorrectionMessage = null,
+                isNewProductCategoryExpanded = false,
+                categorySuggestions = emptyList(),
+                topSuggestionConfidence = SuggestionConfidence.LOW,
+                suggestedCategoryExamples = emptyList(),
+                selectedCategorySourceLabel = "Categoria attuale",
+                similarProductQuery = "",
+                similarProductResults = emptyList(),
+                isSearchingSimilarProducts = false,
             )
+        }
+        if (isEditMode && product.isUserDefined) {
+            editCategoryJob?.cancel()
+            editCategoryJob = viewModelScope.launch {
+                val result = categorySuggestionEngine?.let { engine ->
+                    runCatchingSuspend { withContext(ioDispatcher) { engine.suggest(product.name) } }.getOrNull()
+                }
+                val (food, nonFood) = resolveUnclassifiedSuggestions(_uiState.value.taxonomy)
+                _uiState.update { current ->
+                    if (!current.isCategoryCorrectionVisible || current.selectedProduct?.id != product.id) current
+                    else current.copy(
+                        categorySuggestions = result?.suggestions.orEmpty(),
+                        topSuggestionConfidence = result?.topConfidence ?: SuggestionConfidence.LOW,
+                        unclassifiedFoodSuggestion = food,
+                        unclassifiedNonFoodSuggestion = nonFood,
+                    )
+                }
+            }
         }
     }
 
     private fun handleHideCategoryCorrection() {
         if (_uiState.value.isSavingCategoryRule) return
+        editCategoryJob?.cancel()
+        editCategorySearchJob?.cancel()
         _uiState.update {
             it.copy(
                 isCategoryCorrectionVisible = false,
@@ -1769,30 +1825,39 @@ class AddItemViewModel(
     }
 
     private fun handleCategoryCorrectionLevel1Selected(level1Id: Long) {
+        editCategorySearchJob?.cancel()
         _uiState.update {
             it.copy(
                 categoryCorrectionLevel1Id = level1Id,
                 categoryCorrectionLevel2Id = null,
                 categoryCorrectionLevel3Id = null,
+                selectedCategorySourceLabel = "Categoria selezionata",
+                isNewProductCategoryExpanded = true,
                 categoryCorrectionError = null,
             )
         }
     }
 
     private fun handleCategoryCorrectionLevel2Selected(level2Id: Long) {
+        editCategorySearchJob?.cancel()
         _uiState.update {
             it.copy(
                 categoryCorrectionLevel2Id = level2Id,
                 categoryCorrectionLevel3Id = null,
+                selectedCategorySourceLabel = "Categoria selezionata",
+                isNewProductCategoryExpanded = true,
                 categoryCorrectionError = null,
             )
         }
     }
 
     private fun handleCategoryCorrectionLevel3Selected(level3Id: Long) {
+        editCategorySearchJob?.cancel()
         _uiState.update {
             it.copy(
                 categoryCorrectionLevel3Id = level3Id,
+                selectedCategorySourceLabel = "Categoria selezionata",
+                suggestedCategoryExamples = emptyList(),
                 categoryCorrectionError = null,
             )
         }
@@ -1807,10 +1872,115 @@ class AddItemViewModel(
         }
     }
 
+    private fun selectEditCategory(level3Id: Long, source: String? = null) {
+        val state = _uiState.value
+        if (!isEditMode || state.selectedProduct?.isUserDefined != true ||
+            !state.isCategoryCorrectionVisible || state.isSavingCategoryRule
+        ) return
+        val (l1, l2, l3) = resolveTaxonomyPath(level3Id, state.taxonomy)
+        if (l1 == null || l2 == null || l3 == null) return
+        editCategorySearchJob?.cancel()
+        _uiState.update {
+            it.copy(
+                categoryCorrectionLevel1Id = l1,
+                categoryCorrectionLevel2Id = l2,
+                categoryCorrectionLevel3Id = l3,
+                selectedCategorySourceLabel = source ?: "Categoria selezionata",
+                suggestedCategoryExamples = it.categorySuggestions.firstOrNull { s -> s.level3Id == l3 }
+                    ?.exampleProducts.orEmpty(),
+                isNewProductCategoryExpanded = false,
+                similarProductQuery = "",
+                similarProductResults = emptyList(),
+                isSearchingSimilarProducts = false,
+                categoryCorrectionError = null,
+            )
+        }
+    }
+
+    private fun searchEditCategory(query: String) {
+        editCategorySearchJob?.cancel()
+        _uiState.update {
+            it.copy(similarProductQuery = query, similarProductResults = emptyList(),
+                isSearchingSimilarProducts = query.trim().length >= 2)
+        }
+        if (query.trim().length < 2) return
+        editCategorySearchJob = viewModelScope.launch {
+            delay(SUGGESTION_DEBOUNCE_MS)
+            val results = runCatchingSuspend {
+                withContext(ioDispatcher) { catalogRepository.search(query.trim()).first() }
+            }.getOrDefault(emptyList())
+            _uiState.update {
+                if (!it.isCategoryCorrectionVisible || it.similarProductQuery != query) it
+                else it.copy(similarProductResults = results, isSearchingSimilarProducts = false)
+            }
+        }
+    }
+
+    private fun saveUserProductCategory(product: CanonicalProduct, state: AddItemUiState) {
+        val level3Id = state.categoryCorrectionLevel3Id
+        if (level3Id == null || resolveTaxonomyPath(level3Id, state.taxonomy).first == null) {
+            _uiState.update { it.copy(categoryCorrectionError = "Seleziona una categoria valida") }
+            return
+        }
+        val currentId = state.correctedLevel3Id ?: state.assignedLevel3Id ?: product.level3Id
+        if (level3Id == currentId) {
+            _uiState.update { it.copy(categoryCorrectionError = "Seleziona una categoria diversa da quella attuale") }
+            return
+        }
+        _uiState.update { it.copy(isSavingCategoryRule = true, categoryCorrectionError = null) }
+        viewModelScope.launch {
+            try {
+                val (l1, l2, _) = resolveTaxonomyPath(level3Id, state.taxonomy)
+                val level1 = state.taxonomy.filterIsInstance<TaxonomyLevel.Level1>().firstOrNull { it.id == l1 }
+                val level2 = state.taxonomy.filterIsInstance<TaxonomyLevel.Level2>().firstOrNull { it.id == l2 }
+                val level3 = state.taxonomy.filterIsInstance<TaxonomyLevel.Level3>().first { it.id == level3Id }
+                val updated = product.copy(
+                    level1Id = l1, level1Name = level1?.name,
+                    level2Id = l2, level2Name = level2?.name,
+                    level3Id = level3Id, level3Name = level3.name, compatibleUnits = emptyList(),
+                )
+                withContext(ioDispatcher) {
+                    if (!catalogRepository.updateUserProduct(product.id, product.name, level3Id)) {
+                        throw IllegalStateException("Impossibile aggiornare il prodotto")
+                    }
+                    editItem?.let {
+                        shoppingRepository.update(it.copy(level3Id = level3Id, updatedAt = System.currentTimeMillis()))
+                    }
+                }
+                val units = compatibleUnitsFor(updated)
+                _uiState.update {
+                    it.copy(
+                        selectedProduct = updated,
+                        compatibleUnits = units,
+                        selectedUnit = it.selectedUnit?.takeIf { unit -> unit in units },
+                        correctedLevel3Id = level3Id,
+                        correctedCategoryPath = categoryPathFor(level3Id, state.taxonomy),
+                        assignedLevel3Id = null,
+                        isCategoryCorrectionVisible = false,
+                        isSavingCategoryRule = false,
+                        categoryCorrectionMessage = "Categoria aggiornata",
+                    )
+                }
+            } catch (e: CancellationException) {
+                _uiState.update { it.copy(isSavingCategoryRule = false) }
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(isSavingCategoryRule = false,
+                        categoryCorrectionError = e.message ?: "Errore durante l'aggiornamento")
+                }
+            }
+        }
+    }
+
     private fun handleApplyCategoryCorrection() {
         val state = _uiState.value
         if (state.isSavingCategoryRule) return
         val product = state.selectedProduct ?: return
+        if (isEditMode && product.isUserDefined) {
+            saveUserProductCategory(product, state)
+            return
+        }
         val useCase = correctCategoryUseCase
         if (useCase == null) {
             _uiState.update {

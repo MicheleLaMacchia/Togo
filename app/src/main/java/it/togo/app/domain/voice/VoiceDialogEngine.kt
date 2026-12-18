@@ -1,5 +1,12 @@
 package it.togo.app.domain.voice
 
+import it.togo.app.domain.category.CategorySuggestionEngine
+import it.togo.app.domain.model.CategorySuggestion
+import it.togo.app.domain.model.SuggestionConfidence
+import it.togo.app.domain.model.SuggestionReason
+import it.togo.app.domain.usecase.CreateCanonicalProductUseCase
+import it.togo.app.domain.usecase.CreateProductResult
+import kotlinx.coroutines.CancellationException
 import it.togo.app.domain.catalog.ProductNameNormalizer
 import it.togo.app.domain.model.CanonicalProduct
 import it.togo.app.domain.model.ProductAttribute
@@ -32,6 +39,8 @@ class VoiceDialogEngine(
     private val resolveDuplicateUseCase: ResolveShoppingItemDuplicateUseCase,
     private val turnParser: VoiceTurnParser = VoiceTurnParser(commandParser),
     private val promptBuilder: VoicePromptBuilder = VoicePromptBuilder(),
+    private val categorySuggestionEngine: CategorySuggestionEngine? = null,
+    private val createCanonicalProductUseCase: CreateCanonicalProductUseCase? = null,
 ) {
 
     fun startSession(): VoiceDialogSnapshot = VoiceDialogSnapshot(
@@ -55,6 +64,9 @@ class VoiceDialogEngine(
             VoiceDialogStep.Idle,
             VoiceDialogStep.ListeningInitial,
             -> handleInitialUtterance(updatedSnapshot, trimmed, knownBrands)
+
+            is VoiceDialogStep.CategorizingNewProduct ->
+                handleCategoryUtterance(updatedSnapshot, activeStep, trimmed)
 
             is VoiceDialogStep.Disambiguating ->
                 handleDisambiguationUtterance(updatedSnapshot, activeStep, trimmed, knownBrands)
@@ -272,15 +284,7 @@ class VoiceDialogEngine(
                 val prefillName = ProductNameNormalizer.capitalizeFirstWord(
                     resolution.query.ifBlank { command.productName },
                 )
-                withQuery.copy(
-                    step = VoiceDialogStep.HandoffManualNewProduct(
-                        prefillName = prefillName,
-                        prefillCommand = command,
-                    ),
-                    retryCountInCurrentStep = 0,
-                    promptToSpeak = promptBuilder.notFoundManualHandoffPrompt(prefillName),
-                    shouldListenNext = false,
-                )
+                enterNewProductCategorization(withQuery, prefillName)
             }
 
             resolution.products.size > 1 -> {
@@ -313,6 +317,9 @@ class VoiceDialogEngine(
         rawText: String,
         knownBrands: Collection<String>,
     ): VoiceDialogSnapshot {
+        if (turnParser.parseNewProductCategoryTurn(rawText) == NewProductCategoryTurnResult.OpenManual) {
+            return handoffFromCurrent(snapshot)
+        }
         return when (val choice = turnParser.parseDisambiguationChoice(rawText, step.candidates, knownBrands)) {
             is DisambiguationTurnResult.Selected -> initializeProductDraft(
                 snapshot = snapshot.copy(retryCountInCurrentStep = 0),
@@ -321,9 +328,8 @@ class VoiceDialogEngine(
                 trailingCommand = choice.trailingCommand,
             )
 
-            DisambiguationTurnResult.NewProduct -> handoffFromCurrent(
-                snapshot = snapshot,
-                spokenPrompt = promptBuilder.manualHandoffFromSelectionPrompt(step.query),
+            DisambiguationTurnResult.NewProduct -> enterNewProductCategorization(
+                snapshot, ProductNameNormalizer.capitalizeFirstWord(step.query), fromDisambiguation = true,
             )
 
             DisambiguationTurnResult.RepeatPrompt -> repeatCurrentStepPrompt(snapshot)
@@ -333,6 +339,131 @@ class VoiceDialogEngine(
                 promptBuilder.disambiguationPrompt(step.query, step.candidates, isRetry = true),
             )
         }
+    }
+
+    private suspend fun enterNewProductCategorization(
+        snapshot: VoiceDialogSnapshot,
+        name: String,
+        fromDisambiguation: Boolean = false,
+    ): VoiceDialogSnapshot {
+        val result = readCategoryData { categorySuggestionEngine?.suggest(name) }
+        val suggestions = result?.suggestions.orEmpty()
+        val step = VoiceDialogStep.CategorizingNewProduct(
+            productName = name,
+            suggestions = suggestions,
+            awaitingHint = result == null || result.topConfidence == SuggestionConfidence.LOW,
+        )
+        return snapshot.copy(
+            step = step,
+            retryCountInCurrentStep = 0,
+            promptToSpeak = promptBuilder.categoryPrompt(name, step.activeSuggestion, fromDisambiguation = fromDisambiguation),
+            shouldListenNext = true,
+        )
+    }
+
+    private suspend fun handleCategoryUtterance(
+        snapshot: VoiceDialogSnapshot,
+        step: VoiceDialogStep.CategorizingNewProduct,
+        raw: String,
+    ): VoiceDialogSnapshot {
+        return when (val turn = turnParser.parseNewProductCategoryTurn(raw)) {
+            NewProductCategoryTurnResult.Cancel -> cancelledSnapshot(snapshot)
+            NewProductCategoryTurnResult.OpenManual -> handoffFromCurrent(snapshot)
+            NewProductCategoryTurnResult.RepeatPrompt -> repeatCurrentStepPrompt(snapshot)
+            NewProductCategoryTurnResult.AcceptSuggestion -> {
+                val suggestion = step.activeSuggestion
+                if (suggestion == null) categoryFailure(snapshot, step)
+                else selectCategorySuggestion(snapshot, suggestion)
+            }
+            NewProductCategoryTurnResult.NextSuggestion -> {
+                val next = if (step.awaitingHint) step else step.copy(
+                    currentIndex = step.currentIndex + 1,
+                    awaitingHint = step.currentIndex + 1 >= step.suggestions.size,
+                )
+                snapshot.copy(step = next, retryCountInCurrentStep = 0,
+                    promptToSpeak = promptBuilder.categoryPrompt(step.productName, next.activeSuggestion, subsequent = true),
+                    shouldListenNext = true)
+            }
+            is NewProductCategoryTurnResult.ParkUnclassified -> parkUnclassified(snapshot, turn.isFood)
+            is NewProductCategoryTurnResult.SimilarTo -> {
+                val products = readCategoryData { categorySuggestionEngine?.searchSimilarProducts(turn.reference) }.orEmpty()
+                val product = products.firstOrNull {
+                    ProductNameNormalizer.normalize(it.name) == ProductNameNormalizer.normalize(turn.reference)
+                } ?: products.singleOrNull()
+                val inherited = product?.let { readCategoryData { categorySuggestionEngine?.suggestFromProduct(it) } ?: it.toCategorySuggestion() }
+                if (inherited == null) categoryFailure(snapshot, step.copy(awaitingHint = true))
+                else proposeCategory(snapshot, step.productName, listOf(inherited))
+            }
+            is NewProductCategoryTurnResult.CategoryHint -> {
+                val result = readCategoryData { categorySuggestionEngine?.suggest(step.productName, turn.text) }
+                if (result == null || result.topConfidence == SuggestionConfidence.LOW)
+                    categoryFailure(snapshot, step.copy(awaitingHint = true))
+                else proposeCategory(snapshot, step.productName, result.suggestions)
+            }
+            NewProductCategoryTurnResult.Unrecognized -> categoryFailure(snapshot, step)
+        }
+    }
+
+    private fun CanonicalProduct.toCategorySuggestion(): CategorySuggestion? {
+        return CategorySuggestion(
+            level1Id = level1Id ?: return null, level1Name = level1Name ?: return null,
+            level2Id = level2Id ?: return null, level2Name = level2Name ?: return null,
+            level3Id = level3Id, level3Name = level3Name ?: return null,
+            confidence = SuggestionConfidence.HIGH, score = 1.0,
+            reason = SuggestionReason.CATALOG_PRODUCT_MATCH, exampleProducts = listOf(name),
+        )
+    }
+
+    private fun proposeCategory(snapshot: VoiceDialogSnapshot, name: String, suggestions: List<CategorySuggestion>): VoiceDialogSnapshot {
+        val step = VoiceDialogStep.CategorizingNewProduct(name, suggestions, awaitingHint = suggestions.isEmpty())
+        return snapshot.copy(step = step, retryCountInCurrentStep = 0,
+            promptToSpeak = promptBuilder.categoryPrompt(name, step.activeSuggestion, recalculated = true),
+            shouldListenNext = true)
+    }
+
+    private fun categoryFailure(snapshot: VoiceDialogSnapshot, step: VoiceDialogStep.CategorizingNewProduct): VoiceDialogSnapshot =
+        handleStepFailure(snapshot.copy(step = step), promptBuilder.categoryPrompt(step.productName, step.activeSuggestion, retry = true))
+
+    suspend fun selectCategorySuggestion(snapshot: VoiceDialogSnapshot, suggestion: CategorySuggestion): VoiceDialogSnapshot {
+        val step = unwrapStep(snapshot.step) as? VoiceDialogStep.CategorizingNewProduct ?: return snapshot
+        if (snapshot.isTerminal || step.suggestions.none { it.level3Id == suggestion.level3Id }) return snapshot
+        return createCategorizedProduct(snapshot, step, suggestion.level3Id)
+    }
+
+    suspend fun parkUnclassified(snapshot: VoiceDialogSnapshot, isFood: Boolean): VoiceDialogSnapshot {
+        val step = unwrapStep(snapshot.step) as? VoiceDialogStep.CategorizingNewProduct ?: return snapshot
+        val suggestion = readCategoryData { categorySuggestionEngine?.resolveUnclassifiedSuggestion(isFood) }
+            ?: return categoryFailure(snapshot, step)
+        return createCategorizedProduct(snapshot, step, suggestion.level3Id)
+    }
+
+    private suspend fun <T> readCategoryData(block: suspend () -> T): T? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    private suspend fun createCategorizedProduct(
+        snapshot: VoiceDialogSnapshot,
+        step: VoiceDialogStep.CategorizingNewProduct,
+        level3Id: Long,
+    ): VoiceDialogSnapshot {
+        val creator = createCanonicalProductUseCase ?: return handoffFromCurrent(snapshot)
+        val result = try {
+            creator(step.productName, level3Id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return handoffFromCurrent(snapshot, "Non sono riuscito a creare il prodotto. Apro la scheda manuale.")
+        }
+        val product = when (result) {
+            is CreateProductResult.Created -> result.product
+            is CreateProductResult.Duplicate -> result.candidate
+            is CreateProductResult.Invalid -> return handoffFromCurrent(snapshot)
+        }
+        return initializeProductDraft(snapshot, product, snapshot.initialCommand, null)
     }
 
     private suspend fun handleQuantityUtterance(
@@ -537,6 +668,9 @@ class VoiceDialogEngine(
             VoiceDialogStep.Idle,
             VoiceDialogStep.ListeningInitial,
             -> "Dimmi pure cosa vuoi aggiungere."
+
+            is VoiceDialogStep.CategorizingNewProduct ->
+                promptBuilder.categoryPrompt(activeStep.productName, activeStep.activeSuggestion)
 
             is VoiceDialogStep.Disambiguating ->
                 promptBuilder.disambiguationPrompt(activeStep.query, activeStep.candidates, isRetry = false)
@@ -835,6 +969,9 @@ class VoiceDialogEngine(
             VoiceDialogStep.ListeningInitial,
             -> "Non ho sentito nulla. Dimmi quale prodotto vuoi aggiungere."
 
+            is VoiceDialogStep.CategorizingNewProduct ->
+                promptBuilder.categoryPrompt(step.productName, step.activeSuggestion, retry = true)
+
             is VoiceDialogStep.Disambiguating ->
                 promptBuilder.disambiguationPrompt(step.query, step.candidates, isRetry = true)
 
@@ -889,7 +1026,8 @@ class VoiceDialogEngine(
         snapshot: VoiceDialogSnapshot,
         spokenPrompt: String? = null,
     ): VoiceDialogSnapshot {
-        val nameRaw = snapshot.selectedProduct?.name
+        val nameRaw = (unwrapStep(snapshot.step) as? VoiceDialogStep.CategorizingNewProduct)?.productName
+            ?: snapshot.selectedProduct?.name
             ?: snapshot.spokenQuery
             ?: snapshot.initialCommand?.productName
             ?: ""
@@ -906,6 +1044,7 @@ class VoiceDialogEngine(
             step = VoiceDialogStep.HandoffManualNewProduct(
                 prefillName = prefillName,
                 prefillCommand = cmd,
+                suggestedLevel3Id = (unwrapStep(snapshot.step) as? VoiceDialogStep.CategorizingNewProduct)?.activeSuggestion?.level3Id,
             ),
             promptToSpeak = spokenPrompt,
             shouldListenNext = false,

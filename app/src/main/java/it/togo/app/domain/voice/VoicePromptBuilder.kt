@@ -1,5 +1,6 @@
 package it.togo.app.domain.voice
 
+import it.togo.app.domain.model.CategorySuggestion
 import it.togo.app.domain.model.CanonicalProduct
 import it.togo.app.domain.model.ShoppingItem
 import it.togo.app.domain.model.StandardUnit
@@ -11,6 +12,29 @@ import it.togo.app.domain.usecase.DuplicateOutcomeAction
  * Costruisce tutti i messaggi parlati dal TTS italiano durante la sessione vocale.
  */
 class VoicePromptBuilder {
+
+    fun categoryPrompt(
+        name: String,
+        suggestion: CategorySuggestion?,
+        subsequent: Boolean = false,
+        recalculated: Boolean = false,
+        fromDisambiguation: Boolean = false,
+        retry: Boolean = false,
+    ): String {
+        if (retry) return if (suggestion == null)
+            "Non ho trovato una categoria per questo indizio. Dimmi un altro reparto o un prodotto simile, oppure dì da classificare o a mano."
+        else "Non ho capito. Dì sì per confermare ${suggestion.level3Name}, altra, il reparto giusto, da classificare o a mano."
+        if (suggestion == null) return if (subsequent)
+            "Dimmi il reparto o un prodotto simile, oppure dì da classificare o a mano."
+        else "Non ho $name in catalogo. Dimmi un prodotto simile o il reparto, oppure dì da classificare o a mano."
+        val path = "${suggestion.level1Name}, ${suggestion.level3Name}"
+        return when {
+            recalculated -> "Ho trovato $path. Va bene?"
+            subsequent -> "Allora in $path?"
+            fromDisambiguation -> "Ok, creo $name. Lo aggiungo in $path?"
+            else -> "Non ho $name in catalogo. Lo aggiungo in $path?"
+        }
+    }
 
     fun notFoundManualHandoffPrompt(spokenProduct: String): String {
         val label = spokenProduct.trim().ifBlank { "questo prodotto" }

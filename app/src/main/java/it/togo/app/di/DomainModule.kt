@@ -73,6 +73,8 @@ val domainModule: Module = module {
             resolveDuplicateUseCase = get(),
             turnParser = get(),
             promptBuilder = get(),
+            categorySuggestionEngine = get(),
+            createCanonicalProductUseCase = get(),
         )
     }
 

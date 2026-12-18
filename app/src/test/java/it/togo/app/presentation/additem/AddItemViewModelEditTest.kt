@@ -13,8 +13,6 @@ import it.togo.app.domain.usecase.CreateCanonicalProductUseCase
 import it.togo.app.domain.usecase.CreateUserLevel3UseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -72,9 +70,8 @@ class AddItemViewModelEditTest {
         )
         advanceUntilIdle()
 
-        // Salta lo stato iniziale dello stateIn: il prefill arriva dalla
-        // raccolta upstream avviata con WhileSubscribed.
-        val prefilled = viewModel.uiState.drop(1).first()
+        // Il prefill è già disponibile dopo advanceUntilIdle.
+        val prefilled = viewModel.uiState.value
         assertTrue("deve essere in modalità modifica", prefilled.isEditMode)
         assertEquals(2.0, prefilled.quantity, 0.0)
         assertEquals(StandardUnit.LITER, prefilled.selectedUnit)
